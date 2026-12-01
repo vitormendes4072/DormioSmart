@@ -14679,6 +14679,27 @@ substituem o teste de comparabilidade do HW-13.
 
 ---
 
+# 2026-12-01 (ii) — EXP-01: bancada de microfone no APK de depuração
+
+**O problema, como foi entendido no início.** O núcleo da #343 calcula o nível e as medidas de época. Para o portão 1, o autor precisa observar a respiração no microfone do celular, sozinho no quarto, com o mesmo cálculo e com um CSV local de níveis. A bancada precisa rodar no Moto E7 com Android 10.
+
+**Hipótese de trabalho.** Uma Activity aberta com a tela ligada suporta a bancada acordada de até 30 minutos. O aviso fixo “Microfone ligado” cobre versões sem o indicador do sistema e também é exibido nas versões que o têm. A permissão, a Activity, o código e a biblioteca nativa ficam na variante de depuração.
+
+**O que foi testado, e como.** No Windows, compilei o frontend sem credenciais, os APKs debug e release e a instrumentação do módulo app. Os testes JVM exercitaram blocos e épocas, limite, exportação após encerrar e lacunas. Os testes JNI no Pixel 6 virtual usaram PCM sintético e níveis conhecidos. O verificador abriu o manifesto mesclado e o APK de cada variante. Também compilei o release de `develop` com a mesma toolchain e lancei os testes novos contra a base sem a bancada.
+
+**Resultado medido.** 52 testes JVM passaram, dos quais quatro são da bancada. Dois testes JNI passaram, incluindo limpeza do bloco direto e frequência nominal de 12 resp/min. Os dois grupos de testes novos, com seis casos ao todo, falharam na compilação contra `develop` por faltarem as classes da bancada. Debug passou com permissão, Activity, classes e biblioteca de áudio nas três ABIs. Release passou sem esses quatro itens.
+Na mesma pasta e com a mesma toolchain, o manifesto mesclado e o APK release da PR ficaram idênticos byte a byte aos da base. Na primeira comparação, feita entre pastas diferentes, os três binários nativos existentes diferiram somente pela nota ELF de Build ID. O APK debug foi instalado e a Activity aberta no Moto E7 com Android 10, ao lado do app publicado.
+
+**Adaptação.** A referência de 12 ou 15 resp/min será visual e silenciosa, para que o ritmo ouvido pelo microfone venha da respiração e o metrônomo sonoro não produza o pico. O identificador separado de debug permite instalar a bancada ao lado do app publicado. O Android usa `UNPROCESSED` quando disponível e recua para `VOICE_RECOGNITION`. A tela e o CSV registram a fonte escolhida e a fonte ativa que o sistema informa.
+
+**O que deu errado no caminho.** A tarefa de instrumentação sem qualificar o módulo também montava testes dos plugins do Capacitor e parou por classes Kotlin duplicadas. A tarefa `:app:assembleDebugAndroidTest` montou os testes da bancada. A primeira cópia descartável da base omitiu o documento de política que o frontend já importa na compilação. A primeira tentativa de retomar a Activity no emulador após o bloqueio expirou no comando ADB. A leitura passou a ser não bloqueante e a Activity só sinaliza o encerramento, sem esperar uma operação do gravador.
+
+**Risco em aberto.** Faltam a medição física com referência visual e a verificação de uma sessão completa de 30 minutos no Moto E7. O resultado acústico do portão 1, a decisão do orientador, o INMP441 e a validação com Tao et al. continuam no EXP-01.
+
+**Procedência.** Base `develop` `fe3ebd6`, que integra a #343. Build e testes locais no Windows com JDK 21, NDK 27 e CMake 3.22.1, e no Pixel 6 virtual com áudio do host desativado. O CSV de bancada fica em armazenamento privado local, com cópia por USB.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
