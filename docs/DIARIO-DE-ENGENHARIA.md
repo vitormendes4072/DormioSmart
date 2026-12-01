@@ -14700,6 +14700,26 @@ Na mesma pasta e com a mesma toolchain, o manifesto mesclado e o APK release da 
 
 ---
 
+# 2026-12-01 (iii) — EXP-01 — frequência com dois sons por ciclo
+
+**O problema, como foi entendido no início.** Na sessão 1 do autor, o Moto E7 com a fonte `VOICE_RECOGNITION` captou a modulação da respiração na fronha, a 12 resp/min, com picos no período guiado e no segundo harmônico. O detector deixou as dez épocas sem respiração detectável. Em nove, a melhor senoide explicou menos que 45% da energia. A época 2 caiu na autocorrelação de 2,5 s, com 0,319, ante 0,598 no período de 5 s.
+
+**Hipótese de trabalho.** Quando inspiração e expiração geram sons distintos, um ajuste simultâneo da fundamental e do segundo harmônico pode recuperar o ciclo completo. Um pico rápido isolado segue as regras de um único pico, sem divisão por dois.
+
+**O que foi testado, e como.** O núcleo original e uma cópia instrumentada processaram as mesmas dez épocas completas, com o CSV montado somente para leitura. A correção processou o mesmo arquivo. No host, rodei `make todos sintaxe` e `make mutacao-audio`. A regressão usa 12 épocas de PCM sintético de ponta a ponta, a 12 e 15 resp/min, com duas rajadas desiguais na proporção 2:3, nas taxas de 16 e 48 kHz, com três fases por combinação e tolerância de ±1 resp/min. Os controles exercitam rajadas aperiódicas, picos isolados dentro e fora da banda e os casos anteriores.
+
+**Resultado medido.** Em `develop`, 0 de 12 épocas sintéticas novas passaram. Com a correção, 12 de 12 passaram. As seis sabotagens foram acusadas. A nova devolveu 24,0 resp/min no teste de 12 resp/min e a tolerância a reprovou. Na sessão 1, as épocas 1 a 10 saíram nesta ordem, em resp/min: ausente, 11,7, ausente, 12,0, 12,0, 12,0, 12,3, 12,3, 12,3 e 11,7. Foram 8 de 10 dentro da tolerância, com erro máximo de 0,3 resp/min entre as detectadas. O resultado é de desenvolvimento. Os 132 níveis finais formam uma época incompleta.
+
+**Adaptação.** Parâmetros congelados nesta PR. A fundamental percorre 0,15–0,40 Hz, inclusive, em passos de 0,005 Hz (segundo harmônico em 0,30–0,80 Hz). O ajuste conjunto explica ao menos 45% da energia. Cada componente precisa acrescentar ao menos 5 pontos percentuais em relação ao ajuste com a outra sozinha. A autocorrelação precisa atingir 0,45 no período da fundamental, arredondado na grade de 10 Hz. A avaliação do portão 1 usa as sessões 2 a 4, com dados novos. Em cada sessão, ao menos 8 de 10 épocas devem ser detectadas dentro de ±1 resp/min do ritmo guiado. Os parâmetros ficam fixos durante essa avaliação.
+
+**O que deu errado no caminho.** O leitor de diagnóstico inicialmente tratou a cauda incompleta como erro de encerramento. A conferência passou a comparar as dez épocas completas e a informar a contagem total de níveis.
+
+**Risco em aberto.** Com dois sons por ciclo, regularidade e indício de ronco ficam inconclusivos. A regularidade interessa à investigação de REM e continua como pendência do EXP-01. Uma próxima etapa pode medir intervalos sobre o período longo ou agrupar as rajadas em pares. A sessão 1 orientou os limiares e não decide o portão 1.
+
+**Procedência.** Base `develop` `2717861`. Sessão 1 de 01/12, Moto E7 na fronha, cinco minutos, ritmo visual de 12 resp/min, autor sozinho e fonte `VOICE_RECOGNITION`. Testes C++ e reprocessamento com GCC 13 em contêiner Linux local no Windows, sem rede. O CSV está em `dados-locais/exp-01/`, fora do repositório. A PR registra somente resultados agregados por época.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
