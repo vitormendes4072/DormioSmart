@@ -14,6 +14,14 @@ constexpr int PASSO_MAXIMO = 67;  // 0,15 Hz.
 constexpr int PAUSA_MINIMA = 10 * TAXA_ENVELOPE;
 constexpr double DOIS_PI = 6.283185307179586;
 constexpr float MODULACAO_MINIMA_DB = 4.0f;
+constexpr double FREQUENCIA_MINIMA_HZ = 0.15;
+constexpr double FREQUENCIA_MAXIMA_HZ = 0.40;
+constexpr double PASSO_HARMONICO_HZ = 0.005;
+constexpr int PONTOS_HARMONICO = 1 + static_cast<int>(
+    (FREQUENCIA_MAXIMA_HZ - FREQUENCIA_MINIMA_HZ) / PASSO_HARMONICO_HZ + 0.5);
+constexpr double FRACAO_MINIMA_EXPLICADA = 0.45;
+constexpr double INCREMENTO_MINIMO_COMPONENTE = 0.05;
+constexpr double CORRELACAO_MINIMA = 0.45;
 
 struct Picos {
   int posicoes[1 + N_ENVELOPE / PASSO_MINIMO];
@@ -92,7 +100,75 @@ double correlacao(const float* sinal, int atraso) {
   return a2 > 0 && b2 > 0 ? produto / std::sqrt(a2 * b2) : 0.0;
 }
 
-float estimar_frequencia(const float* envelope) {
+// Energia explicada por um par seno/cosseno, a partir dos mesmos produtos
+// centrados que entram no ajuste simultâneo.
+double energia_do_par(const double produtos[4][5], int i) {
+  const double cc = produtos[i][i], cs = produtos[i][i + 1];
+  const double ss = produtos[i + 1][i + 1];
+  const double yc = produtos[i][4], ys = produtos[i + 1][4];
+  return (ss * yc * yc + cc * ys * ys - 2 * cs * yc * ys) / (cc * ss - cs * cs);
+}
+
+double fracao_com_harmonico(const float* sinal, double energia, double hz) {
+  const double passo = DOIS_PI * hz / TAXA_ENVELOPE;
+  const double cs = std::cos(passo), sn = std::sin(passo);
+  double c = 1.0, s = 0.0;
+  double soma[5] = {};
+  double produtos[4][5] = {};
+  for (int n = 0; n < N_ENVELOPE; ++n) {
+    const double valores[] = {c, s, c * c - s * s, 2 * c * s, sinal[n]};
+    for (int i = 0; i < 5; ++i) soma[i] += valores[i];
+    for (int i = 0; i < 4; ++i) {
+      for (int j = i; j < 5; ++j) produtos[i][j] += valores[i] * valores[j];
+    }
+    const double proximo_c = c * cs - s * sn;
+    s = s * cs + c * sn;
+    c = proximo_c;
+  }
+  for (int i = 0; i < 4; ++i) {
+    for (int j = i; j < 5; ++j) produtos[i][j] -= soma[i] * soma[j] / N_ENVELOPE;
+  }
+
+  const double fundamental = energia_do_par(produtos, 0);
+  const double harmonico = energia_do_par(produtos, 2);
+  double conjunta = 0.0;
+  // Eliminação nas equações normais. Cada pivô contribui com a energia de
+  // uma base ortogonal às anteriores, descontando a sobreposição entre f e 2f.
+  for (int p = 0; p < 4; ++p) {
+    const double diagonal = produtos[p][p];
+    const double produto_sinal = produtos[p][4];
+    conjunta += produto_sinal * produto_sinal / diagonal;
+    for (int i = p + 1; i < 4; ++i) {
+      const double fator = produtos[p][i] / diagonal;
+      for (int j = i; j < 5; ++j) produtos[i][j] -= fator * produtos[p][j];
+    }
+  }
+  if ((conjunta - harmonico) / energia < INCREMENTO_MINIMO_COMPONENTE ||
+      (conjunta - fundamental) / energia < INCREMENTO_MINIMO_COMPONENTE) return 0.0;
+  return conjunta / energia;
+}
+
+float buscar_ciclo_com_harmonico(const float* sinal, double energia) {
+  double melhor_fracao = 0.0;
+  double melhor_hz = 0.0;
+  for (int i = 0; i < PONTOS_HARMONICO; ++i) {
+    const double hz = FREQUENCIA_MINIMA_HZ + i * PASSO_HARMONICO_HZ;
+    const double fracao = fracao_com_harmonico(sinal, energia, hz);
+    if (fracao < FRACAO_MINIMA_EXPLICADA || fracao <= melhor_fracao) continue;
+    const int periodo = std::lround(TAXA_ENVELOPE / hz);
+    if (correlacao(sinal, periodo) < CORRELACAO_MINIMA) continue;
+    melhor_fracao = fracao;
+    melhor_hz = hz;
+  }
+  return melhor_hz > 0.0 ? melhor_hz * 60.0 : NAN;
+}
+
+struct FrequenciaRespiratoria {
+  float rpm;
+  bool ciclo_com_harmonico;
+};
+
+FrequenciaRespiratoria estimar_frequencia(const float* envelope) {
   float sinal[N_ENVELOPE];
   double soma = 0.0, produto = 0.0, indice2 = 0.0, energia = 0.0;
   const double meio = (N_ENVELOPE - 1) / 2.0;
@@ -106,9 +182,12 @@ float estimar_frequencia(const float* envelope) {
     sinal[i] = envelope[i] - soma / N_ENVELOPE - (i - meio) * produto / indice2;
     energia += sinal[i] * static_cast<double>(sinal[i]);
   }
-  if (energia < N_ENVELOPE * 0.25) return NAN;
+  if (energia < N_ENVELOPE * 0.25) return {NAN, false};
+  const float ciclo_com_harmonico = buscar_ciclo_com_harmonico(sinal, energia);
+  if (std::isfinite(ciclo_com_harmonico)) return {ciclo_com_harmonico, true};
 
-  constexpr double INICIO_HZ = 0.15;
+  // Um pico sozinho segue o caminho simples, sem inferir um sub-harmônico.
+  constexpr double INICIO_HZ = FREQUENCIA_MINIMA_HZ;
   constexpr double PASSO_HZ = 0.01;
   constexpr int PONTOS = 26;
   double espectro[PONTOS];
@@ -117,9 +196,9 @@ float estimar_frequencia(const float* envelope) {
     espectro[i] = potencia(sinal, energia, INICIO_HZ + i * PASSO_HZ);
     if (espectro[i] > espectro[melhor]) melhor = i;
   }
-  if (espectro[melhor] < 0.45) return NAN;
+  if (espectro[melhor] < FRACAO_MINIMA_EXPLICADA) return {NAN, false};
   for (int i = 0; i < PONTOS; ++i) {
-    if (std::abs(i - melhor) >= 6 && espectro[i] > 0.6 * espectro[melhor]) return NAN;
+    if (std::abs(i - melhor) >= 6 && espectro[i] > 0.6 * espectro[melhor]) return {NAN, false};
   }
   double hz = INICIO_HZ + melhor * PASSO_HZ;
   if (melhor > 0 && melhor + 1 < PONTOS) {
@@ -129,8 +208,8 @@ float estimar_frequencia(const float* envelope) {
     if (curvatura < 0) hz += 0.5 * PASSO_HZ * (esq - dir) / curvatura;
   }
   const int periodo = std::lround(TAXA_ENVELOPE / hz);
-  if (correlacao(sinal, periodo) < 0.45) return NAN;
-  return hz * 60.0;
+  if (correlacao(sinal, periodo) < CORRELACAO_MINIMA) return {NAN, false};
+  return {static_cast<float>(hz * 60.0), false};
 }
 
 bool perto_do_piso(const float* niveis, int bloco, float piso) {
@@ -226,13 +305,16 @@ MedidasDeAudio medir_epoca_de_audio(const float* niveis_dbfs, size_t n) {
   const bool trecho_inconclusivo = detectar_pausas(
       niveis_dbfs, envelope, piso, medidas.numero_de_pausas, medidas.duracao_das_pausas_s);
   medidas.pausas_avaliadas = medidas.numero_de_pausas > 0;
-  const float frequencia = estimar_frequencia(envelope);
-  if (!std::isfinite(frequencia)) return medidas;
+  const FrequenciaRespiratoria frequencia = estimar_frequencia(envelope);
+  if (!std::isfinite(frequencia.rpm)) return medidas;
 
   medidas.respiracao = EstadoRespiracao::DETECTADA;
-  medidas.respiracoes_por_minuto = frequencia;
+  medidas.respiracoes_por_minuto = frequencia.rpm;
   medidas.pausas_avaliadas = medidas.pausas_avaliadas || !trecho_inconclusivo;
-  if (medidas.numero_de_pausas || trecho_inconclusivo) return medidas;
+  // A sequência de picos pode alternar inspiração e expiração, sem indicar
+  // quais picos pertencem ao mesmo ciclo (EXP-01).
+  if (frequencia.ciclo_com_harmonico || medidas.numero_de_pausas || trecho_inconclusivo)
+    return medidas;
 
   const Picos picos = localizar_picos(envelope, 0, N_ENVELOPE, piso + (teto - piso) * 0.4f);
   medidas.cv_intervalos = regularidade(picos);

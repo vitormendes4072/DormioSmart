@@ -68,4 +68,10 @@ substituir audio.cpp 'if (teto - piso < MODULACAO_MINIMA_DB) return medidas;' \
 compilar audio_nivel.cpp "$tmp/epoca.cpp"
 reprovar_teste 'silêncio ou ruído branco sem frequência inventada'
 
-echo "Áudio: cinco sabotagens acusadas."
+substituir audio.cpp 'return {ciclo_com_harmonico, true};' \
+  'return {2 * ciclo_com_harmonico, true};' "$tmp/epoca.cpp"
+compilar audio_nivel.cpp "$tmp/epoca.cpp"
+reprovar_teste 'frequência dos dois sons dentro de 1 rpm'
+grep -E 'PCM dois sons, 16000 Hz, 12 rpm, rodada 1: 24[.]000 rpm' "$tmp/saida"
+
+echo "Áudio: seis sabotagens acusadas."

@@ -56,14 +56,13 @@ double ruido(uint32_t& estado) {
 
 // A portadora e o ruído aditivo são duas sequências reproduzíveis. O ganho do
 // ruído é calculado sobre a energia de ambas no PCM, antes da quantização.
-Niveis pcm_para_niveis(unsigned taxa, double resp_min, double fase, uint32_t semente) {
+template <typename Amplitude>
+Niveis pcm_para_niveis(unsigned taxa, uint32_t semente, Amplitude amplitude_em) {
   Niveis niveis;
   std::vector<int16_t> bloco(taxa / BLOCOS_AUDIO_POR_SEGUNDO);
   std::array<double, NIVEIS_POR_EPOCA_AUDIO> amplitudes;
-  const double hz = resp_min / 60.0;
   for (size_t i = 0; i < niveis.size(); ++i) {
-    const double t = (i + 0.5) / BLOCOS_AUDIO_POR_SEGUNDO;
-    amplitudes[i] = 3300 * (1.0 + 0.66 * std::sin(DOIS_PI * hz * t + fase));
+    amplitudes[i] = amplitude_em((i + 0.5) / BLOCOS_AUDIO_POR_SEGUNDO);
   }
 
   uint32_t portadora = semente;
@@ -98,7 +97,9 @@ void testar_pcm() {
   for (unsigned taxa : {16000u, 48000u}) {
     for (double esperado : {12.0, 15.0}) {
       for (uint32_t rodada = 0; rodada < 3; ++rodada) {
-        const Niveis niveis = pcm_para_niveis(taxa, esperado, 0.2 + rodada * 1.9, 17 + rodada * 131);
+        const Niveis niveis = pcm_para_niveis(taxa, 17 + rodada * 131, [=](double t) {
+          return 3300 * (1.0 + 0.66 * std::sin(DOIS_PI * (esperado / 60.0) * t + 0.2 + rodada * 1.9));
+        });
         const MedidasDeAudio medida = medir_epoca_de_audio(niveis.data(), niveis.size());
         exigir(medida.respiracao == EstadoRespiracao::DETECTADA, "respiração detectada de PCM");
         const double erro = std::abs(medida.respiracoes_por_minuto - esperado);
@@ -124,6 +125,84 @@ Niveis envelope(double variacao_de_fase = 0.0) {
 
 MedidasDeAudio medir(const Niveis& niveis) {
   return medir_epoca_de_audio(niveis.data(), niveis.size());
+}
+
+// No ciclo de 5 s, a inspiração ocupa 2 s e a expiração ocupa 3 s.
+// As rajadas ficam no centro dessas fases. A 15 rpm preserva-se a razão 2:3.
+double amplitude_com_dois_sons(double t, double rpm, double fase) {
+  const double progresso = std::fmod(t * rpm / 60.0 + fase, 1.0);
+  const double inspiracao = (progresso - 0.20) / 0.08;
+  const double expiracao = (progresso - 0.70) / 0.10;
+  return 900 + 5500 * std::exp(-0.5 * inspiracao * inspiracao)
+             + 1700 * std::exp(-0.5 * expiracao * expiracao);
+}
+
+void testar_pcm_com_dois_sons() {
+  unsigned dentro_da_tolerancia = 0;
+  unsigned sem_regularidade = 0;
+  for (unsigned taxa : {16000u, 48000u}) {
+    for (double rpm : {12.0, 15.0}) {
+      for (unsigned rodada = 0; rodada < 3; ++rodada) {
+        const Niveis niveis = pcm_para_niveis(taxa, 31 + 67 * rodada, [=](double t) {
+          return amplitude_com_dois_sons(t, rpm, 0.03 + 0.29 * rodada);
+        });
+        const MedidasDeAudio medidas = medir(niveis);
+        const bool detectada = medidas.respiracao == EstadoRespiracao::DETECTADA;
+        std::printf("PCM dois sons, %u Hz, %.0f rpm, rodada %u: %.3f rpm\n",
+                    taxa, rpm, rodada + 1, medidas.respiracoes_por_minuto);
+        if (detectada && std::abs(medidas.respiracoes_por_minuto - rpm) <= 1.0) {
+          ++dentro_da_tolerancia;
+        }
+        if (std::isnan(medidas.cv_intervalos) && medidas.ronco == IndicioRonco::INCONCLUSIVO) {
+          ++sem_regularidade;
+        }
+      }
+    }
+  }
+  std::printf("PCM dois sons: %u de 12 épocas dentro da tolerância\n", dentro_da_tolerancia);
+  exigir(dentro_da_tolerancia == 12, "frequência dos dois sons dentro de 1 rpm");
+  exigir(sem_regularidade == 12, "dois sons deixam regularidade e ronco inconclusivos");
+}
+
+void testar_pico_isolado() {
+  for (double rpm : {24.0, 30.0}) {
+    const MedidasDeAudio medidas = medir(pcm_para_niveis(16000, 29, [=](double t) {
+      return 3300 * (1.0 + 0.66 * std::sin(DOIS_PI * (rpm / 60.0) * t));
+    }));
+    if (rpm == 24.0) {
+      exigir(medidas.respiracao == EstadoRespiracao::DETECTADA &&
+             std::abs(medidas.respiracoes_por_minuto - rpm) <= 1.0,
+             "pico isolado na banda não é dividido por dois");
+    } else {
+      exigir(medidas.respiracao == EstadoRespiracao::SEM_RESPIRACAO_DETECTAVEL,
+             "pico isolado fora da banda não vira fundamental");
+    }
+  }
+}
+
+void testar_rajadas_aperiodicas() {
+  for (uint32_t semente : {19u, 83u, 241u}) {
+    uint32_t sorteio = semente;
+    double inicio = 0.0;
+    double fim = 0.0;
+    const auto entre_0_e_1 = [&]() { return (1.0 + ruido(sorteio)) / 2; };
+    inicio = entre_0_e_1();
+    fim = inicio + 0.1 + 0.75 * entre_0_e_1();
+    double ganho = 2000 + 3600 * entre_0_e_1();
+    const Niveis niveis = pcm_para_niveis(16000, semente, [&](double t) {
+      if (t >= fim) {
+        inicio = fim + 0.1 + 2.5 * entre_0_e_1();
+        fim = inicio + 0.1 + 0.75 * entre_0_e_1();
+        ganho = 2000 + 3600 * entre_0_e_1();
+      }
+      // Rajadas sintéticas com começo e fim suaves, como um envelope de fala.
+      if (t < inicio) return 950.0;
+      const double janela = std::sin((DOIS_PI / 2.0) * (t - inicio) / (fim - inicio));
+      return 950 + ganho * janela * janela;
+    });
+    exigir(medir(niveis).respiracao == EstadoRespiracao::SEM_RESPIRACAO_DETECTAVEL,
+           "rajadas aperiódicas não viram respiração");
+  }
 }
 
 void testar_envelope() {
@@ -178,5 +257,8 @@ int main() {
   testar_pcm();
   testar_envelope();
   testar_sem_sinal();
+  testar_pico_isolado();
+  testar_rajadas_aperiodicas();
+  testar_pcm_com_dois_sons();
   std::puts("Áudio: nível, descarte e medidas de época passaram.");
 }
