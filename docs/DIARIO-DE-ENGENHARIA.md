@@ -14659,6 +14659,26 @@ substituem o teste de comparabilidade do HW-13.
 
 ---
 
+# 2026-12-01 — EXP-01: núcleo de áudio para a bancada
+
+**O problema, como foi entendido no início.** O EXP-01 precisa medir se a respiração aparece no nível do microfone, com a mesma conta no celular e no futuro sensor do travesseiro. O portão 1 precisa de um valor escalar a cada 20 ms e de medidas de 30 s. O PCM é descartado a cada bloco.
+
+**Hipótese de trabalho.** Um pico de 0,15 a 0,4 Hz no envelope, com pelo menos 45% da energia explicada e autocorrelação de pelo menos 0,45 no período estimado, indica periodicidade respiratória no cenário controlado. O coeficiente de variação usa três ou mais intervalos completos. Rajadas de 0,2 a 1 s, pelo menos 6 dB acima da referência local em dois ciclos, dão um indício acústico de ronco. Uma pausa exige pelo menos 10 s perto do piso local e ciclos reconhecíveis dos dois lados.
+
+**O que foi testado, e como.** RMS com impulso de amplitude cheia e erro permitido de 0,01 dB. Piso de −120 dBFS, formato inválido distinto e limpeza do buffer PCM no binário otimizado. Doze épocas completas de PCM sintético, com 12 e 15 resp/min, três fases e sementes e taxas de 16 e 48 kHz. O ruído branco aditivo tem potência 10 dB abaixo da portadora modulada, calculada no domínio PCM antes de quantizar. A tolerância de frequência é de 1 resp/min por época. A suíte também exerce silêncio, ruído branco, lacuna, regularidade, rajadas e uma pausa interna com tolerância de 0,5 s.
+
+**Resultado medido.** As doze épocas ficaram dentro de 1 resp/min. O maior erro individual foi 0,022 resp/min. A suíte identificou a pausa sintética de 10 s e deixou a frequência ausente em silêncio ou ruído branco. O alvo de mutação acusou cinco alterações: RMS por pico, taxa fixa de 16 kHz, limpeza removida, cópia estática de PCM e silêncio ou ruído marcado como respiração. A suíte nova contra o develop de referência não ligou: faltam os dois pontos de entrada de áudio, então nenhum caso pôde executar ali.
+
+**Adaptação.** Respiração e pausas usam o envelope lento e blocos de 100 ms, respectivamente. Para o indício de ronco, uma referência local de cerca de dois segundos preserva o contraste das rajadas curtas. A bancada do celular usará referência visual silenciosa para evitar que o próprio metrônomo produza o pico medido.
+
+**O que deu errado no caminho.** O primeiro teste de rajadas recorrentes falhou: a janela de referência de meio segundo acompanhava a rajada, reduzindo o contraste. O Git e o Docker precisaram de acesso fora do sandbox inicial. O conector do GitHub confirmou a base antes da conferência via Git. A primeira edição do backlog não encontrou a linha porque o checkout usa CRLF.
+
+**Risco em aberto.** Os limiares são de bancada e precisam de medição física. O nível em banda única deixa em aberto a origem das rajadas e das quedas. A bancada do Moto E7, a decisão do orientador, o INMP441 e a validação com Tao et al. seguem no EXP-01.
+
+**Procedência.** Base `develop` `64b15c4`. Testes C++ e controles em Linux, no contêiner local `gcc:13` sobre Windows. Fases, sementes e critérios constam na suíte versionada. A autorização de 01/12 atribuiu ao Codex o núcleo e a bancada desta rodada.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.

@@ -48,12 +48,24 @@ DOURADO := ../../ml/testes/vetor_dourado.json
 DOURADO_CADEIA := ../../ml/testes/vetor_dourado_cadeia_c2.json
 DOURADO_CALIBRACAO := ../../ml/testes/dourado_calibracao.json
 
-.PHONY: todos testes dourado c2 cadeia fila celular calibracao mutacao-calibracao mutacao mutacao-cadeia mutacao-fila mutacao-coletor capacidade limpar
+.PHONY: todos testes audio mutacao-audio dourado c2 cadeia fila celular calibracao mutacao-calibracao mutacao mutacao-cadeia mutacao-fila mutacao-coletor capacidade limpar
 
-todos: testes dourado c2 cadeia fila celular calibracao
+todos: testes dourado c2 cadeia fila celular calibracao audio
 
 testes: bin/testes
 	@./bin/testes
+
+# Áudio de bancada (EXP-01), independente da cadeia de movimento.
+audio: bin/testes_audio
+	@./bin/testes_audio
+	@CXX="$(CXX)" sh testes/verificar_audio_por_mutacao.sh --objeto
+
+mutacao-audio:
+	@CXX="$(CXX)" sh testes/verificar_audio_por_mutacao.sh
+
+bin/testes_audio: testes/testes_audio.cpp audio.cpp audio_nivel.cpp audio.h
+	@mkdir -p bin
+	$(CXX) $(CXXFLAGS) -I. testes/testes_audio.cpp audio.cpp audio_nivel.cpp -o $@
 
 # A paridade Python<->C++. Separada de `testes` porque ela depende de um
 # artefato de FORA do firmware (o JSON do ml/): se o dourado nao estiver
