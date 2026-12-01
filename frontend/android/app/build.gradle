@@ -63,6 +63,15 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Instala lado a lado com o APK distribuído, inclusive no celular de bancada.
+            applicationIdSuffix ".debug"
+            externalNativeBuild {
+                cmake {
+                    arguments "-DDORMIO_BANCADA_AUDIO=ON"
+                }
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

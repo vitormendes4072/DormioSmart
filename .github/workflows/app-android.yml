@@ -37,10 +37,11 @@ env:
   # binario do nucleo no celular — e decisao registrada, nao atualizacao.
   NDK_VERSAO: "27.0.12077973"
   CMAKE_VERSAO: "3.22.1"
+  BUILD_TOOLS_VERSAO: "36.0.0"
 
 jobs:
   android:
-    name: App Android (testes JVM e APK de release)
+    name: App Android (testes JVM e APKs)
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -82,6 +83,13 @@ jobs:
           fi
           ls "$ANDROID_HOME/ndk/$NDK_VERSAO/source.properties" "$ANDROID_HOME/cmake/$CMAKE_VERSAO/bin/cmake"
 
+      - name: Build Tools para inspecionar o APK
+        run: |
+          set -euo pipefail
+          if [ ! -x "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSAO/aapt2" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;$BUILD_TOOLS_VERSAO"
+          fi
+
       - name: Gradle (com cache)
         uses: gradle/actions/setup-gradle@v4
 
@@ -98,9 +106,9 @@ jobs:
           DORMIO_APP_SEM_SUPABASE: "1"
         run: npm run build:app
 
-      - name: Testes de JVM e APK de release
+      - name: Testes de JVM e APKs de depuração e release
         working-directory: frontend/android
-        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
+        run: ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease
 
       # O APK tem de sair SEM assinatura (a chave nao esta aqui) e com o nucleo
       # nas tres ABIs — a mesma conferencia feita a mao em 08/11 (APP-02).
@@ -120,6 +128,44 @@ jobs:
             fi
           done
           exit $falta
+
+      - name: Bancada somente no debug
+        working-directory: frontend/android
+        run: |
+          set -euo pipefail
+          for variante in debug release; do
+            manifesto=$(find "app/build/intermediates/merged_manifest/$variante" -name AndroidManifest.xml -print -quit)
+            apk=$(ls app/build/outputs/apk/"$variante"/*.apk)
+            python verificar_bancada_apk.py "$variante" "$manifesto" "$apk" \
+              "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSAO/aapt2"
+          done
+
+      - name: Controle positivo com a bancada inserida no release
+        working-directory: frontend/android
+        run: |
+          set -euo pipefail
+          # Use uma cópia do projeto, para preservar o APK de release verificado.
+          sabotagem=$(mktemp -d)
+          trap 'rm -rf "$sabotagem"' EXIT
+          mkdir -p "$sabotagem/frontend" "$sabotagem/firmware"
+          tar -C .. --exclude=.gradle --exclude=.cxx --exclude=build \
+            -cf - android node_modules/@capacitor/android | tar -C "$sabotagem/frontend" -xf -
+          cp -R ../../firmware/nucleo "$sabotagem/firmware/"
+          cd "$sabotagem/frontend/android"
+          mkdir -p app/src/release/java/app/dormiosmart/coleta app/src/release/res/values
+          cp app/src/debug/AndroidManifest.xml app/src/release/AndroidManifest.xml
+          cp app/src/debug/res/values/bancada_audio.xml app/src/release/res/values/
+          cp -R app/src/debug/java/app/dormiosmart/coleta/bancada app/src/release/java/app/dormiosmart/coleta/
+          sed -i '/^        release {$/a\            externalNativeBuild { cmake { arguments "-DDORMIO_BANCADA_AUDIO=ON" } }' app/build.gradle
+          ./gradlew --no-daemon assembleRelease
+          manifesto=$(find app/build/intermediates/merged_manifest/release -name AndroidManifest.xml -print -quit)
+          apk=$(ls app/build/outputs/apk/release/*.apk)
+          status=0
+          python verificar_bancada_apk.py release "$manifesto" "$apk" \
+            "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSAO/aapt2" > sabotagem-bancada.txt 2>&1 || status=$?
+          cat sabotagem-bancada.txt
+          test "$status" -eq 1
+          test "$(grep -c '^FALHOU release' sabotagem-bancada.txt)" -eq 6
 
       - name: Relatorio dos testes de JVM
         if: always()
