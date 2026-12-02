@@ -95,3 +95,74 @@ As bandas de **2–8 Hz e 8–25 Hz** são sensíveis para este protocolo. Qualq
 ## Limites da comparação
 
 A coorte tem diagnóstico de apneia e foi gravada em hospital. O áudio de celular veio de um único modelo, OPPO Reno8, no criado-mudo. Esses dados representam uma população e um ambiente diferentes do uso doméstico por pessoas saudáveis. Na bancada do projeto, o criado-mudo reprovou no critério congelado de detecção respiratória do celular. [Artigo da base](https://www.nature.com/articles/s41597-025-05583-8.pdf#page=2) · [Diário da bancada](DIARIO-DE-ENGENHARIA.md)
+
+## Segunda tentativa — PSG-Audio V3
+
+O autor aprovou o uso local da PSG-Audio em 02/12/2026 para a mesma pergunta e
+os mesmos critérios. A V2 citada no artigo contém 212 pares no catálogo.
+A V3 tem 287 pares distintos nas pastas oficiais `APNEA_EDF` e `APNEA_RML`.
+A descrição da página ainda indica 212. A interseção contém **194 pares**
+com o mesmo identificador e MD5 de anotação, a partir dos quais foram
+selecionadas as pessoas. Os 28 estudos rejeitados na publicação ficam fora
+da coorte V2, assim como os pares exclusivos da V3 nesta avaliação.
+[ScienceDB e licença CC BY 4.0](https://doi.org/10.11922/sciencedb.00345) ·
+[Artigo e coorte](https://pmc.ncbi.nlm.nih.gov/articles/PMC8333307/)
+
+### Seleção e verificação do relógio
+
+Os **194 RMLs** passaram no MD5 oficial. Foram expandidos os intervalos do
+`UserStaging` para a grade de 30 s, usando só janelas completas dentro dos
+segmentos e com estágio pontuado. **64 pessoas** tinham pelo menos 20 épocas
+REM. Antes de baixar o primeiro EDF, foram sorteadas 25 sem reposição, com
+`PCG64`, semente `20261202` e os identificadores em ordem lexicográfica.
+
+O `code.rar` conferiu com o MD5 publicado e foi lido estaticamente. O código
+de sincronização estima o atraso entre a captação traqueal no gravador
+original e o canal `Snore` da PSG. A publicação explica a posterior
+inserção dos canais de áudio no EDF, com preenchimento do trecho ausente.
+Na checagem piloto, a origem e a duração dos cinco EDFs coincidiram com os
+segmentos do RML. Os canais de PSG e de áudio usam os mesmos registros EDF
+de 1 s. O canal ambiente do arquivo se chama `Mic` e corresponde ao
+`Microphone` de 48 kHz descrito no artigo. O carregador exige um único
+canal com um desses dois rótulos e extrai somente seus valores digitais.
+[Sincronização e canais do estudo](https://pmc.ncbi.nlm.nih.gov/articles/PMC8333307/#Sec8) ·
+[Especificação EDF](https://www.edfplus.info/specs/edf.html)
+
+### Preparação e avaliação reproduzíveis
+
+- [Leitura RML/EDF](../ml/psg_audio.py) e [transferência](../ml/psg_audio_download.py).
+  O manifesto vem do ScienceDB. Os EDFs são baixados e verificados pelo
+  MD5 oficial um participante por vez. Após respostas HTTP 429 da origem,
+  a transferência continuou por [um espelho público da V3 fixado por commit](https://huggingface.co/datasets/Samuelsantos777/psg-audio-v3-unofficial-mirror/tree/cb22565b02c6161be30d791ad72847ec8bd0de5a), com a mesma exigência de MD5.
+- [Extração local](../ml/psg_audio_features.py) pelo
+  [núcleo congelado](../ml/psg_audio_nucleo.cpp), compilado com GCC 13 no Docker.
+  Uma sequência de pelo menos 20 ms de **zeros digitais consecutivos exatos**
+  no fluxo de 48 kHz caracteriza lacuna. Qualquer época que a intercepte é
+  excluída. A checagem antecede a reamostragem e não usa nível em dBFS.
+  A decimação para 16 kHz tem filtro antialias e mantém a fase da grade,
+  usando contexto imediato de épocas contíguas. O núcleo recebe 1.500
+  blocos de 20 ms por época. Mel usa 40 bandas triangulares de 0 a 8 kHz
+  sobre janelas Hann de 25 ms, passo de 10 ms e FFT de 512 pontos.
+- [Execução](../ml/psg_audio_estudo.py) conserva as tabelas de características
+  e os contadores por pessoa em `dados-locais/psg-audio/epocas/`, fora do
+  Git. A seleção e o manifesto ficam na mesma área local. Os EDFs de cada
+  pessoa são removidos após a gravação local da tabela e da conferência
+  das contagens. O programa interrompe se outra pessoa ainda tiver
+  arquivos brutos em disco.
+- [Avaliação](../ml/psg_audio_avaliar.py) usa cinco partições agrupadas por
+  pessoa, com a mesma semente. As árvores usam 100 iterações, taxa de
+  aprendizado 0,05, até 15 folhas, mínimo de 50 exemplos por folha,
+  regularização L2 de 1 e parada antecipada desligada. Os parâmetros
+  são os mesmos para todas as representações e referências treináveis.
+  As 10.000 réplicas de bootstrap sorteiam pessoas completas e recalculam
+  a melhor referência. As épocas são idênticas em todos os modelos.
+
+### Limites de transferência
+
+A validação se restringe a registros de hospital em Atenas, feitos com um
+microfone de medição Behringer ECM8000 a cerca de um metro acima da cabeça.
+O artigo descreve a parte diagnóstica sem CPAP e relata 88,7% de apneia grave
+na coorte original. O REM é escasso na base e o recorte de pelo menos 20
+épocas favorece quem teve mais REM. O teste mede informação acústica sobre
+estágios nessas condições. O desempenho do app com um celular no quarto
+de uma pessoa saudável permanece sem aferição. [População e aquisição](https://pmc.ncbi.nlm.nih.gov/articles/PMC8333307/#Sec3)
