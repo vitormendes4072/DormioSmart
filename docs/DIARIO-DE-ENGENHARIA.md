@@ -15066,6 +15066,60 @@ não estabelece que o ganho venha das características acústicas.
 
 ---
 
+# 2026-12-02 (v) | EXP-03, frequência respiratória de referência na BOAS
+
+**O problema, como foi entendido no início.** A análise anterior do
+envelope ficou abaixo do critério e não isolou a contribuição da
+frequência respiratória ao estagiamento.
+
+**Hipótese.** Uma estimativa de rpm extraída da cinta torácica acrescenta
+informação à hora da noite. Variabilidade e potência em bandas podem
+aumentar esse ganho.
+
+**O que foi testado.** No Windows, o piloto confirmou início no segundo
+zero e 915 épocas de 30 s para 27.459 s de EDF, com 9 s de cauda.
+A extração verificou SHA-256 e relógio em todas as 39 noites. A avaliação
+usou cinco partições por pessoa, pesos balanceados no treino e 10.000
+réplicas pareadas por pessoa com semente 20261203. As frequências
+sintéticas foram verificadas antes de abrir o primeiro EDF.
+
+**Resultado medido.** Entre 36.541 épocas, R e R+ tiveram κ de 0,2096 e
+0,2521, diante de 0,1538 para o tempo. Os ganhos foram 0,0558 (IC95%
+0,0275 a 0,0869) e 0,0983 (0,0533 a 0,1466), ambos abaixo do mínimo de
+0,10. A maior diferença individual foi +0,4249 para R+ em três classes.
+Em 27,8% das épocas não houve rpm estimável. A suíte de ML passou com
+360 testes. Os dois arquivos novos falharam na coleta sem os módulos da
+BOAS. Ignorar os índices de amostra foi acusado por um teste e dobrar a
+conversão de rpm foi acusado por 16 casos sintéticos.
+
+**Adaptação.** A BOAS substituiu o Challenge 2018 após a documentação
+oficial não confirmar o transdutor de `CHEST` e `ABD`. Todas as 39
+pessoas elegíveis entraram. Os EDFs foram apagados após a extração e
+as tabelas ficaram em `dados-locais/boas/`, fora do Git, sem junction
+para `ml/dados/bruto`. O estagiamento fica como trabalho futuro.
+
+**O que deu errado no caminho.** No sintético inicial, a borda do filtro
+derrubou um caso de 9 rpm. A extensão refletida e a precisão decimal
+foram fixadas antes de qualquer sinal real. A tentativa de importar Ruff
+pelo ambiente de ML falhou, e o binário instalado passou. O sandbox
+bloqueou a escrita de `ORIG_HEAD`; a tentativa autorizada confirmou a base
+atualizada. Na retomada, o identificador anterior da sessão de extração
+estava indisponível. As 39 tabelas completas e a pasta de brutos vazia
+permitiram continuar da avaliação.
+
+**Risco em aberto.** A cinta e o detector oferecem um teto operacional
+na amostra selecionada por REM. Continua sem medição pareada o erro da
+estimativa acústica contra a cinta no uso domiciliar. A prevalência de
+apneia na BOAS não pôde ser conferida.
+
+**Procedência.** O autor aprovou em 02/12 o uso local da BOAS só para
+esta etapa, com os dados brutos fora do Git e apagados após o uso e
+apenas agregados no repositório. O `LGPD-03` segue 🔴 para os demais
+usos. Base de código `develop` `d90f29d`. [BOAS v1.1.3](https://doi.org/10.18112/openneuro.ds005555.v1.1.3)
+· [Relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md)
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.

@@ -534,6 +534,16 @@ O veredito pelo critério congelado é reprovado. A conclusão fica restrita à
 amostra hospitalar selecionada por REM e à parte diagnóstica da PSG.
 [Relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md)
 
+**Referência respiratória com cinta torácica.** Na BOAS v1.1.3, 39 pessoas
+e 36.541 épocas foram avaliadas. Em três classes, a frequência da cinta
+acrescentada ao tempo levou κ de 0,1538 a 0,2096. Com variabilidade e
+potência em bandas, κ chegou a 0,2521. Os ganhos pareados foram 0,0558
+(IC95% 0,0275 a 0,0869) e 0,0983 (IC95% 0,0533 a 0,1466). Ambos ficaram
+abaixo do critério fixado. A cinta oferece um teto operacional para o
+método e a representação testados. O recorte exige ao menos 20 épocas de
+REM e o desempenho de estagiamento do app em casa segue sem medição.
+[Relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md)
+
 **Não medição de temperatura ambiente.** O sensor empregado disponibiliza leitura de
 temperatura referente ao próprio circuito integrado, e não ao ambiente. Tal grandeza não é
 apresentada ao usuário como temperatura ambiente, sendo esta uma distinção explicitamente
