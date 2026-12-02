@@ -95,3 +95,278 @@ As bandas de **2–8 Hz e 8–25 Hz** são sensíveis para este protocolo. Qualq
 ## Limites da comparação
 
 A coorte tem diagnóstico de apneia e foi gravada em hospital. O áudio de celular veio de um único modelo, OPPO Reno8, no criado-mudo. Esses dados representam uma população e um ambiente diferentes do uso doméstico por pessoas saudáveis. Na bancada do projeto, o criado-mudo reprovou no critério congelado de detecção respiratória do celular. [Artigo da base](https://www.nature.com/articles/s41597-025-05583-8.pdf#page=2) · [Diário da bancada](DIARIO-DE-ENGENHARIA.md)
+
+## Segunda tentativa — PSG-Audio V3
+
+O autor aprovou o uso local da PSG-Audio em 02/12/2026 para a mesma pergunta e
+os mesmos critérios. A V2 citada no artigo contém 212 pares no catálogo.
+A V3 tem 287 pares distintos nas pastas oficiais `APNEA_EDF` e `APNEA_RML`.
+A descrição da página ainda indica 212. A interseção contém **194 pares**
+com o mesmo identificador e MD5 de anotação, a partir dos quais foram
+selecionadas as pessoas. Os 28 estudos rejeitados na publicação ficam fora
+da coorte V2, assim como os pares exclusivos da V3 nesta avaliação.
+[ScienceDB e licença CC BY 4.0](https://doi.org/10.11922/sciencedb.00345) ·
+[Artigo e coorte](https://pmc.ncbi.nlm.nih.gov/articles/PMC8333307/)
+
+### Seleção e verificação do relógio
+
+Os **194 RMLs** passaram no MD5 oficial. Foram expandidos os intervalos do
+`UserStaging` para a grade de 30 s, usando só janelas completas dentro dos
+segmentos e com estágio pontuado. **64 pessoas** tinham pelo menos 20 épocas
+REM. Antes de baixar o primeiro EDF, foram sorteadas 25 sem reposição, com
+`PCG64`, semente `20261202` e os identificadores em ordem lexicográfica.
+
+O `code.rar` conferiu com o MD5 publicado e foi lido estaticamente. O código
+de sincronização estima o atraso entre a captação traqueal no gravador
+original e o canal `Snore` da PSG. A publicação explica a posterior
+inserção dos canais de áudio no EDF, com preenchimento do trecho ausente.
+Na checagem piloto, a origem e a duração dos cinco EDFs coincidiram com os
+segmentos do RML. Os canais de PSG e de áudio usam os mesmos registros EDF
+de 1 s. O canal ambiente do arquivo se chama `Mic` e corresponde ao
+`Microphone` de 48 kHz descrito no artigo. O carregador exige um único
+canal com um desses dois rótulos e extrai somente seus valores digitais.
+[Sincronização e canais do estudo](https://pmc.ncbi.nlm.nih.gov/articles/PMC8333307/#Sec8) ·
+[Especificação EDF](https://www.edfplus.info/specs/edf.html)
+
+### Preparação e avaliação reproduzíveis
+
+- [Leitura RML/EDF](../ml/psg_audio.py) e [transferência](../ml/psg_audio_download.py).
+  O manifesto vem do ScienceDB. Os EDFs são baixados e verificados pelo
+  MD5 oficial um participante por vez. Após respostas HTTP 429 da origem,
+  a transferência continuou por [um espelho público da V3 fixado por commit](https://huggingface.co/datasets/Samuelsantos777/psg-audio-v3-unofficial-mirror/tree/cb22565b02c6161be30d791ad72847ec8bd0de5a), com a mesma exigência de MD5.
+- [Extração local](../ml/psg_audio_features.py) pelo
+  [núcleo congelado](../ml/psg_audio_nucleo.cpp), compilado com GCC 13.5.0 no
+  Docker a partir do código de `develop` `29f384b`.
+  Uma sequência de pelo menos 20 ms de **zeros digitais consecutivos exatos**
+  no fluxo de 48 kHz caracteriza lacuna. Qualquer época que a intercepte é
+  excluída. A checagem antecede a reamostragem e não usa nível em dBFS.
+  A decimação para 16 kHz tem filtro antialias e mantém a fase da grade,
+  usando contexto imediato de épocas contíguas. O núcleo recebe 1.500
+  blocos de 20 ms por época. Mel usa 40 bandas triangulares de 0 a 8 kHz
+  sobre janelas Hann de 25 ms, passo de 10 ms e FFT de 512 pontos.
+- [Execução](../ml/psg_audio_estudo.py) conserva as tabelas de características
+  e os contadores por pessoa em `dados-locais/psg-audio/epocas/`, fora do
+  Git. A seleção e o manifesto ficam na mesma área local. Os EDFs de cada
+  pessoa são removidos após a gravação local da tabela e da conferência
+  das contagens. O programa interrompe se outra pessoa ainda tiver
+  arquivos brutos em disco.
+- [Avaliação](../ml/psg_audio_avaliar.py) usa cinco partições agrupadas por
+  pessoa, com a mesma semente. As árvores usam 100 iterações, taxa de
+  aprendizado 0,05, até 15 folhas, mínimo de 50 exemplos por folha,
+  regularização L2 de 1 e parada antecipada desligada. Os parâmetros
+  são os mesmos para todas as representações e referências treináveis.
+  As 10.000 réplicas de bootstrap sorteiam pessoas completas e recalculam
+  a melhor referência. As épocas são idênticas em todos os modelos.
+
+Para reproduzir, definir `REPO` e `DADOS_PSG_AUDIO` com caminhos absolutos
+e instalar as versões de [`ml/requirements.txt`](../ml/requirements.txt).
+O diretório de dados deve existir fora do Git. O executável C++ recebe PCM
+pela entrada padrão e devolve o envelope e as saídas do núcleo pela saída
+padrão, em memória. O comando salva as características localmente e remove
+os EDFs consumidos. Em um shell POSIX, a partir da raiz do projeto:
+
+```sh
+IMAGEM_GCC=gcc@sha256:20eec427045c47d0aad1bd28c81d435916c327cd992240aa78350f755d04d04a
+docker run --rm --network none \
+  --mount "type=bind,source=$REPO,target=/repo,readonly" \
+  --mount "type=bind,source=$DADOS_PSG_AUDIO,target=/local" \
+  "$IMAGEM_GCC" g++ -std=c++17 -O2 -I /repo/firmware/nucleo \
+  /repo/ml/psg_audio_nucleo.cpp /repo/firmware/nucleo/audio.cpp \
+  /repo/firmware/nucleo/audio_nivel.cpp -o /local/nucleo-exp03
+python ml/psg_audio_estudo.py "$DADOS_PSG_AUDIO" --via-espelho \
+  --nucleo docker run --rm -i --network none \
+  --mount "type=bind,source=$DADOS_PSG_AUDIO,target=/local,readonly" \
+  "$IMAGEM_GCC" /local/nucleo-exp03
+python ml/psg_audio_avaliar.py "$DADOS_PSG_AUDIO"
+```
+
+### Resultados na amostra sorteada
+
+Os 25 participantes completaram a checagem de relógio e a extração. Das
+13.864 épocas pontuadas com cobertura no RML, 143 foram excluídas por lacuna
+digital e 13.721 entraram em todas as comparações.
+
+A tabela local `lacunas-por-pessoa.csv` guarda as contagens na ordem do sorteio. No Git, as exclusões são apresentadas como distribuição agregada.
+
+| Épocas excluídas por lacuna | Número de pessoas |
+| ---: | ---: |
+| 0 | 21 |
+| 1 | 1 |
+| 3 | 1 |
+| 5 | 1 |
+| 134 | 1 |
+
+#### 3 classes — Vigília, NREM, REM
+
+As predições são de pessoas retidas. Os intervalos são de 95% por bootstrap pareado de pessoas. Os cinco valores individuais de κ são mínimo, primeiro quartil, mediana, terceiro quartil e máximo.
+
+| Modelo | κ (IC95%) | Distribuição de κ por pessoa | κ indefinido (pessoas) | Δκ à melhor referência (IC95%) |
+| --- | --- | --- | ---: | --- |
+| Maioria do treino | 0,000 [0,000; 0,000] | 0,000 / 0,000 / 0,000 / 0,000 / 0,000 | 0 | — |
+| Tempo decorrido | 0,086 [0,064; 0,111] | 0,001 / 0,041 / 0,076 / 0,120 / 0,629 | 0 | — |
+| Nível médio | -0,000 [-0,000; 0,000] | -0,002 / 0,000 / 0,000 / 0,000 / 0,000 | 0 | — |
+| Estado e frequência | 0,000 [0,000; 0,000] | 0,000 / 0,000 / 0,000 / 0,000 / 0,000 | 0 | -0,086 [-0,111; -0,064] |
+| Envelope sem bandas sensíveis | -0,001 [-0,010; 0,009] | -0,029 / -0,007 / 0,000 / 0,012 / 0,052 | 0 | -0,086 [-0,116; -0,061] |
+| Envelope com bandas sensíveis | 0,032 [0,017; 0,045] | -0,017 / 0,000 / 0,016 / 0,060 / 0,100 | 0 | -0,054 [-0,085; -0,026] |
+| Mel | 0,118 [0,078; 0,160] | -0,032 / 0,068 / 0,109 / 0,173 / 0,334 | 0 | 0,032 [-0,012; 0,077] |
+
+A melhor referência por κ foi **Tempo decorrido**.
+
+| Modelo | Sensibilidade Vigília (IC95%) | Sensibilidade NREM (IC95%) | Sensibilidade REM (IC95%) |
+| --- | --- | --- | --- |
+| Maioria do treino | 0,0% [0,0%; 0,0%] | 100,0% [100,0%; 100,0%] | 0,0% [0,0%; 0,0%] |
+| Tempo decorrido | 11,3% [8,7%; 15,0%] | 99,5% [99,3%; 99,7%] | 0,0% [0,0%; 0,0%] |
+| Nível médio | 0,0% [0,0%; 0,0%] | 100,0% [100,0%; 100,0%] | 0,0% [0,0%; 0,0%] |
+| Estado e frequência | 0,0% [0,0%; 0,0%] | 100,0% [100,0%; 100,0%] | 0,0% [0,0%; 0,0%] |
+| Envelope sem bandas sensíveis | 1,2% [0,3%; 2,4%] | 98,7% [97,6%; 99,5%] | 0,5% [0,0%; 1,3%] |
+| Envelope com bandas sensíveis | 5,2% [3,1%; 7,7%] | 98,5% [97,5%; 99,3%] | 0,6% [0,0%; 1,7%] |
+| Mel | 20,0% [13,9%; 26,8%] | 96,4% [93,0%; 98,7%] | 0,3% [0,0%; 0,7%] |
+
+Matrizes de confusão na mesma ordem de estágios do título. As linhas representam o estágio da PSG e as colunas, a predição.
+
+| Modelo | Matriz de confusão (contagens) |
+| --- | --- |
+| Maioria do treino | `[[0,1048,0],[0,11572,0],[0,1101,0]]` |
+| Tempo decorrido | `[[118,930,0],[57,11515,0],[0,1101,0]]` |
+| Nível médio | `[[0,1048,0],[1,11571,0],[0,1101,0]]` |
+| Estado e frequência | `[[0,1048,0],[0,11572,0],[0,1101,0]]` |
+| Envelope sem bandas sensíveis | `[[13,1035,0],[75,11417,80],[1,1094,6]]` |
+| Envelope com bandas sensíveis | `[[55,992,1],[117,11394,61],[7,1087,7]]` |
+| Mel | `[[210,838,0],[403,11150,19],[47,1051,3]]` |
+
+| Classe | Respiração detectada / épocas elegíveis | Fração |
+| --- | ---: | ---: |
+| Vigília | 0 / 1048 | 0,0% |
+| NREM | 1487 / 11572 | 12,8% |
+| REM | 66 / 1101 | 6,0% |
+
+O κ de Mel menos o κ do envelope foi **0,118** sem as bandas sensíveis e **0,086** com elas.
+
+#### 4 classes — Vigília, Leve, Profundo, REM
+
+As predições são de pessoas retidas. Os intervalos são de 95% por bootstrap pareado de pessoas. Os cinco valores individuais de κ são mínimo, primeiro quartil, mediana, terceiro quartil e máximo.
+
+| Modelo | κ (IC95%) | Distribuição de κ por pessoa | κ indefinido (pessoas) | Δκ à melhor referência (IC95%) |
+| --- | --- | --- | ---: | --- |
+| Maioria do treino | 0,000 [0,000; 0,000] | 0,000 / 0,000 / 0,000 / 0,000 / 0,000 | 0 | — |
+| Tempo decorrido | 0,071 [0,055; 0,090] | 0,001 / 0,039 / 0,053 / 0,096 / 0,274 | 0 | — |
+| Nível médio | -0,000 [-0,000; 0,000] | -0,002 / 0,000 / 0,000 / 0,000 / 0,000 | 0 | — |
+| Estado e frequência | 0,000 [-0,019; 0,020] | -0,097 / -0,002 / 0,000 / 0,000 / 0,080 | 0 | -0,071 [-0,100; -0,042] |
+| Envelope sem bandas sensíveis | -0,013 [-0,033; 0,004] | -0,126 / -0,008 / 0,000 / 0,009 / 0,081 | 0 | -0,085 [-0,112; -0,059] |
+| Envelope com bandas sensíveis | 0,016 [-0,001; 0,032] | -0,067 / 0,000 / 0,012 / 0,039 / 0,074 | 0 | -0,055 [-0,084; -0,029] |
+| Mel | 0,100 [0,069; 0,134] | -0,008 / 0,044 / 0,091 / 0,132 / 0,321 | 0 | 0,029 [-0,005; 0,065] |
+
+A melhor referência por κ foi **Tempo decorrido**.
+
+| Modelo | Sensibilidade Vigília (IC95%) | Sensibilidade Leve (IC95%) | Sensibilidade Profundo (IC95%) | Sensibilidade REM (IC95%) |
+| --- | --- | --- | --- | --- |
+| Maioria do treino | 0,0% [0,0%; 0,0%] | 100,0% [100,0%; 100,0%] | 0,0% [0,0%; 0,0%] | 0,0% [0,0%; 0,0%] |
+| Tempo decorrido | 11,3% [8,7%; 15,0%] | 99,5% [99,3%; 99,7%] | 0,0% [0,0%; 0,0%] | 0,0% [0,0%; 0,0%] |
+| Nível médio | 0,0% [0,0%; 0,0%] | 100,0% [100,0%; 100,0%] | 0,0% [0,0%; 0,0%] | 0,0% [0,0%; 0,0%] |
+| Estado e frequência | 0,0% [0,0%; 0,0%] | 98,0% [95,9%; 99,6%] | 5,6% [0,0%; 13,8%] | 0,0% [0,0%; 0,0%] |
+| Envelope sem bandas sensíveis | 1,3% [0,3%; 3,0%] | 96,7% [94,0%; 98,6%] | 0,0% [0,0%; 0,0%] | 0,5% [0,0%; 1,4%] |
+| Envelope com bandas sensíveis | 5,1% [2,9%; 7,5%] | 97,2% [95,2%; 98,7%] | 0,0% [0,0%; 0,0%] | 0,8% [0,1%; 1,9%] |
+| Mel | 19,9% [13,9%; 26,8%] | 96,5% [93,9%; 98,6%] | 0,0% [0,0%; 0,0%] | 0,3% [0,0%; 0,6%] |
+
+Matrizes de confusão na mesma ordem de estágios do título. As linhas representam o estágio da PSG e as colunas, a predição.
+
+| Modelo | Matriz de confusão (contagens) |
+| --- | --- |
+| Maioria do treino | `[[0,1048,0,0],[0,11179,0,0],[0,393,0,0],[0,1101,0,0]]` |
+| Tempo decorrido | `[[118,930,0,0],[57,11122,0,0],[0,393,0,0],[0,1101,0,0]]` |
+| Nível médio | `[[0,1048,0,0],[1,11178,0,0],[0,393,0,0],[0,1101,0,0]]` |
+| Estado e frequência | `[[0,1048,0,0],[0,10957,222,0],[0,371,22,0],[0,1089,12,0]]` |
+| Envelope sem bandas sensíveis | `[[14,1034,0,0],[79,10809,217,74],[1,387,0,5],[2,1083,10,6]]` |
+| Envelope com bandas sensíveis | `[[53,994,0,1],[111,10869,154,45],[1,391,0,1],[4,1080,8,9]]` |
+| Mel | `[[209,838,0,1],[385,10789,0,5],[1,392,0,0],[47,1051,0,3]]` |
+
+| Classe | Respiração detectada / épocas elegíveis | Fração |
+| --- | ---: | ---: |
+| Vigília | 0 / 1048 | 0,0% |
+| Leve | 1219 / 11179 | 10,9% |
+| Profundo | 268 / 393 | 68,2% |
+| REM | 66 / 1101 | 6,0% |
+
+O κ de Mel menos o κ do envelope foi **0,114** sem as bandas sensíveis e **0,084** com elas.
+
+### Conclusão do teste
+
+O envelope sem as bandas sensíveis ficou em **κ = −0,001 e sensibilidade de
+REM de 0,5%** em três classes. Com as bandas, ficou em **κ = 0,032 e
+sensibilidade de REM de 0,6%**. A referência de tempo chegou a κ = 0,086,
+acima dos dois modelos de envelope. Os intervalos do ganho também ficaram
+abaixo de zero. Os dois modelos de envelope ficaram aquém dos critérios
+congelados. O estado e a frequência respiratória, que são a representação
+mais próxima do que o app guarda, renderam κ = 0,000 em três classes.
+
+**O controle positivo com Mel falhou.** Em três classes, Mel obteve κ = 0,118
+e sensibilidade de REM de 0,3%. Seu ganho de κ frente à referência de tempo
+teve IC95% de −0,012 a 0,077. No treino sem pesos de classe, NREM representava
+84% das épocas avaliadas (11.572 de 13.721) e concentrou as predições dos
+modelos. O próprio Mel classificou 95% das épocas como NREM. A literatura
+demonstrou estagiamento a partir do espectrograma Mel com uma arquitetura
+temporal e outras coortes. Aqui, o baixo desempenho do controle impede
+distinguir uma limitação da informação de estágio no envelope de uma falta
+de sensibilidade do método para detectá-la. A diferença de κ compara as
+duas representações sob o método desta rodada. [Hong et al. (2022)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9241996/)
+
+### Exploratória, não muda o veredito
+
+Esta análise foi definida **depois de conhecer os resultados da rodada original**.
+As 13.721 épocas, as 25 pessoas, as cinco partições, os atributos, a semente e
+os hiperparâmetros são os mesmos. A única intervenção foi
+`class_weight="balanced"` nos seis modelos treináveis. Cada ajuste calcula
+os pesos a partir das frequências das classes no próprio treino. A referência
+constante continua sendo a classe majoritária de cada treino.
+O comando de avaliação aceita `--balanceado` para reproduzir esta rodada.
+[Documentação do scikit-learn 1.7](https://scikit-learn.org/1.7/modules/generated/sklearn.ensemble.HistGradientBoostingClassifier.html)
+
+Nas matrizes, as linhas são os estágios da PSG e as colunas são as predições.
+A ordem é a mesma das colunas de sensibilidade.
+
+#### 3 classes
+
+| Modelo | κ | Vigília | NREM | REM | Matriz de confusão |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Maioria do treino | 0,000 | 0,0% | 100,0% | 0,0% | `[[0,1048,0],[0,11572,0],[0,1101,0]]` |
+| Tempo decorrido | 0,084 | 53,6% | 38,8% | 57,2% | `[[562,263,223],[3367,4489,3716],[168,303,630]]` |
+| Nível médio | −0,009 | 29,3% | 32,6% | 36,9% | `[[307,420,321],[4216,3773,3583],[317,378,406]]` |
+| Estado e frequência | 0,022 | 100,0% | 11,0% | 0,3% | `[[1048,0,0],[10085,1277,210],[1035,63,3]]` |
+| Envelope sem bandas sensíveis | 0,031 | 41,3% | 45,0% | 28,2% | `[[433,400,215],[3911,5205,2456],[341,449,311]]` |
+| Envelope com bandas sensíveis | 0,054 | 43,7% | 51,3% | 26,3% | `[[458,395,195],[3407,5931,2234],[335,476,290]]` |
+| Mel | 0,130 | 58,3% | 68,0% | 15,5% | `[[611,373,64],[2443,7865,1264],[259,671,171]]` |
+
+#### 4 classes
+
+| Modelo | κ | Vigília | Leve | Profundo | REM | Matriz de confusão |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Maioria do treino | 0,000 | 0,0% | 100,0% | 0,0% | 0,0% | `[[0,1048,0,0],[0,11179,0,0],[0,393,0,0],[0,1101,0,0]]` |
+| Tempo decorrido | 0,061 | 43,9% | 22,2% | 45,3% | 48,5% | `[[460,144,322,122],[2209,2484,3904,2582],[65,113,178,37],[102,190,275,534]]` |
+| Nível médio | 0,001 | 25,6% | 17,0% | 39,4% | 29,6% | `[[268,261,248,271],[3623,1900,2928,2728],[93,47,155,98],[289,157,329,326]]` |
+| Estado e frequência | 0,023 | 100,0% | 1,9% | 51,4% | 0,5% | `[[1048,0,0,0],[9960,209,856,154],[125,28,202,38],[1035,7,53,6]]` |
+| Envelope sem bandas sensíveis | 0,019 | 40,6% | 37,8% | 14,5% | 28,7% | `[[426,371,15,236],[3865,4227,700,2387],[37,234,57,65],[333,372,80,316]]` |
+| Envelope com bandas sensíveis | 0,034 | 45,3% | 41,8% | 13,5% | 26,7% | `[[475,369,9,195],[3655,4674,660,2190],[37,249,53,54],[369,371,67,294]]` |
+| Mel | 0,104 | 59,6% | 64,0% | 3,6% | 18,3% | `[[625,365,1,57],[2557,7155,135,1332],[6,348,14,25],[262,638,0,201]]` |
+
+Em três classes, a sensibilidade de REM subiu de 0,5% para 28,2% no
+envelope sem bandas sensíveis, de 0,6% para 26,3% com as bandas e de 0,3%
+para 15,5% em Mel. Em contrapartida, a sensibilidade de NREM caiu nas três
+representações. Mel conservou o maior κ, mas o ganho com o balanceamento
+foi pequeno (0,118 para 0,130), e a referência de tempo atingiu 57,2% de
+sensibilidade de REM com κ = 0,084. Em quatro classes, a sensibilidade
+de REM também subiu, mas a de sono profundo ficou em 14,5% e 13,5% nos
+envelopes e 3,6% em Mel. O balanceamento mostrou que a sensibilidade
+às classes minoritárias dependia do treino original. O desempenho agregado
+continuou baixo e a resposta ao balanceamento, sozinha, é insuficiente
+para estabelecer quanto da separação vem do conteúdo acústico. O veredito
+pré-especificado permanece **reprovado**.
+
+### Limites de transferência
+
+A validação se restringe a registros de hospital em Atenas, feitos com um
+microfone de medição Behringer ECM8000 a cerca de um metro acima da cabeça.
+O artigo descreve a parte diagnóstica sem CPAP e relata 88,7% de apneia grave
+na coorte original. O REM é escasso na base e o recorte de pelo menos 20
+épocas favorece quem teve mais REM. O teste mede informação acústica sobre
+estágios nessas condições. O desempenho do app com um celular no quarto
+de uma pessoa saudável permanece sem aferição. [População e aquisição](https://pmc.ncbi.nlm.nih.gov/articles/PMC8333307/#Sec3)
