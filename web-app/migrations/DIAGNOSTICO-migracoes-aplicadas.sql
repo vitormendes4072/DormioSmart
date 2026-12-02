@@ -236,7 +236,16 @@ marcas (migracao, item, marca, presente) as (values
         coalesce(pg_get_functiondef(to_regprocedure('public.registrar_leitura(text,jsonb)'))
                  like '%calibrada, sensor,%', false)
         and coalesce(pg_get_functiondef(to_regprocedure('public.registrar_leitura_da_sessao(uuid,jsonb)'))
-                     like '%calibrada, sensor,%', false))
+                     like '%calibrada, sensor,%', false)),
+    ('029', 'EXP-01', 'consentimento separado protegido por RLS',
+        exists (select 1 from pg_class where oid = to_regclass('public.consentimentos_microfone') and relrowsecurity)),
+    ('029', 'EXP-01', 'três colunas acústicas em sleep_data',
+        (select count(*) from col where nome in ('sleep_data.respiracao_estado', 'sleep_data.respiracao_rpm',
+                                                  'sleep_data.respiracao_fonte')) = 3),
+    ('029', 'EXP-01', 'recusa de ingestão sem aceite e eliminação seletiva',
+        to_regprocedure('public.revogar_microfone(boolean)') is not null
+        and coalesce(pg_get_functiondef(to_regprocedure('public.registrar_leitura_da_sessao(uuid,jsonb)'))
+                     like '%consentimento_microfone_pendente%', false))
 ),
 esquema as (
     select migracao, min(item) as item,
