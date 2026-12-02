@@ -15025,6 +15025,47 @@ fora do Git.
 
 ---
 
+# 2026-12-02 (iv) — EXP-03 — controle positivo e análise exploratória
+
+**O problema, como foi entendido no início.** O controle positivo com Mel
+falhou na rodada congelada. O treino sem pesos concentrou as predições
+em NREM, classe de 84% das épocas avaliadas.
+
+**Hipótese.** Balancear as classes no treino pode recuperar parte da
+sensibilidade de REM nas mesmas partições por pessoa.
+
+**O que foi testado.** No Windows, a rodada original e a exploratória
+usaram as mesmas 13.721 épocas em cinco partições por pessoa, com o
+scikit-learn 1.7.2 do ambiente pinado. A exploratória aplicou pesos
+balanceados somente nos seis modelos ajustados, calculados no treino.
+
+**Resultado medido.** A reexecução original reproduziu todos os
+agregados. Em três classes, Mel passou de κ = 0,118 e REM de 0,3% para
+κ = 0,130 e REM de 15,5%. Os dois envelopes passaram a κ = 0,031 e 0,054
+e REM de 28,2% e 26,3%, respectivamente sem e com as bandas sensíveis.
+A maior variação de sensibilidade entre todas as células de modelo e
+classe foi em vigília para estado e frequência, de 0% a 100% nas duas
+tarefas, com queda de sensibilidade na classe majoritária.
+
+**Adaptação.** A limitação do controle positivo passou ao relatório e ao
+texto de limitações do TCC. A reponderação foi registrada separadamente
+como análise posterior aos resultados. O veredito congelado ficou reprovado.
+
+**O que deu errado no caminho.** Nada nesta etapa da execução. A falha
+do controle positivo pertence ao experimento original e limita a
+interpretação do resultado científico.
+
+**Risco em aberto.** O estudo é inconclusivo sobre quanta informação de
+estágio o envelope carrega. O ganho de sensibilidade com o balanceamento
+não estabelece que o ganho venha das características acústicas.
+
+**Procedência.** Revisão do autor da #352 e resultados agregados no
+[relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md).
+[Hong et al. (2022)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9241996/) e
+[scikit-learn 1.7](https://scikit-learn.org/1.7/modules/generated/sklearn.ensemble.HistGradientBoostingClassifier.html).
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.

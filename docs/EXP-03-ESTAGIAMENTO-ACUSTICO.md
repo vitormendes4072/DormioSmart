@@ -299,12 +299,67 @@ abaixo de zero. Os dois modelos de envelope ficaram aquém dos critérios
 congelados. O estado e a frequência respiratória, que são a representação
 mais próxima do que o app guarda, renderam κ = 0,000 em três classes.
 
-Mel obteve κ = 0,118, com sensibilidade de REM de 0,3%. Seu ganho de κ
-frente à referência de tempo teve IC95% de −0,012 a 0,077. A maioria
-das épocas era NREM (11.572 de 13.721) e os modelos concentraram predições
-nessa classe. Isso delimita o resultado ao protocolo e à amostra. A
-diferença de κ em relação ao envelope mede o custo das representações
-nesta comparação, e Mel continua como análise secundária local.
+**O controle positivo com Mel falhou.** Em três classes, Mel obteve κ = 0,118
+e sensibilidade de REM de 0,3%. Seu ganho de κ frente à referência de tempo
+teve IC95% de −0,012 a 0,077. No treino sem pesos de classe, NREM representava
+84% das épocas avaliadas (11.572 de 13.721) e concentrou as predições dos
+modelos. O próprio Mel classificou 95% das épocas como NREM. A literatura
+demonstrou estagiamento a partir do espectrograma Mel com uma arquitetura
+temporal e outras coortes. Aqui, o baixo desempenho do controle impede
+distinguir uma limitação da informação de estágio no envelope de uma falta
+de sensibilidade do método para detectá-la. A diferença de κ compara as
+duas representações sob o método desta rodada. [Hong et al. (2022)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9241996/)
+
+### Exploratória, não muda o veredito
+
+Esta análise foi definida **depois de conhecer os resultados da rodada original**.
+As 13.721 épocas, as 25 pessoas, as cinco partições, os atributos, a semente e
+os hiperparâmetros são os mesmos. A única intervenção foi
+`class_weight="balanced"` nos seis modelos treináveis. Cada ajuste calcula
+os pesos a partir das frequências das classes no próprio treino. A referência
+constante continua sendo a classe majoritária de cada treino.
+O comando de avaliação aceita `--balanceado` para reproduzir esta rodada.
+[Documentação do scikit-learn 1.7](https://scikit-learn.org/1.7/modules/generated/sklearn.ensemble.HistGradientBoostingClassifier.html)
+
+Nas matrizes, as linhas são os estágios da PSG e as colunas são as predições.
+A ordem é a mesma das colunas de sensibilidade.
+
+#### 3 classes
+
+| Modelo | κ | Vigília | NREM | REM | Matriz de confusão |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Maioria do treino | 0,000 | 0,0% | 100,0% | 0,0% | `[[0,1048,0],[0,11572,0],[0,1101,0]]` |
+| Tempo decorrido | 0,084 | 53,6% | 38,8% | 57,2% | `[[562,263,223],[3367,4489,3716],[168,303,630]]` |
+| Nível médio | −0,009 | 29,3% | 32,6% | 36,9% | `[[307,420,321],[4216,3773,3583],[317,378,406]]` |
+| Estado e frequência | 0,022 | 100,0% | 11,0% | 0,3% | `[[1048,0,0],[10085,1277,210],[1035,63,3]]` |
+| Envelope sem bandas sensíveis | 0,031 | 41,3% | 45,0% | 28,2% | `[[433,400,215],[3911,5205,2456],[341,449,311]]` |
+| Envelope com bandas sensíveis | 0,054 | 43,7% | 51,3% | 26,3% | `[[458,395,195],[3407,5931,2234],[335,476,290]]` |
+| Mel | 0,130 | 58,3% | 68,0% | 15,5% | `[[611,373,64],[2443,7865,1264],[259,671,171]]` |
+
+#### 4 classes
+
+| Modelo | κ | Vigília | Leve | Profundo | REM | Matriz de confusão |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Maioria do treino | 0,000 | 0,0% | 100,0% | 0,0% | 0,0% | `[[0,1048,0,0],[0,11179,0,0],[0,393,0,0],[0,1101,0,0]]` |
+| Tempo decorrido | 0,061 | 43,9% | 22,2% | 45,3% | 48,5% | `[[460,144,322,122],[2209,2484,3904,2582],[65,113,178,37],[102,190,275,534]]` |
+| Nível médio | 0,001 | 25,6% | 17,0% | 39,4% | 29,6% | `[[268,261,248,271],[3623,1900,2928,2728],[93,47,155,98],[289,157,329,326]]` |
+| Estado e frequência | 0,023 | 100,0% | 1,9% | 51,4% | 0,5% | `[[1048,0,0,0],[9960,209,856,154],[125,28,202,38],[1035,7,53,6]]` |
+| Envelope sem bandas sensíveis | 0,019 | 40,6% | 37,8% | 14,5% | 28,7% | `[[426,371,15,236],[3865,4227,700,2387],[37,234,57,65],[333,372,80,316]]` |
+| Envelope com bandas sensíveis | 0,034 | 45,3% | 41,8% | 13,5% | 26,7% | `[[475,369,9,195],[3655,4674,660,2190],[37,249,53,54],[369,371,67,294]]` |
+| Mel | 0,104 | 59,6% | 64,0% | 3,6% | 18,3% | `[[625,365,1,57],[2557,7155,135,1332],[6,348,14,25],[262,638,0,201]]` |
+
+Em três classes, a sensibilidade de REM subiu de 0,5% para 28,2% no
+envelope sem bandas sensíveis, de 0,6% para 26,3% com as bandas e de 0,3%
+para 15,5% em Mel. Em contrapartida, a sensibilidade de NREM caiu nas três
+representações. Mel conservou o maior κ, mas o ganho com o balanceamento
+foi pequeno (0,118 para 0,130), e a referência de tempo atingiu 57,2% de
+sensibilidade de REM com κ = 0,084. Em quatro classes, a sensibilidade
+de REM também subiu, mas a de sono profundo ficou em 14,5% e 13,5% nos
+envelopes e 3,6% em Mel. O balanceamento mostrou que a sensibilidade
+às classes minoritárias dependia do treino original. O desempenho agregado
+continuou baixo e a resposta ao balanceamento, sozinha, é insuficiente
+para estabelecer quanto da separação vem do conteúdo acústico. O veredito
+pré-especificado permanece **reprovado**.
 
 ### Limites de transferência
 

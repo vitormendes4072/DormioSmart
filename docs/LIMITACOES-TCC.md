@@ -525,8 +525,14 @@ de 25 pessoas com áudio ambiente de um microfone de medição a cerca de
 um metro da cabeça. Nas três classes, o envelope sem bandas sensíveis
 obteve κ = −0,001 e sensibilidade de REM de 0,5%. Com as bandas, obteve
 κ = 0,032 e sensibilidade de REM de 0,6%. A referência de tempo chegou a
-κ = 0,086. O resultado fica restrito à amostra hospitalar selecionada por
-REM e à parte diagnóstica da PSG. [Relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md)
+κ = 0,086. **O controle positivo com Mel falhou**, com κ = 0,118 e
+sensibilidade de REM de 0,3%. No treino sem pesos de classe, os modelos
+concentraram as predições em NREM, que representava 84% das épocas avaliadas.
+O estudo é inconclusivo sobre o conteúdo de estágio do envelope, pois
+o método pode ter tido sensibilidade insuficiente para detectá-lo.
+O veredito pelo critério congelado é reprovado. A conclusão fica restrita à
+amostra hospitalar selecionada por REM e à parte diagnóstica da PSG.
+[Relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md)
 
 **Não medição de temperatura ambiente.** O sensor empregado disponibiliza leitura de
 temperatura referente ao próprio circuito integrado, e não ao ambiente. Tal grandeza não é
