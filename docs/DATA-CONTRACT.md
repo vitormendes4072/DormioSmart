@@ -1,7 +1,20 @@
 # Contrato de dados — Smart Dormio
 
-**Versão:** 2.13.0 · **Itens:** API-03, DATA-01, DATA-02, SEC-02, SEC-03, DASH-05, DASH-06, DATA-04, APP-01, SEC-06, SEC-07, APP-08, DASH-08, DASH-12, DASH-13, DATA-07a, DATA-07b, DATA-07c, ML-INF, CAL-03, DATA-14, DATA-18
+**Versão:** 2.14.0 · **Itens:** API-03, DATA-01, DATA-02, SEC-02, SEC-03, DASH-05, DASH-06, DATA-04, APP-01, SEC-06, SEC-07, APP-08, DASH-08, DASH-12, DASH-13, DATA-07a, DATA-07b, DATA-07c, ML-INF, CAL-03, DATA-14, DATA-18
 
+> **2.14.0 (MINOR, EXP-01).** O celular pode incluir o objeto opcional
+> `respiracao_acustica` na leitura de movimento da mesma janela de 30 s. Uma
+> época de som sem movimento correspondente é descartada. O objeto tem
+> `aceite` (UUID do consentimento vigente), `estado` (`detectada`,
+> `nao_detectada` ou `inconclusiva`), `rpm` (9 a 24 inclusive, somente
+> quando detectada, ou nulo) e `fonte` (`UNPROCESSED`,
+> `VOICE_RECOGNITION`, `DEFAULT`, `MIC`, `outra` ou `mista`).
+> O histórico e o CSV expõem `respiracao_estado`, `respiracao_rpm` e
+> `respiracao_fonte`, nulos nas leituras sem essa medida. O identificador
+> do aceite valida o envio e não integra a leitura armazenada no servidor.
+> Áudio e níveis de 20 ms ficam em memória. A eliminação seletiva zera
+> as três colunas acústicas e preserva a leitura de movimento.
+>
 > **2.13.0 (MINOR, DATA-18):** o travesseiro pode informar o modelo do chip uma
 > vez no lote (§5.2). O histórico devolve o chip por leitura (§6). Envios pelo
 > celular e firmware antigo continuam válidos sem o campo.
@@ -993,6 +1006,7 @@ unidade alterada, novo header obrigatório). **MINOR** = campo opcional novo.
 
 | Versão | Data | Mudança |
 |---|---|---|
+| 2.14.0 | 2026-12-01 | **MINOR.** EXP-01, resumo acústico opcional por época do celular e consentimento próprio. |
 | 2.13.0 | 2026-11-27 | **MINOR.** DATA-18: campo opcional no envelope do lote e modelo do chip por leitura no histórico. |
 | 2.12.0 | 2026-11-23 | **MINOR.** `CAL-03`, etapa 3: `GET /api/features` devolve, por época, `g`, `g_norma`, `calibrada` e `temp`, que já estavam gravados (migração 018 e `t`). Campos novos na resposta, como a 2.3.0; a ingestão não muda e nenhum aparelho precisa ser atualizado. |
 | 2.11.0 | 2026-11-13 | **MINOR.** API-07: pausar ou retomar o recebimento por aparelho. Descarte explícito durante a pausa, com `aparelho_pausado` no avulso e no lote. |
