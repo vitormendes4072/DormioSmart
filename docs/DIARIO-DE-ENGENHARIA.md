@@ -14804,7 +14804,9 @@ verificador de migrações e os testes de RLS precisaram de instâncias descart�
 separadas porque recriam papéis do servidor. O emulador teve falha de Bluetooth e
 interrompeu a primeira execução instrumentada. No teste do serviço, foi
 preciso aguardar o fim de um registro anterior antes de pedir o início de
-uma nova noite.
+uma nova noite. No CI, a nova ordem de colunas fez a sabotagem do campo
+`sensor` deixar de atingir o SQL. A 029 preserva agora a posição do chip junto
+às colunas de calibração e o CI executa também a sabotagem do aceite acústico.
 
 **Risco em aberto.** O Moto E7 foi identificado pelo ADB como Android 10 (API 29).
 Ainda precisa de uma noite só com movimento

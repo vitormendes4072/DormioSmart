@@ -173,8 +173,8 @@ begin
         captured_at, epoca_segundos, metodo_agregacao, amostras,
         enmo_media, enmo_desvio, enmo_max, mag_din_media, zcr, p_frac,
         g_x, g_y, g_z, fs_features,
-        g_norma, calibrada, sensor,
         respiracao_estado, respiracao_rpm, respiracao_fonte,
+        g_norma, calibrada, sensor,
         user_id, device_id
     ) values (
         (p_leitura ->> 'accel_x')::double precision,
@@ -200,10 +200,10 @@ begin
         (p_leitura ->> 'g_y')::double precision,
         (p_leitura ->> 'g_z')::double precision,
         (p_leitura ->> 'fs_features')::double precision,
+        v_som->>'estado', (v_som->>'rpm')::double precision, v_som->>'fonte',
         (p_leitura ->> 'g_norma')::double precision,
         (p_leitura ->> 'calibrada')::boolean,
         null,
-        v_som->>'estado', (v_som->>'rpm')::double precision, v_som->>'fonte',
         v_dono,
         p_device_id
     )
