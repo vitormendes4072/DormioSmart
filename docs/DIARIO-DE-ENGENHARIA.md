@@ -14927,6 +14927,43 @@ arquivos feita no Windows, em pasta de dados locais fora do Git.
 
 ---
 
+# 2026-12-02 (ii) — EXP-03 — encerramento na base Tao V5
+
+**O problema, como foi entendido no início.** Faltava verificar a posição da
+primeira amostra do WAV no relógio do PSG do primeiro par.
+
+**Hipótese.** O script da base, os WAVs auxiliares ou os eventos respiratórios
+poderiam fornecer uma referência verificável.
+
+**O que foi testado.** No Windows, leitura estática do script com MD5 conferido,
+leitura de blocos RIFF dos três WAVs e varredura de −7.200 a +21.600 s em passos
+de 1 s. Foram feitas 999 permutações com repetição da busca, controle de
+deslocamento sintético e controle sem eventos associados ao envelope.
+
+**Resultado medido.** O script presume zero no início do PSG e não documenta
+a origem temporal do WAV exportado. Os gravadores duram 11.781,568 s e
+15.844,160 s, ambos sem horário. A margem do pico por eventos foi de 0,140 dB
+com p = 0,080. O controle positivo recuperou +41 s. Os dois testes locais
+passaram e, na base sem o módulo, houve um erro de importação na coleta.
+
+**Adaptação.** Encerrar o EXP-03 nesta versão da base por falta de alinhamento.
+Um par excluído, 49 sem inspeção. A viabilidade das características acústicas
+para estagiar o sono permanece sem medição.
+
+**O que deu errado no caminho.** O Python local emitiu um aviso de limpeza de
+console de `pyreadline3` após o resumo do pytest. Os dois testes retornaram
+código zero.
+
+**Risco em aberto.** Uma nova avaliação depende de uma base com âncora temporal
+verificável entre as amostras publicadas de áudio e a PSG.
+
+**Procedência.** [Relatório e método reproduzível](EXP-03-ESTAGIAMENTO-ACUSTICO.md),
+[ScienceDB V5](https://doi.org/10.57760/sciencedb.19070) e autorização do autor em
+02/12, registrada na #350. Os arquivos da base usados na checagem ficaram na
+pasta local fora do Git.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.

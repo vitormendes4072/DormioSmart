@@ -1,5 +1,58 @@
 # EXP-03 — Viabilidade do estagiamento do sono pelo envelope acústico
 
+## Conclusão após a segunda checagem em 02/12/2026
+
+**EXP-03 inviável na base Tao 2025 V5 por falta de alinhamento verificável.**
+A decisão se baseia no primeiro par, conforme a regra de parada do protocolo.
+Um par foi excluído e os outros 49 ficaram sem inspeção. A comparação entre
+representações e a detecção respiratória por classe ficaram sem medição.
+
+| Caminho, na ordem executada | Evidência |
+| --- | --- |
+| 1. Script na raiz | O MD5 de `osa_data_eng.py` conferiu na V5. Em leitura estática, `load_single_data` (linhas 62–140) carrega o áudio integral com `librosa.load(file, sr=None)` e passa `record_start` ao extrator do hipnograma. `extract_sleep_stage` (linhas 273–288) subtrai o início do PSG dos horários do CSV. O script não recorta nem desloca o áudio nesse caminho. Tampouco registra como o primeiro quadro do WAV publicado foi associado ao início do PSG. |
+| 2. WAV do celular | A inspeção dos blocos do RIFF, sem decodificar amostras nesta etapa, confirmou `fmt `, `LIST/INFO` com apenas `ISFT` e `data`. Sem timestamp de criação ou início no WAV. |
+| 3. Gravadores | As duas estruturas RIFF foram lidas via HTTP Range. Têm 11.781,568 s e 15.844,160 s, respectivamente, contra 35.190 s entre os timestamps extremos do hipnograma. Ambos trazem apenas `ISFT` em `LIST/INFO` como metadado. A condição para correlação com um gravador de referência ficou sem atendimento. |
+| 4. Eventos do PSG | Dos 86 eventos (85 hipopneias e uma apneia obstrutiva), 31 e suas janelas de comparação caíram no áudio no melhor deslocamento. Esse candidato ficou abaixo da margem exigida e acima do limite do teste de permutação. |
+
+O script de terceiros ficou fora do Git e foi apenas lido. Os WAVs, o JSON e o
+CSV permanecem em `dados-locais/tao2025/`, fora do repositório. Para os
+gravadores, somente os metadados foram consultados. [ScienceDB V5](https://doi.org/10.57760/sciencedb.19070)
+
+### Teste da âncora respiratória
+
+O protocolo foi fixado antes dos escores. O deslocamento representa o tempo
+da primeira amostra do WAV em relação a `record_start`. A busca varreu de
+−7.200 a +21.600 s em passos de 1 s, com pelo menos 30 eventos integralmente
+cobertos, incluindo 5 s antes e depois. Eventos com duração inferior a 4 s
+ficaram fora. O envelope foi calculado em janelas completas de 1 s, em dBFS.
+O escore foi a média por evento da diferença entre a média das duas janelas
+externas de 5 s e a média da segunda metade do evento.
+
+A aceitação exigia pico interno de pelo menos 1 dB, largura de até 7 s à
+meia altura entre o pico e o melhor concorrente a mais de 5 s, vantagem de
+pelo menos 0,50 dB e 20% sobre esse concorrente e `p ≤ 0,01`. O teste nulo
+usou 999 rotações aleatórias dos horários dentro de cada hora relativa ao
+PSG, preservando a duração dos eventos e o espaçamento circular dos seus
+inícios dentro da hora. Cada réplica repetiu a varredura inteira. O valor
+de p inclui a própria observação no numerador e no denominador. O teste
+usou apenas o envelope, os horários e a duração dos eventos, sem estágios
+do sono.
+
+| Medida | Obtido | Exigido |
+| --- | ---: | ---: |
+| Pontuação do maior pico (+19.285 s) | 1,235 dB | ≥ 1 dB |
+| Pontuação do melhor concorrente | 1,095 dB | — |
+| Margem | 0,140 dB (12,8%) | ≥ 0,50 dB e ≥ 20% |
+| Largura | 2 s | ≤ 7 s |
+| Permutação, corrigida pela busca | 0,080 | ≤ 0,010 |
+
+A sondagem foi feita em Python no Windows com
+[`ml/alinhamento_tao.py`](../ml/alinhamento_tao.py). O controle sintético
+recuperou o deslocamento injetado de +41 s e recusou o envelope sem quedas
+associadas aos eventos. O outro teste conferiu a grafia `evnet_start` e a
+virada de dia. O pico observado nos dados reais não é uma referência
+temporal validada.
+
 ## Checagem de alinhamento em 02/12/2026
 
 **Estudo suspenso antes da avaliação.** Foi inspecionado um dos 50 pares previstos, excluído por origem temporal do WAV não confirmada. Os outros 49 pares ficaram sem inspeção. Nenhuma época entrou em avaliação. O desempenho em três e quatro classes e a fração de épocas com respiração detectada por classe ficaram sem medição.
