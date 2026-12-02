@@ -370,3 +370,180 @@ na coorte original. O REM é escasso na base e o recorte de pelo menos 20
 épocas favorece quem teve mais REM. O teste mede informação acústica sobre
 estágios nessas condições. O desempenho do app com um celular no quarto
 de uma pessoa saudável permanece sem aferição. [População e aquisição](https://pmc.ncbi.nlm.nih.gov/articles/PMC8333307/#Sec3)
+
+## Terceira etapa: frequência respiratória de referência na BOAS v1.1.3
+
+O autor aprovou em 02/12/2026 o uso local da BOAS para esta etapa, nos
+mesmos termos de Tao e PSG-Audio. Os dados são públicos e sem identificação
+direta. Os EDFs brutos ficam fora do Git e são apagados após o uso. Só
+agregados entram no repositório. O `LGPD-03` segue 🔴 para os demais usos.
+[BOAS v1.1.3, licença CC0](https://doi.org/10.18112/openneuro.ds005555.v1.1.3)
+
+### Por que trocar o Challenge 2018 pela BOAS
+
+A PhysioNet oferece o Challenge 2018 sob ODC Attribution 1.0, com 994 PSGs
+de treino e estágios AASM de 30 s em `.arousal` (WFDB). Os canais
+`CHEST`, `ABD` e `AIRFLOW` são de 200 Hz no cabeçalho de exemplo.
+A tabela oficial descreve `CHEST` e `ABD` como eletromiografia e
+`AIRFLOW` como fluxo. O artigo descreve os dois primeiros como sinais
+respiratórios do tórax e abdome e não identifica o transdutor. A origem
+em cintas ficou **NÃO CONFERIDA**, motivo para interromper a checagem do
+Challenge antes de baixar os sinais. A fonte oficial registra idade
+média de 55 ± 14,3 anos e IAH médio de 19 ± 14,6 eventos/h no treino, no
+laboratório do Massachusetts General Hospital. O catálogo informa 266,6 GB
+no total. A listagem dos 994 arquivos de sinal de treino soma 143,47 GB,
+com mediana de 145 MB por gravação. [PhysioNet e licença](https://physionet.org/content/challenge-2018/1.0.0/)
+· [Tabela oficial de sinais](https://moody-challenge.physionet.org/2018/data/#signals)
+· [Artigo e população](https://pmc.ncbi.nlm.nih.gov/articles/PMC8596964/)
+· [Cabeçalho oficial](https://physionet.org/files/challenge-2018/1.0.0/training/tr03-0005/tr03-0005.hea)
+
+Na BOAS, a documentação dos autores identifica explicitamente a cinta
+torácica `PSG_THOR` e a abdominal `PSG_ABD`. A população de recrutamento
+é geral, com exclusão de condições graves que afetassem a viabilidade ou
+a segurança da coleta. Isso aproxima o recorte da população de interesse
+do TCC em relação às coortes clínicas de Tao e PSG-Audio. Na tabela de
+participantes, 99 dos 100 indivíduos têm idade informada, média de
+37,98 anos (DP 16,91), faixa de 18 a 82 anos, contando uma idade por
+`pid`. O metadado institucional da PSG identifica Bitbrain Technologies,
+em Zaragoza, Espanha. A prevalência de apneia na BOAS fica **NÃO CONFERIDA**
+porque o cadastro público não informa IAH ou diagnóstico. O contexto da
+coleta difere do uso doméstico do app. [Descrição e população da BOAS](https://raw.githubusercontent.com/OpenNeuroDatasets/ds005555/1.1.3/README)
+· [Metadado institucional da PSG](https://raw.githubusercontent.com/OpenNeuroDatasets/ds005555/1.1.3/sub-1/eeg/sub-1_task-Sleep_acq-psg_eeg.json)
+· [Cadastro publicado](https://github.com/OpenNeuroDatasets/ds005555/blob/1.1.3/participants.tsv)
+
+### Seleção, relógio e método fixado
+
+- Das 128 noites de 100 pessoas, 66 noites ficaram fora por ausência
+  de `PSG_THOR`, uma por ter menos de 20 épocas completas de REM e 22 por
+  serem noites adicionais de pessoas elegíveis. Entraram **todas as 39
+  pessoas elegíveis**, uma noite por `pid`, escolhida pelo menor número
+  do identificador entre as noites elegíveis. Das 61 pessoas fora, 60
+  não tinham cinta disponível e uma não atingiu o mínimo de REM nas
+  noites com cinta. A seleção foi feita por metadados e `stage_hum`,
+  antes de abrir sinais.
+- Na primeira noite elegível, o primeiro evento humano começou no
+  segundo 0, na primeira amostra (índice BIDS 1) da PSG. As 915 épocas
+  contíguas de `stage_hum` ocuparam 27.450 s dos 27.459 s do EDF e
+  corresponderam às 915 janelas completas disponíveis. A cauda tinha 9 s.
+  O leitor verificou a taxa de 256 Hz, a correspondência dos inícios e
+  fins em amostras e a duração em todas as noites. Padronizou as classes
+  humanas 0 a 4 e manteve o código 8 como sem estágio. O código 8 nunca
+  é promovido a uma classe de sono. [Eventos BOAS e códigos](https://raw.githubusercontent.com/OpenNeuroDatasets/ds005555/1.1.3/README)
+  · [Origem temporal no BIDS](https://bids-specification.readthedocs.io/en/stable/modality-agnostic-files/events.html)
+- O conjunto **b** usa apenas o tempo decorrido desde o início do
+  registro. **R** acrescenta o estado de detecção, rpm e diferenças
+  assinada e absoluta em relação à época anterior contígua com rpm.
+  **R+** acrescenta os CVs dos intervalos e das proeminências dos picos
+  e potência relativa nas bandas 0,08 a 0,15 Hz, 0,15 a 0,40 Hz e 0,40
+  a 0,80 Hz. Só a cinta torácica entra nas medidas, para evitar o
+  cancelamento de sinais em oposição de fase ao somar as duas cintas.
+- O detector usa Butterworth de ordem 2, passa-banda de 0,08 a 0,80 Hz,
+  fase zero e extensão refletida de 10 s dentro de cada época. Os picos
+  têm separação mínima de 1,5 s e proeminência mínima de 25% de P95−P5.
+  A partir de três intervalos, estima-se rpm por 60 dividido pela
+  mediana dos intervalos, arredondado a um decimal. R declara detecção
+  entre 9 e 24 rpm, inclusive. Épocas rotuladas com sinal plano,
+  lacunas ou sem estimativa pela regra continuam nos três conjuntos.
+  A falta de rpm é representada por valor ausente e estado não detectado.
+  O espectro de R+ usa periodograma com janela Hann.
+- Os três conjuntos usam as mesmas cinco partições por pessoa e o
+  mesmo classificador de árvores com pesos balanceados calculados no
+  treino. São 100 iterações, taxa 0,05, até 15 folhas, mínimo de 50
+  exemplos por folha, L2 de 1 e parada antecipada desligada. O bootstrap
+  usa **10.000 réplicas pareadas**, semente **20261203**, com as mesmas
+  pessoas nos três conjuntos a cada réplica. Em três classes, cada
+  comparação passa se κ ≥ 0,40, sensibilidade de REM ≥ 50%,
+  Δκ sobre b ≥ 0,10 e limite inferior do IC95% do ganho > 0.
+  A tarefa de quatro classes é descritiva.
+
+O trabalho de Zhuang et al. obteve κ entre 0,67 e 0,73 em quatro classes
+com sinais de cinta e um modelo temporal. Esses resultados orientam a
+interpretação de R+, sem servir de meta para o classificador simples.
+Se R+ também ficar aquém de b, será inconclusivo se o método simples teve
+sensibilidade suficiente para extrair a informação respiratória. Se
+só R+ passar, o conjunto próximo do que o app guarda fica aquém do
+critério e o ganho de R+ sugere que um detector mais informativo seria
+necessário. Se R passar, o passo seguinte é medir o erro da estimativa
+acústica contra a cinta. [Zhuang et al., Tabela 2](https://doi.org/10.1038/s41467-025-64340-y)
+
+Com o ambiente pinado de `ml`, executar
+`python ml/boas_extrair.py <pasta-local>`. A opção `--piloto` limita a
+extração à primeira noite elegível. O programa baixa um EDF de cada vez,
+confere o SHA-256 do ponteiro git-annex da versão e apaga o bruto após
+extrair as características. As tabelas ficam em `dados-locais/boas/` fora
+do Git. Em seguida, `python ml/boas_avaliar.py <pasta-local>` emite os
+agregados para o relatório.
+
+### Resultados da BOAS
+
+A avaliação reuniu 36.541 épocas com estágio humano nas 39 noites. As 64
+épocas marcadas como sem estágio ficaram fora da pontuação. Todas as
+épocas rotuladas permaneceram na avaliação, inclusive as 10.151 sem
+frequência estimável pela regra de R.
+
+| Classes | Conjunto | κ (IC95%) | Δκ sobre b (IC95% pareado) | Vigília | NREM ou leve | Profundo | REM |
+| --- | --- | --- | --- | ---: | ---: | ---: | ---: |
+| 3 | b | 0,1538 (0,1235 a 0,1854) | | 51,7% | 35,1% | | 63,9% |
+| 3 | R | 0,2096 (0,1764 a 0,2467) | +0,0558 (0,0275 a 0,0869) | 55,6% | 47,5% | | 56,0% |
+| 3 | R+ | 0,2521 (0,2102 a 0,2988) | +0,0983 (0,0533 a 0,1466) | 64,8% | 50,8% | | 53,7% |
+| 4 | b | 0,1148 (0,0938 a 0,1357) | | 41,8% | 14,0% | 61,4% | 51,1% |
+| 4 | R | 0,1658 (0,1380 a 0,1955) | +0,0510 (0,0265 a 0,0785) | 49,1% | 29,9% | 50,2% | 51,3% |
+| 4 | R+ | 0,1940 (0,1599 a 0,2307) | +0,0792 (0,0416 a 0,1198) | 61,9% | 32,8% | 41,0% | 51,5% |
+
+O ganho individual de κ em três classes (mínimo, mediana, máximo) foi
+−0,1107, +0,0658 e +0,2694 em R, e −0,1159, +0,1138 e +0,4249 em R+.
+Em quatro classes foi −0,0994, +0,0329 e +0,2568 em R, e −0,1000,
++0,0777 e +0,3546 em R+. Cada distribuição inclui as 39 pessoas.
+
+| Classe humana | Épocas sem rpm / total | Fração sem rpm |
+| --- | ---: | ---: |
+| Vigília | 1.646 / 6.183 | 26,6% |
+| NREM | 6.972 / 24.935 | 28,0% |
+| Leve (N1 + N2) | 6.157 / 22.932 | 26,8% |
+| Profundo (N3) | 815 / 2.003 | 40,7% |
+| REM | 1.533 / 5.423 | 28,3% |
+| Todas | 10.151 / 36.541 | 27,8% |
+
+Nas matrizes, as linhas são o estágio humano e as colunas, o estágio
+predito. Cada célula conta épocas avaliadas fora da dobra de treino.
+
+**Três classes** (vigília, NREM, REM)
+
+| Conjunto | Vigília | NREM | REM |
+| --- | --- | --- | --- |
+| b | 3199, 951, 2033 | 4206, 8759, 11970 | 434, 1524, 3465 |
+| R | 3435, 1191, 1557 | 3795, 11852, 9288 | 614, 1770, 3039 |
+| R+ | 4007, 1033, 1143 | 4138, 12660, 8137 | 744, 1766, 2913 |
+
+**Quatro classes** (vigília, leve, profundo, REM)
+
+| Conjunto | Vigília | Leve | Profundo | REM |
+| --- | --- | --- | --- | --- |
+| b | 2583, 315, 1602, 1683 | 2131, 3212, 9218, 8371 | 219, 225, 1230, 329 | 352, 597, 1702, 2772 |
+| R | 3035, 756, 927, 1465 | 2602, 6853, 5911, 7566 | 201, 456, 1006, 340 | 536, 1126, 977, 2784 |
+| R+ | 3827, 745, 562, 1049 | 3322, 7520, 5140, 6950 | 215, 661, 821, 306 | 692, 1206, 732, 2793 |
+
+### Veredito e limites da BOAS
+
+**R e R+ ficaram abaixo do critério congelado em três classes.** Ambos
+superaram b em κ, com limite inferior do ganho acima de zero, e
+atingiram 50% de sensibilidade de REM. Ambos ficaram abaixo de κ = 0,40
+e de Δκ = 0,10. Para R+, o ganho foi 0,0983 antes do arredondamento para
+duas casas. A sensibilidade de REM caiu em relação a b para os dois
+conjuntos, embora a de vigília e NREM tenha subido.
+
+A frequência da cinta e seus derivados acrescentaram informação ao
+tempo decorrido nesta amostra, mas o ganho de R foi insuficiente para
+aprovar o estagiamento com o conjunto próximo do app. R+ teve um ganho
+maior, ainda insuficiente para aprovação. A análise sustenta manter o
+estagiamento fora do app e como trabalho futuro. A diferença entre a
+frequência acústica e a frequência de cinta continua sem medição pareada.
+
+A cinta dá uma referência instrumental melhor que o microfone para o
+esforço respiratório. O resultado é um teto operacional para esta
+representação e este método, sujeito à falha da extração de rpm,
+especialmente em sono profundo. O recorte é de adultos da população
+geral com PSG em ambiente de coleta instrumentada e seleciona noites com
+ao menos 20 épocas completas de REM, o que limita a generalização. A
+prevalência de apneia ficou **NÃO CONFERIDA**. O desempenho do app no
+quarto de uma pessoa saudável permanece sem medição de estágios.

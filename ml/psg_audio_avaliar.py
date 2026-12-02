@@ -29,8 +29,8 @@ CLASSES = {
 }
 
 
-def predizer(tabela, rotulo, particoes, n, *, balanceado=False):
-    modelos = {"maioria": None} | MODELOS
+def predizer(tabela, rotulo, particoes, n, *, balanceado=False, representacoes=None):
+    modelos = ({"maioria": None} | MODELOS) if representacoes is None else representacoes
     saida = {}
     for nome, colunas in modelos.items():
         x = None if colunas is None else tabela[list(colunas)].to_numpy(dtype=float)
