@@ -19,6 +19,8 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.File;
+
 import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
@@ -28,7 +30,7 @@ public class ServicoAcusticoTest {
                     ? new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS}
                     : new String[]{Manifest.permission.RECORD_AUDIO});
 
-    @Test public void iniciarNoiteSemAceiteNaoAbreAudioRecordMesmoComPermissao() {
+    @Test public void iniciarNoiteSemAceiteNaoAbreAudioRecordMesmoComPermissao() throws Exception {
         Instrumentation instrumentacao = InstrumentationRegistry.getInstrumentation();
         Activity tela = instrumentacao.startActivitySync(new Intent(
                 instrumentacao.getTargetContext(), BancadaAudioActivity.class)
@@ -36,9 +38,17 @@ public class ServicoAcusticoTest {
         Intent iniciar = new Intent(tela, ServicoDaNoite.class).setAction(ServicoDaNoite.ACAO_INICIAR);
         Intent encerrar = new Intent(tela, ServicoDaNoite.class).setAction(ServicoDaNoite.ACAO_ENCERRAR);
         try {
-            // Um teste interrompido anteriormente pode ter deixado uma noite ativa.
-            instrumentacao.runOnMainSync(() -> tela.startService(encerrar));
-            instrumentacao.waitForIdleSync();
+            File caminho = new File(ServicoDaNoite.pasta(tela), ArquivoDaNoite.ESTADO);
+            // Em um emulador reutilizado, finalize um registro anterior antes de iniciar outro.
+            if (EstadoDaNoite.ler(caminho).ativa) {
+                instrumentacao.runOnMainSync(() -> tela.startService(encerrar));
+                long prazoDoFim = SystemClock.elapsedRealtime() + 5000;
+                while (EstadoDaNoite.ler(caminho).ativa && SystemClock.elapsedRealtime() < prazoDoFim) {
+                    SystemClock.sleep(25);
+                }
+                assertFalse("O registro anterior precisa estar encerrado", EstadoDaNoite.ler(caminho).ativa);
+                instrumentacao.waitForIdleSync();
+            }
             instrumentacao.runOnMainSync(() -> ContextCompat.startForegroundService(tela, iniciar));
             long prazo = SystemClock.elapsedRealtime() + 5000;
             while (!ServicoDaNoite.emExecucao() && SystemClock.elapsedRealtime() < prazo) {
