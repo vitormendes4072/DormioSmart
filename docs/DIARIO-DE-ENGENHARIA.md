@@ -14781,7 +14781,10 @@ início sem aceite com permissão Android concedida e o arquivo de época.
 **Resultado medido.** Backend e RLS no Windows: 1.140 aprovados, um pulado. A
 sabotagem que remove a checagem do aceite reprovou um teste no backend e dois
 no banco. A série de 20 ms reprovou um teste de ingestão e um de persistência
-no emulador. A transição inicial que invalidava a época reprovou um teste de JVM.
+no emulador API 37. Os dois testes instrumentados passaram com o APK normal.
+Ao abrir o `AudioRecord` sem aceite, o teste encontrou uma gravação ativa e
+reprovou. A transição inicial que invalidava a época reprovou um teste de JVM.
+A suíte de JVM totalizou 55 testes e os dois APKs passaram no verificador local.
 Contra `develop`, falharam os três casos de ingestão e os dois de RLS acústico.
 O núcleo congelado passou com GCC no Linux, e as seis sabotagens foram acusadas,
 incluindo a que devolve 24 resp/min para dois sons por ciclo a 12 resp/min.
@@ -14799,9 +14802,12 @@ celular a todos os cenários e alterava a contagem esperada em dois testes.
 O dispositivo de teste passou a ser criado apenas nos cenários acústicos. O
 verificador de migrações e os testes de RLS precisaram de instâncias descartáveis
 separadas porque recriam papéis do servidor. O emulador teve falha de Bluetooth e
-interrompeu a primeira execução instrumentada.
+interrompeu a primeira execução instrumentada. No teste do serviço, foi
+preciso aguardar o fim de um registro anterior antes de pedir o início de
+uma nova noite.
 
-**Risco em aberto.** O Moto E7 (Android 10) precisa de uma noite só com movimento
+**Risco em aberto.** O Moto E7 foi identificado pelo ADB como Android 10 (API 29).
+Ainda precisa de uma noite só com movimento
 e outra com o microfone, no colchão ao lado do tronco e fora do carregador.
 Anotar carga inicial e final, duração e consumo em pontos percentuais por hora,
 temperatura e eventual corte a 45 °C. Conferir a notificação fixa “Medindo
