@@ -58,6 +58,8 @@ novo, o autor reserva aqui antes.
 | `025` | `DATA-17` (excluir e marcar só o que a tela mostrou) *(22/11, reservada pelo autor)* | Codex |
 | `027` | `UI-61` (meta de tempo registrado por dia) *(27/11, reservada pelo autor)* | Codex |
 
+| `029` | `EXP-01` (respiração acústica no app, reservada em 01/12) | Codex |
+
 IDs novos de backlog seguem a regra 5 do `AGENTS.md`: conferir em `origin/develop` e avisar o autor.
 
 ## 3. A ordem, em ondas

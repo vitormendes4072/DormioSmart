@@ -8,6 +8,7 @@ import { TelaDeConsentimento } from "./TelaDeConsentimento";
 import { usePortaoDoConsentimento } from "../hooks/usePortaoDoConsentimento";
 import { type EnviarLote, contarRestantes, enviarNoites } from "../lib/envioDaNoite";
 import { formatarDuracao, formatarPorcentagem } from "../lib/metricas";
+import { ORIENTACAO_MICROFONE, type OpcaoMicrofone } from "../lib/microfone";
 import {
   coberturaDaNoite,
   type EstadoDaNoite,
@@ -38,8 +39,10 @@ export function CartaoDaNoite({
   enviar,
   aoMudar,
   consentimento,
+  microfone,
 }: {
   plugin?: PluginNoite;
+  microfone?: OpcaoMicrofone;
   agora?: () => number;
   /**
    * Manda um lote ao servidor (etapa 3). Ausente enquanto o aparelho não tem
@@ -98,7 +101,7 @@ export function CartaoDaNoite({
     setEnviando(true);
     setProgresso(null);
     try {
-      const r = await enviarNoites(plugin, enviar, setProgresso);
+      const r = await enviarNoites(plugin, enviar, setProgresso, microfone?.titular);
       setRestantes(r.restantes);
       const partes: string[] = [];
       if (r.confirmadas > 0) partes.push(`${r.confirmadas} ${r.confirmadas === 1 ? "registro enviado" : "registros enviados"}.`);
@@ -115,7 +118,7 @@ export function CartaoDaNoite({
       setEnviando(false);
       setProgresso(null);
     }
-  }, [plugin, enviar, aoMudar]);
+  }, [plugin, enviar, aoMudar, microfone?.titular]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- UI-33: Lê do plugin nativo quantas épocas faltam; o estado só muda quando a promessa resolve.
@@ -157,12 +160,20 @@ export function CartaoDaNoite({
   const hora = inicio?.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
   const iniciarOuRetomar = () => portao.pedir(() => agir(async () => {
-    await plugin.iniciar(posicao ? { posicao, ...(teste ? { teste: true } : {}) } : undefined);
+    const capturar = microfone?.ativa && !teste && !interrompida;
+    await plugin.iniciar(posicao ? {
+      posicao, ...(teste ? { teste: true } : {}),
+      ...(capturar ? { jwtMicrofone: microfone.jwt } : {}),
+    } : undefined);
     setTeste(false);
   }));
 
   return (
     <div className="space-y-4" data-testid="cartao-da-noite">
+      {estado?.microfoneLigado && <p role="status" className="text-sm font-semibold">Microfone ligado</p>}
+      {!ativa && !interrompida && microfone?.ativa && !teste && (
+        <p className="text-sm text-muted-foreground">{ORIENTACAO_MICROFONE}</p>
+      )}
       {ativa && (
         <CartaoEmDestaque
           rotulo={hora ? `Registrando desde ${hora}` : "Registrando"}

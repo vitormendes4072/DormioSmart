@@ -76,7 +76,7 @@ varredura completa registrada nas notas do `LGPD-ELIMINACAO.md`.
 
 # Política de Privacidade — Smart Dormio
 
-**Última atualização:** 28 de novembro de 2026
+**Última atualização:** 1 de dezembro de 2026
 
 > **O que mudou nesta revisão** (seção 10 pede que mudança material seja
 > anunciada):
@@ -225,6 +225,19 @@ medido fora desse intervalo. As épocas ficam guardadas no celular e são enviad
 aberta, e **com a sua permissão explícita**, pedida pelo navegador. Negá-la
 impede a coleta por esse caminho e não afeta o restante do aplicativo.
 
+**O som, se você ligar o microfone no aplicativo Android.** Ele começa desligado.
+Depois do consentimento específico e da permissão do Android, o microfone pode
+funcionar com a tela apagada, a partir do toque para iniciar uma noite. O lembrete
+de dormir apenas exibe um aviso. Durante a captura, a notificação fixa informa
+“Medindo movimento e som”, e a tela Noite mostra “Microfone ligado”.
+
+**O som não é gravado.** O celular mede o volume e descarta o áudio. Os níveis
+instantâneos ficam só na memória. Quando há uma leitura de movimento da mesma
+janela de 30 segundos, guardamos e enviamos à sua conta somente o estado da
+estimativa acústica, a frequência respiratória quando detectada e a fonte de áudio
+utilizada. Os estados são “detectada”, “não detectada” e “inconclusiva”. Coloque o
+celular no colchão, ao lado do tronco.
+
 ### 2.3 O que fica guardado no seu aparelho
 
 **No navegador:**
@@ -238,6 +251,10 @@ impede a coleta por esse caminho e não afeta o restante do aplicativo.
 - **O arquivo de cada noite**, com as épocas descritas na seção 2.2. O arquivo
   **continua no celular depois de enviado**; o aplicativo só marca até onde o
   envio foi confirmado;
+- **As medidas acústicas por época**, se você optou pelo microfone. O celular
+  guarda esses resumos junto à noite, inclusive após o envio, e usa um
+  identificador do aceite para verificar se pode enviá-los. Você pode apagar
+  as medidas do aparelho e da conta em *Noite → Microfone da noite* (seção 6.4).
 - **As gravações de teste**, quando você marca essa opção antes de iniciar. O
   arquivo de medições e a marca ficam no celular, fora da sincronização da conta,
   do Histórico, do painel e da análise no servidor. Na lista do aplicativo, você
@@ -267,9 +284,10 @@ o serviço não integra nenhuma ferramenta de medição de comportamento.
 
 ### 2.4 O que o sistema explicitamente NÃO coleta
 
-- **Áudio, imagem ou vídeo.** O dispositivo do travesseiro não tem microfone nem
-  câmera. O aplicativo para Android não usa o microfone nem a câmera do celular, e
-  não pede permissão para isso.
+- **Gravações de áudio, imagem ou vídeo.** O celular descarta o som após
+  medir o volume. O áudio e os níveis instantâneos ficam fora dos arquivos, da
+  exportação e dos dados enviados à conta. O dispositivo do travesseiro não tem
+  microfone nem câmera. O aplicativo não usa a câmera do celular.
 - **Localização.** Nem do aparelho, nem do navegador.
 - **Dados de contatos, agenda, aplicativos instalados ou navegação.**
 - **Diagnóstico ou histórico clínico.** O aplicativo não pede, não guarda e não
@@ -277,10 +295,9 @@ o serviço não integra nenhuma ferramenta de medição de comportamento.
   sono e vigília** a partir do movimento (seção 3, item 6) — e é por isso que a
   série de movimento passou a ser tratada como dado de saúde (seção 2.5).
 
-> ✏️ **A primeira linha desta lista mudou em 2026-11-27.** Dizia: *"O aparelho
-> não tem microfone nem câmera."* Era verdade para o dispositivo do travesseiro,
-> mas o celular tem microfone e câmera; o que é verdade é que o aplicativo não os
-> usa. A frase passou a dizer as duas coisas. Nada mudou no que é coletado.
+> ✏️ **Em 27/11**, esta seção esclareceu que o travesseiro não tem microfone
+> nem câmera e anunciou o estudo do som no aplicativo. A etapa 2 é descrita
+> nas seções 2.2 e 10.
 >
 > ✏️ **A última linha desta lista mudou em 2026-11-10.** Dizia que nada no
 > aplicativo "pede, guarda ou infere condição de saúde" e que a série de
@@ -295,7 +312,7 @@ o serviço não integra nenhuma ferramenta de medição de comportamento.
 > a finalidade da seção 3. Registrado aqui em vez de apagado em silêncio, para
 > que quem tenha lido a versão anterior saiba exatamente o que mudou.
 
-### 2.5 Sobre a natureza dos dados de movimento
+### 2.5 Sobre a natureza dos dados de movimento e respiração
 
 Convém ser explícito, porque o assunto merece: **a série temporal de movimento
 noturno é um dado sobre o seu corpo**, e uma série longa o bastante é, por si,
@@ -308,6 +325,11 @@ dela, como dado de saúde** — dado pessoal sensível, na definição da Lei n�
 pessoa identificada dormiu está perto o bastante de um dado de saúde para que o
 risco de classificá-la para baixo não valha a pena. Isso muda a base legal (seção
 4), e não muda o que o serviço é: ele não diagnostica nada (aviso no topo).
+
+As medidas de respiração também são tratadas como **dado de saúde**.
+Se outra pessoa dormir ou falar perto do aparelho, o volume dos sons dela entra nas medidas.
+A presença dela pode alterar a estimativa. Se você não dorme sozinho, considere
+deixar o microfone desligado.
 
 ### 2.6 Se você entrou na lista de espera
 
@@ -420,6 +442,10 @@ Exclusivamente para:
    usa nenhuma ferramenta de medição de comportamento: é uma consulta ao banco,
    feita à mão.
 
+10. **Mostrar no Histórico a estimativa acústica da frequência respiratória por
+    época e incluí-la na exportação da conta.** A estimativa não é diagnóstico e
+    não detecta doenças, ronco nem apneia.
+
 Os contatos da **lista de espera** (seção 2.6) têm uma finalidade só: o aviso do
 lançamento e o convite para os primeiros testes.
 
@@ -437,7 +463,8 @@ combinados com dados de outras fontes.
 > diz quais dados são usados, como e por quanto tempo, e pode ser revogado a
 > qualquer momento. **Quem não assinar o termo usa o serviço normalmente, e os
 > seus dados não entram no trabalho.** Usar o aplicativo não equivale a
-> participar da pesquisa.
+> participar da pesquisa. Até a emenda do CEP cobrir o áudio, os dados de som
+> de testadores ficam fora da análise do TCC.
 
 ## 4. Com que base legal
 
@@ -461,8 +488,13 @@ Um dispositivo de travesseiro que **já estava pareado** antes desta tela existi
 continua enviando: o consentimento é pedido no pareamento, e um dispositivo novo
 não se pareia sem ele.
 
-Você pode revogar o consentimento a qualquer momento apagando sua conta (seção
-6.4).
+Você pode revogar o consentimento de movimento apagando sua conta (seção 6.4).
+
+**O microfone tem consentimento próprio**, específico e destacado para dado de
+saúde (art. 11, I), com data do servidor e versão registradas. A permissão do
+Android também é necessária. Você pode revogar o consentimento em *Noite →
+Microfone da noite → Desligar microfone*. Isso interrompe a captura e oferece a
+opção de apagar apenas as medidas acústicas, preservando as de movimento.
 
 **A lista de espera** (seção 2.6) também se apoia no **seu consentimento** (art.
 7º, I), dado na própria página, para a finalidade que a caixa descreve. Você o
@@ -590,6 +622,12 @@ digite uma frase de confirmação, e é **irreversível**. Ela apaga:
 - todas as suas leituras;
 - todos os seus dispositivos;
 - o seu perfil.
+
+✅ **Eliminação apenas das medidas acústicas.** Em *Noite → Microfone da
+noite*, escolha *Apagar medidas acústicas* ao desligar o microfone ou pela opção
+*Gerenciar medidas acústicas*. O aplicativo remove as medidas da conta e deste
+aparelho e mantém o movimento. Se a conexão impedir a confirmação da revogação
+ou exclusão na conta, o aplicativo avisa e permite tentar de novo.
 
 ✅ **Eliminação de uma sessão.** Em *Histórico*, cada sessão tem *Excluir…*:
 depois de uma confirmação, são apagados os registros que a tela mostrou para
@@ -746,19 +784,9 @@ Mudanças materiais — nova categoria de dado, nova finalidade, novo operador �
 serão anunciadas antes de entrarem em vigor. A data no topo indica a última
 revisão.
 
-**Mudança em estudo, anunciada com antecedência: o microfone.** Está em estudo
-usar o microfone, **de forma opcional e desligada por padrão**, para medir a
-respiração e o ronco durante o sono: no celular, pelo aplicativo, e talvez num
-dispositivo de travesseiro com microfone. **Nada disso acontece hoje.** Se for
-adotado:
-
-- esta política será atualizada **antes**, dizendo exatamente o que é medido;
-- o microfone terá **um consentimento próprio**, separado do de movimento, pedido
-  antes de qualquer uso, e o Android pedirá também a permissão de microfone;
-- o estudo prevê que **o som não seja gravado**: o aparelho mediria só o volume
-  do som, instante a instante, e descartaria o som em si.
-
-Quem não ligar o microfone continuará usando o serviço exatamente como hoje.
+- **1 de dezembro de 2026:** a versão da política para a etapa 2 descreve o
+  microfone opcional no Android, o consentimento separado e a exclusão seletiva.
+  O início da vigência acompanha a publicação do aplicativo com o recurso.
 
 - **28 de novembro de 2026:** a idade fica em
   *Configurações → Conta*. A meta de tempo registrado por dia fica na jornada

@@ -16,6 +16,7 @@ import trecho
 from auth import extrair_bearer, require_auth
 from database import INDISPONIVEL, TrechoDivergente, db
 from consulta import ler_parametros, validar_instante, validar_uuid
+import microfone
 from ingestao import CAMINHO_SESSAO, CAMINHO_TOKEN, extrair_device_id, identificar_caminho
 from device_auth import extrair_token, gerar_token, hash_token
 from validacao import colunas_de_features, validar_captacao, validar_leitura, validar_sensor_do_lote
@@ -83,7 +84,7 @@ def _resposta_de_falha(e, rota):
 # epoca, `g`, `g_norma`, `calibrada` e `temp`, que ja estavam gravados. Campos
 # novos na resposta; a ingestao nao muda.
 # 2.13.0 (DATA-18): o lote aceita o chip do travesseiro e o histórico o devolve por leitura.
-CONTRATO_DE_DADOS = "2.13.0"
+CONTRATO_DE_DADOS = "2.14.0"
 
 # Frase exigida no corpo de `DELETE /api/me` (SEC-07). Em portugues e em
 # maiusculas de proposito: tem de ser digitada, e nao pode ser o resultado de
@@ -331,6 +332,41 @@ def init_routes(app):
         if not recibo:
             return jsonify({"error": "consentimento nao registrado (fonte indisponivel)"}), 503
         return jsonify(recibo), 200
+
+    @app.route('/api/me/consentimento-microfone', methods=['GET', 'POST', 'DELETE'])
+    @require_auth
+    def consentimento_microfone():
+        client = _cliente_do_usuario()
+        indisponivel = {"error": "fonte de dados indisponivel"}
+        if client is None:
+            return jsonify(indisponivel), 503
+        try:
+            if request.method == "GET":
+                falta = _falta_consentimento(client, g.usuario_id)
+                if falta:
+                    return falta
+                recibo = microfone.recibo_vigente(client, g.usuario_id)
+                resposta = jsonify({"consentimento": recibo, "titular": g.usuario_id})
+                resposta.headers["Cache-Control"] = "no-store"
+                return resposta
+            corpo = request.get_json(silent=True)
+            if not isinstance(corpo, dict):
+                return jsonify({"error": "envie JSON"}), 400
+            if request.method == "POST":
+                falta = _falta_consentimento(client, g.usuario_id)
+                if falta:
+                    return falta
+                if corpo.get("versao") != microfone.VERSAO:
+                    return jsonify({"versao_vigente": microfone.VERSAO}), 409
+                client.rpc("consentir_microfone", {"p_versao": microfone.VERSAO}).execute()
+                return jsonify({"consentimento": microfone.recibo_vigente(client, g.usuario_id)})
+            if type(corpo.get("apagar")) is not bool:
+                return jsonify({"error": "informe se quer apagar as medidas"}), 400
+            resposta = client.rpc("revogar_microfone", {"p_apagar": corpo["apagar"]}).execute()
+            return jsonify({"apagadas": resposta.data})
+        except Exception:
+            logger.warning("Falha na operacao de consentimento do microfone.")
+            return jsonify(indisponivel), 503
 
     @app.route('/api/lista-de-espera', methods=['POST'])
     def inscrever_na_lista_de_espera():
@@ -786,6 +822,12 @@ def init_routes(app):
             device["jwt"], device["id"], payload, cliente=device.get("cliente")
         )
 
+    def _aceite_do_dispositivo(device):
+        if "aceite_microfone" not in device:
+            recibo = microfone.recibo_vigente(device["cliente"], device["user_id"])
+            device["aceite_microfone"] = recibo["aceite"] if recibo else None
+        return device["aceite_microfone"]
+
     def _gravar_leitura(caminho, device, content, persistir=_persistir_leitura, *, sensor=None):
         """Valida, traduz e grava UMA leitura (FIX-02, SEC-03, SEC-06).
 
@@ -801,6 +843,8 @@ def init_routes(app):
         # --- VALIDAÇÃO DE ENTRADA (SEC-03) ---
         # Autenticado não é o mesmo que confiável: token roubado, sensor
         # solto ou firmware antigo não podem contaminar a base.
+        tem_som = isinstance(content, dict) and "respiracao_acustica" in content
+        som = content.get("respiracao_acustica") if tem_som else None
         content, erro = validar_leitura(content)
         if erro:
             return False, erro, 400
@@ -842,6 +886,18 @@ def init_routes(app):
             # não existe parâmetro por onde escolher o dono.
         }
 
+        if tem_som:
+            if (caminho != CAMINHO_SESSAO or device.get("tipo") != "celular"
+                    or content.get("epoca_s") != 30 or not captado_em or not microfone.validar(som)):
+                return False, "respiracao_acustica_invalida", 400
+            try:
+                aceite = _aceite_do_dispositivo(device)
+            except Exception:
+                return False, None, 503
+            if som["aceite"] != aceite:
+                return False, microfone.PENDENTE, 403
+            payload["respiracao_acustica"] = som
+
         if sensor is not None and caminho == CAMINHO_TOKEN:
             payload["sensor"] = sensor
 
@@ -858,6 +914,8 @@ def init_routes(app):
         # função, na mesma chamada — ver migrations/005.
         gravado = persistir(caminho, device, payload)
 
+        if gravado == microfone.PENDENTE:
+            return False, microfone.PENDENTE, 403
         if gravado == "aparelho_pausado":
             return False, "aparelho_pausado", 409
         if not gravado:

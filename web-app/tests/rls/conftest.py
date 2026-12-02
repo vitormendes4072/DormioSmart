@@ -114,6 +114,7 @@ MIGRACOES_APLICADAS = (
     "026_versao_do_app.sql",
     "027_meta_diaria.sql",
     "028_sensor_da_leitura.sql",
+    "029_respiracao_acustica.sql",
 )
 
 VARIAVEL = "DORMIO_RLS_DATABASE_URL"

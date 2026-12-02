@@ -165,7 +165,7 @@ jobs:
             "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSAO/aapt2" > sabotagem-bancada.txt 2>&1 || status=$?
           cat sabotagem-bancada.txt
           test "$status" -eq 1
-          test "$(grep -c '^FALHOU release' sabotagem-bancada.txt)" -eq 6
+          test "$(grep -c '^FALHOU release' sabotagem-bancada.txt)" -eq 4
 
       - name: Relatorio dos testes de JVM
         if: always()

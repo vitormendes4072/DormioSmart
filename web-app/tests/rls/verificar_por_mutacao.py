@@ -792,6 +792,18 @@ SABOTADORES = {
         minimo=1,
         exige="test_sessao_grava_sem_sensor_mesmo_se_receber_o_campo",
     ),
+    "sessao_grava_som_sem_consentimento": dict(
+        descricao="a gravacao acustica pela sessao deixa de exigir aceite vigente",
+        sql="""
+            do $SAB$ begin
+                execute replace(pg_get_functiondef('public.registrar_leitura_da_sessao(uuid,jsonb)'::regprocedure),
+                                'if not found then' || chr(10) || '            raise sqlstate ''PT403''',
+                                'if false then' || chr(10) || '            raise sqlstate ''PT403''');
+            end $SAB$;
+        """,
+        minimo=2,
+        exige="test_banco_recusa_audio_sem_aceite",
+    ),
     "meta_sem_faixa": dict(
         descricao="a meta aceita valores fora da faixa",
         sql="alter table public.profiles drop constraint profiles_meta_diaria_faixa;",

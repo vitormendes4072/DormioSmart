@@ -34,6 +34,9 @@ export const COLUNAS = [
   // portabilidade dos dados (LGPD, art. 18, V): vai tudo, com a marca, e quem
   // analisa decide. O painel e as análises do servidor é que a deixam de fora.
   "bancada",
+  "respiracao_estado",
+  "respiracao_rpm",
+  "respiracao_fonte",
 ] as const;
 
 /**
@@ -84,6 +87,9 @@ export function gerarCsv(leituras: LeituraSono[], dispositivos: Dispositivo[] = 
         escapar(ehMovimento(leitura.status) ? "1" : "0"),
         escapar(leitura.temp == null ? null : origemNoCsv(tipos.get(leitura.device_id ?? ""), leitura.sensor)),
         escapar(leitura.bancada === true ? "1" : "0"),
+        escapar(leitura.respiracao_estado ?? null),
+        escapar(leitura.respiracao_rpm ?? null),
+        escapar(leitura.respiracao_fonte ?? null),
       ].join(","),
     );
   }

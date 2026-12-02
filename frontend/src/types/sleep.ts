@@ -56,6 +56,9 @@ export type LeituraSono = {
    * o Histórico a mostra numa seção própria. Ausente antes da 023.
    */
   bancada?: boolean | null;
+  respiracao_estado?: "detectada" | "nao_detectada" | "inconclusiva" | null;
+  respiracao_rpm?: number | null;
+  respiracao_fonte?: string | null;
   movimento_total: number | null;
   temp: number | null;
   /** Modelo do chip informado pelo travesseiro para essa leitura. */
