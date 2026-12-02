@@ -72,10 +72,11 @@ def preparar_anotacoes(raiz, manifesto):
 
 
 def listar_edfs(pessoa):
-    linhas = listar_catalogo("V3", f"APNEA_EDF/{pessoa}", quantidade=100)
+    entradas = listar_catalogo("V3", f"APNEA_EDF/{pessoa}", quantidade=100)
+    linhas = [r for r in entradas if r["path"].lower().endswith(".edf")]
     prefixo = f"/V3/APNEA_EDF/{pessoa}/"
     if not all(r["path"] == prefixo + r["path"].rsplit("/", 1)[-1]
-               and r["path"].lower().endswith(".edf") for r in linhas):
+               and r["size"] > 0 and md5_catalogo(r) for r in linhas):
         raise ValueError("Entrada inesperada na pasta da pessoa")
     return linhas
 

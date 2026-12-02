@@ -520,6 +520,14 @@ primeiro par. A busca por eventos respiratórios obteve margem de 0,140 dB
 `p ≤ 0,010`. A análise de estágios parou antes de avaliar qualquer época.
 [Relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md)
 
+**Segunda tentativa com PSG-Audio.** O EXP-03 avaliou 13.721 épocas
+de 25 pessoas com áudio ambiente de um microfone de medição a cerca de
+um metro da cabeça. Nas três classes, o envelope sem bandas sensíveis
+obteve κ = −0,001 e sensibilidade de REM de 0,5%. Com as bandas, obteve
+κ = 0,032 e sensibilidade de REM de 0,6%. A referência de tempo chegou a
+κ = 0,086. O resultado fica restrito à amostra hospitalar selecionada por
+REM e à parte diagnóstica da PSG. [Relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md)
+
 **Não medição de temperatura ambiente.** O sensor empregado disponibiliza leitura de
 temperatura referente ao próprio circuito integrado, e não ao ambiente. Tal grandeza não é
 apresentada ao usuário como temperatura ambiente, sendo esta uma distinção explicitamente

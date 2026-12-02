@@ -14964,6 +14964,67 @@ pasta local fora do Git.
 
 ---
 
+# 2026-12-02 (iii) — EXP-03 — estagiamento acústico na PSG-Audio V3
+
+**O problema, como foi entendido no início.** A tentativa com Tao V5 parou
+no alinhamento. O autor aprovou a PSG-Audio V3 para medir se a representação
+acústica do app oferece informação suficiente para distinguir estágios
+contra a polissonografia.
+
+**Hipótese.** As características do envelope poderiam superar as três
+referências e chegar ao κ e à sensibilidade de REM fixados para três
+classes, mesmo sem guardar áudio.
+
+**O que foi testado.** No Windows, os 194 RMLs da V3, com o mesmo MD5
+catalogado na V2, passaram na conferência de integridade. Foram encontradas
+64 pessoas elegíveis, das quais 25 foram sorteadas pelo PCG64 com
+semente 20261202. O código de sincronização de terceiros foi lido sem
+execução. O relógio do EDF e do RML coincidiu nas 25 pessoas e os 130 EDFs
+conferiram com os MD5 oficiais. O áudio ambiente foi processado com o
+núcleo congelado, compilado em GCC 13.5.0 no Docker. A mesma amostra foi
+avaliada nas cinco partições por pessoa para as sete representações e
+referências, com 10.000 reamostragens pareadas de pessoas.
+
+**Resultado medido.** Foram excluídas 143 épocas por zero digital exato e
+contínuo, entre zero e 134 por pessoa. Restaram 13.721 épocas. Em três classes,
+κ foi −0,001 sem as bandas sensíveis, 0,032 com as bandas e 0,086 para a
+melhor referência, tempo. A sensibilidade de REM foi 0,5% e 0,6% nas duas
+variantes do envelope. Mel obteve κ = 0,118. A fração respiratória detectada
+foi 0/1.048 na vigília, 1.487/11.572 no NREM e 66/1.101 em REM. A suíte de ML
+passou com 338 testes, incluindo os quatro testes sintéticos da nova etapa.
+Na base sem o módulo, a coleta do arquivo falhou no import. O controle da
+pasta vazia falhou isoladamente na versão com o leitor anterior.
+
+**Adaptação.** A checagem do primeiro sorteado determinou que `Mic` é o rótulo
+EDF do canal ambiente descrito como `Microphone` no artigo. A leitura exige
+um canal ambiente unívoco a 48 kHz. Os EDFs de cada pessoa foram removidos
+depois da tabela local, com um participante bruto por vez. O EXP-03 foi
+concluído nesta base. Os critérios de três classes ficaram sem atendimento
+nas duas variantes do envelope.
+
+**O que deu errado no caminho.** O ScienceDB respondeu HTTP 429 em
+transferências de EDF. O lote foi retomado pelo espelho público da V3, com
+verificação contra o MD5 do ScienceDB. O catálogo do quarto sorteado tinha
+a pasta vazia `BYE` junto dos segmentos. A listagem foi ajustada para aceitar
+apenas os EDFs assinados e o mesmo participante foi retomado. A consulta
+local ao WSL sem permissão falhou, e o GCC do Docker foi usado no processamento.
+
+**Risco em aberto.** O resultado é de um microfone de medição a cerca de 1 m
+em hospital, na parte diagnóstica da noite, em amostra selecionada por REM
+e oriunda de uma coorte com predomínio de apneia grave. O desempenho com
+o celular em quartos domésticos continua sem medição. Qualquer uso futuro
+das bandas sensíveis no produto exige análise de privacidade e adaptação
+da política antes. O `LGPD-03` continua 🔴 para os demais usos.
+
+**Procedência.** Aprovação do autor em 02/12, base de código `develop`
+`29f384b`, catálogo oficial [PSG-Audio](https://doi.org/10.11922/sciencedb.00345)
+e [artigo da base](https://doi.org/10.1038/s41597-021-00977-w).
+Método e agregados no [relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md).
+Dados e contagens por pessoa mantidos localmente em `dados-locais/psg-audio/`,
+fora do Git.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.

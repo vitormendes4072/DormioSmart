@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from psg_audio import Estudo, Segmento, blocos_microfone, casar_segmentos, ler_rml
+import psg_audio_download
 from psg_audio_features import ZERO_CONTINUO, lacuna_digital
 
 
@@ -79,3 +80,11 @@ def test_lacuna_usa_zeros_exatos_e_conta_fronteira():
     pcm[1:ZERO_CONTINUO + 1] = 0
     assert lacuna_digital(pcm, ZERO_CONTINUO, ZERO_CONTINUO)
     assert not lacuna_digital(pcm, 2 * ZERO_CONTINUO, ZERO_CONTINUO)
+
+
+def test_catalogo_ignora_pasta_vazia_preserva_edf_assinado(monkeypatch):
+    prefixo = "/V3/APNEA_EDF/123/"
+    edf = {"path": prefixo + "123[001].edf", "size": 1024, "signature": "a" * 32}
+    pasta = {"path": prefixo + "BYE", "size": 0, "signature": None}
+    monkeypatch.setattr(psg_audio_download, "listar_catalogo", lambda *args, **kw: [pasta, edf])
+    assert psg_audio_download.listar_edfs("123") == [edf]
