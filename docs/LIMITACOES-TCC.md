@@ -513,6 +513,13 @@ será registrado no Diário de Engenharia. A emenda do CEP permanece pendente co
 o autor. Até ela cobrir áudio, os dados de som de testadores ficam fora da
 análise do TCC.
 
+**Estagiamento acústico contra polissonografia.** No EXP-03, a referência de
+início do WAV publicado na base Tao 2025 V5 não pôde ser verificada no
+primeiro par. A busca por eventos respiratórios obteve margem de 0,140 dB
+(`p = 0,080`), aquém do critério previamente fixado de 0,50 dB e
+`p ≤ 0,010`. A análise de estágios parou antes de avaliar qualquer época.
+[Relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md)
+
 **Não medição de temperatura ambiente.** O sensor empregado disponibiliza leitura de
 temperatura referente ao próprio circuito integrado, e não ao ambiente. Tal grandeza não é
 apresentada ao usuário como temperatura ambiente, sendo esta uma distinção explicitamente
