@@ -88,6 +88,7 @@ type Linha = {
   movimentos?: number[];
   /** UI-53: o gráfico de movimento do cartão no celular. */
   serie?: PontoDaSerie[];
+  respiracao?: LeituraSono[];
   /** Fração do tempo registrado com movimento, a mesma conta do Início; `null` sem registro suficiente. */
   movimento?: number | null;
 };
@@ -163,6 +164,7 @@ function resumirSessoes(leituras: LeituraSono[], desdeMs: number, truncada: bool
         movimentos: sessao.leituras.filter((leitura) => ehMovimento(leitura.status))
           .map((leitura) => Date.parse(instanteDaLeitura(leitura))).filter(Number.isFinite),
         serie: prepararSerie(sessao.leituras, cobertura),
+        respiracao: sessao.leituras.filter((leitura) => leitura.respiracao_estado != null),
         movimento: calcularMetricas(sessao.leituras).fracaoEmMovimento,
         chave: `${id ?? "sem-dispositivo"}:${bancada ? "bancada" : "normal"}:${sessao.inicio}:${i}`,
         trecho: trechoDaSessao(sessao.leituras, grupo),
@@ -572,6 +574,7 @@ function ListaDeSessoes({ linhas, acoes, dispositivos = [], rotulo = "Tabela do 
                   </ul>
                 </>
               )}
+              {grupo.map((linha) => <Respiracao key={linha.chave} linha={linha} />)}
               <div className="flex items-center justify-between gap-2">
                 <Link to={noInicio(grupo)} className="inline-flex min-h-9 items-center rounded-lg px-1 text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring">
                   Abrir no Início
@@ -640,7 +643,7 @@ function ListaDeSessoes({ linhas, acoes, dispositivos = [], rotulo = "Tabela do 
                 </td>
                 <td className="whitespace-nowrap px-2 py-3">{tempoDaSessao(linha)}</td>
                 <td className="px-2 py-3">{movimentoDaSessao(linha)}</td>
-                <td className="px-2 py-3">{linha.leituras}</td>
+                <td className="px-2 py-3">{linha.leituras}<Respiracao linha={linha} /></td>
                 <td className="px-2 py-3 text-right"><SituacaoDaSessao linha={linha} /></td>
                 {acoes && <td className="px-2 py-3 text-right">{acoes(linha)}</td>}
               </tr>
@@ -653,6 +656,24 @@ function ListaDeSessoes({ linhas, acoes, dispositivos = [], rotulo = "Tabela do 
 }
 
 /** O gráfico do cartão no celular; sem a série (os exemplos antigos), a faixa da sessão. */
+function Respiracao({ linha }: { linha: Linha }) {
+  if (!linha.respiracao?.length) return null;
+  return <details className="mt-2 text-sm">
+    <summary className="cursor-pointer font-semibold">Estimativa acústica da respiração</summary>
+    <ul className="mt-2 max-h-60 space-y-1 overflow-auto">
+      {linha.respiracao.map((leitura) => (
+        <li key={leitura.id ?? instanteDaLeitura(leitura)} className="tabular-nums">
+          {new Date(instanteDaLeitura(leitura)).toLocaleTimeString("pt-BR")} · {
+            leitura.respiracao_estado === "detectada" && leitura.respiracao_rpm != null
+              ? `${leitura.respiracao_rpm.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} resp/min`
+              : leitura.respiracao_estado === "nao_detectada" ? "Não detectada" : "Inconclusiva"
+          }
+        </li>
+      ))}
+    </ul>
+  </details>;
+}
+
 function GraficoDoCartao({ linha }: { linha: Linha }) {
   if (linha.serie && linha.serie.length > 1) return <MiniGraficoDaSessao serie={linha.serie} />;
   if (!linha.trechos) return null;

@@ -20,6 +20,7 @@ export type EstadoDaNoite = {
    * interrompida (forçada a parar, sem retomada do sistema).
    */
   rodando: boolean;
+  microfoneLigado?: boolean;
   inicioUtcMs: number;
   epocasGravadas: number;
   recusadas: number;
@@ -96,7 +97,8 @@ export interface PluginNoite {
   lembrete(): Promise<EstadoDoLembrete>;
   /** Ligar pede a permissão de notificar, se faltar. */
   definirLembrete(o: { ativo: boolean; hora: number; minuto: number }): Promise<EstadoDoLembrete>;
-  iniciar(o?: { posicao?: Posicao; teste?: boolean }): Promise<{ notificacoes: boolean }>;
+  iniciar(o?: { posicao?: Posicao; teste?: boolean; jwtMicrofone?: string }): Promise<{ notificacoes: boolean }>;
+  desligarMicrofone(o: { titular: string; apagar: boolean }): Promise<void>;
   encerrar(): Promise<void>;
   compartilharTeste(o: { arquivo: string }): Promise<void>;
   apagarTeste(o: { arquivo: string }): Promise<void>;
@@ -105,7 +107,7 @@ export interface PluginNoite {
   pedirNotificacoes(): Promise<{ notificacoes: boolean }>;
   noites(): Promise<{ noites: NoiteGravada[] }>;
   /** Até 60 épocas, como o texto JSON que o núcleo montou. */
-  lerEpocas(o: { arquivo: string; de: number }): Promise<{ epocas: string[] }>;
+  lerEpocas(o: { arquivo: string; de: number; titular?: string }): Promise<{ epocas: string[] }>;
   /** O ponto só avança; devolve o que ficou gravado. */
   marcarEnviadas(o: { arquivo: string; ate: number }): Promise<{ enviadas: number }>;
   /** Grava as anotações (junta com as que já havia); devolve o que ficou. */

@@ -1,3 +1,4 @@
+import { chaveDaRevogacao } from "./microfone";
 import type { RespostaDoLote } from "./coleta";
 import type { PluginNoite } from "./noiteNativa";
 
@@ -71,11 +72,12 @@ export function enviarNoites(
   fonte: FonteDaNoite,
   enviar: EnviarLote,
   aoAvancar?: (p: ProgressoDoEnvio) => void,
+  titular?: string,
 ): Promise<ResultadoDoEnvio> {
   const anterior = enviosPorFonte.get(fonte);
   const pronto = anterior?.catch(() => {}) ?? Promise.resolve();
   const envio = pronto
-    .then(() => enviarNoitesPendentes(fonte, enviar, aoAvancar))
+    .then(() => enviarNoitesPendentes(fonte, enviar, aoAvancar, titular))
     .finally(() => {
       if (enviosPorFonte.get(fonte) === envio) enviosPorFonte.delete(fonte);
     });
@@ -87,6 +89,7 @@ async function enviarNoitesPendentes(
   fonte: FonteDaNoite,
   enviar: EnviarLote,
   aoAvancar?: (p: ProgressoDoEnvio) => void,
+  titular?: string,
 ): Promise<ResultadoDoEnvio> {
   const r: ResultadoDoEnvio = { confirmadas: 0, rejeitadas: 0, primeiraRejeicao: null, restantes: 0, erro: null };
   const { noites } = await fonte.noites();
@@ -96,7 +99,8 @@ async function enviarNoitesPendentes(
   envio: for (const noite of enviaveis) {
     let ponto = noite.enviadas;
     while (ponto < noite.epocas) {
-      const { epocas } = await fonte.lerEpocas({ arquivo: noite.arquivo, de: ponto });
+      const incluirSom = titular && !localStorage.getItem(chaveDaRevogacao(titular));
+      const { epocas } = await fonte.lerEpocas({ arquivo: noite.arquivo, de: ponto, ...(incluirSom ? { titular } : {}) });
       if (epocas.length === 0) break;
       // Cada linha foi montada pelo núcleo e gravada inteira; uma que não
       // seja JSON vai como está e o servidor a rejeita com o motivo.
@@ -111,6 +115,26 @@ async function enviarNoitesPendentes(
       let resposta: RespostaDoLote;
       try {
         resposta = await enviar(leituras);
+        const recusas = resposta.rejeitadas.filter(({ erro }) => erro === "consentimento_microfone_pendente");
+        if (recusas.length > 0) {
+          const indices = recusas.map(({ indice }) => indice);
+          const recusados = new Set(indices);
+          const movimento = indices.map((indice) => {
+            const dados = { ...leituras[indice] } as Record<string, unknown>;
+            delete dados.respiracao_acustica;
+            return dados;
+          });
+          const reenvio = await enviar(movimento);
+          resposta = {
+            ...resposta,
+            aceitas: [...resposta.aceitas, ...reenvio.aceitas.map((indice) => indices[indice])],
+            rejeitadas: [
+              ...resposta.rejeitadas.filter(({ indice }) => !recusados.has(indice)),
+              ...reenvio.rejeitadas.map((r) => ({ ...r, indice: indices[r.indice] })),
+            ],
+            pendentes: [...resposta.pendentes, ...reenvio.pendentes.map((indice) => indices[indice])],
+          };
+        }
       } catch (e) {
         r.erro = e instanceof Error ? e.message : "Falha ao enviar.";
         break envio;
