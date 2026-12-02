@@ -14882,6 +14882,51 @@ O APK assinado foi gerado na preparação original da #348, commit `0c1ea2a`.
 
 ---
 
+# 2026-12-02 — EXP-03 — checagem de alinhamento da base Tao 2025
+
+**O problema, como foi entendido no início.** A viabilidade de inferir estágios
+do sono com o envelope acústico exige parear o áudio com o hipnograma de PSG
+em janelas de 30 s. Em 02/12, o autor aprovou o uso local da base Tao 2025
+para este estudo. O `LGPD-03` continua 🔴 para os demais usos.
+
+**Hipótese.** Os arquivos publicados podem oferecer uma referência verificável
+para situar a primeira amostra do WAV do celular no relógio do PSG.
+
+**O que foi testado.** No Windows, foram baixados somente os três arquivos
+autorizados do primeiro par da V5. Foram conferidos os MD5, a cadência e a virada
+do dia no CSV, a linha final sem rótulo, a grafia `evnet_start`, a diferença
+entre os tempos do PSG e os blocos do RIFF. Um MD5 trocado foi recusado.
+
+**Resultado medido.** MD5 3/3. O WAV tem 22.257,92 s e seu único campo
+informativo identifica o software. O hipnograma tem 1.174 linhas, com 30 s
+entre elas e a última sem rótulo. O início do hipnograma fica 6.120 s após o
+`record_start` do PSG. Nenhum dos três arquivos verificou a origem temporal
+da primeira amostra do WAV.
+
+**Adaptação.** O estudo parou na checagem prevista. Um par inspecionado foi
+excluído por alinhamento não confirmado e 49 ficaram sem inspeção. Nenhuma época
+foi avaliada. Os critérios congelados, a comparação com e sem as duas bandas
+sensíveis e a fração a medir por classe estão no
+[relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md).
+
+**O que deu errado no caminho.** A primeira consulta de rede falhou por DNS na
+sandbox. O acesso à fonte pública foi retomado por comando autorizado. Uma
+checagem inicial presumiu igualdade entre o início do PSG e a primeira época
+e falhou. A medição direta confirmou a diferença de 6.120 s. A primeira
+tentativa de escrita na worktree nova recebeu acesso negado e foi refeita com
+a permissão para editar a worktree isolada.
+
+**Risco em aberto.** O EXP-03 aguarda uma referência reproduzível para o início
+do WAV publicado no relógio do PSG. A eventual candidatura das bandas 2–8 Hz e
+8–25 Hz ao app exige análise de privacidade e alteração de política antes.
+
+**Procedência.** Decisão do autor em 02/12, base de código `develop` `9782591`,
+[artigo de Tao et al.](https://doi.org/10.1038/s41597-025-05583-8) e
+[ScienceDB V5](https://doi.org/10.57760/sciencedb.19070). Verificação dos três
+arquivos feita no Windows, em pasta de dados locais fora do Git.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
