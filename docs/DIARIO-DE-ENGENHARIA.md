@@ -14720,6 +14720,46 @@ Na mesma pasta e com a mesma toolchain, o manifesto mesclado e o APK release da 
 
 ---
 
+# 2026-12-01 (iv) — EXP-01 — resultado da bancada de respiração no celular
+
+**O problema, como foi entendido no início.** O portão 1 precisava medir em quais posições o microfone do celular capta a respiração e em quais o detector estima a frequência de forma consistente por época. A sessão 1, na fronha, serviu de desenvolvimento para a #345.
+
+**Hipótese de trabalho.** Com os parâmetros da #345 congelados, o detector poderia recuperar o ritmo guiado nas três posições. O critério foi fixado antes das sessões de avaliação: pelo menos 8 das 10 primeiras épocas `DETECTADA`, cada uma a ±1 resp/min do ritmo guiado. Nas sessões de seis minutos valeu a mesma janela de dez épocas, definida antes de olhar os dados. Antes da 4b, ficou fixado que a mesa precisaria de duas aprovações em três tentativas (4, 4b e 4c).
+
+**O que foi testado, e como.** O autor usou o Moto E7 com Android 10 e um APK de depuração. Nas sessões de avaliação e controle, o APK usava o núcleo da #345, integrada em `444fc40`. O aparelho oferece `VOICE_RECOGNITION` para esta bancada e não oferece `UNPROCESSED`. O autor estava sozinho, acordado, em silêncio e se guiou por um relógio. O controle foi feito com o quarto vazio. A revisão examinou o espectro de potência do envelope fora do núcleo, com NumPy. A conferência local leu os sete CSVs somente para calcular agregados.
+
+**Resultado medido.**
+
+| Sessão | Posição | Ritmo (resp/min) | Dentro da tolerância nas 10 primeiras | Frequência detectada (resp/min) | Observação |
+|---|---|---:|---|---|---|
+| 1 | Fronha | 12 | 0/10 → 8/10 após a #345 | 11,7–12,3 | Desenvolvimento. Excluída do critério do portão. |
+| 2 | Fronha | 15 | 7/10, reprovada | 14,7–15,3 | Época 1 inconclusiva. A notificação na 6 teve pico de −22,6 dBFS. A 7 falhou sem evento de ruído anotado. |
+| 2b | Fronha | 15 | 8/10, no limite | 15,0–15,3 | “Não perturbe” ligado. 9/12 nas 12 épocas. |
+| 3 | Colchão, ao lado do tronco | 12 | 10/10, aprovada | 12,0 | 11/12 nas 12 épocas. |
+| 4 | Mesa de cabeceira | 12 | 3/10, reprovada | 12,0 | Sem barulho forte nas épocas 1–10. Moto na época 11. |
+| 4b | Mesa de cabeceira | 12 | 5/10, reprovada | 11,7–12,0 | Estalo de cerca de 0,8 s, pico de −12,6 dBFS perto de 113 s (época 4). Nível médio 8 dB abaixo da sessão 4. Distância sem anotação. |
+| 5 | Fronha, quarto vazio | — | 0/10 detecções | — | Controle correto. Mediana de −80,5 dBFS. Portas e passos na entrada e na saída. |
+
+*Revisão (01/12, Claude).* A análise espectral independente, feita na coordenação, identificou o ritmo respiratório nas três posições. No espectro agregado da mesa, os picos em 24 e 12 resp/min atingiram cerca de 122 e 108 vezes a mediana na sessão 4 e 67 e 49 vezes na 4b. No controle, a revisão encontrou um máximo abaixo de 9 vezes a mediana, perto de 8 resp/min. Por época, a revisão apontou que o componente de 12 resp/min chegou a 12 vezes a mediana no controle e ficou entre 12 e 31 vezes na sessão 4. A sobreposição indica limitação de sinal na escala de 30 s. Na 4b, 12 ou 24 resp/min ficaram entre 13 e 84 vezes a mediana em todas as épocas avaliadas, mas o detector falhou em cinco. A sessão 4 também apresentou energia em 36 resp/min, o terceiro harmônico, que o ajuste `f + 2f` deixa fora do modelo.
+
+*Conferência local (Codex).* Reproduzi as contagens, as faixas das frequências e o erro máximo de 0,3 resp/min entre as épocas detectadas. As medianas das sessões com respiração foram de −66,4 a −53,0 dBFS, ante −80,5 dBFS no controle. Na sessão 1, conferi 0/10 no CSV original e os 8/10 no registro da #345. Em NumPy, com janela de Hann sobre os primeiros cinco minutos e potência normalizada pela mediana de 0,08 a 0,60 Hz, reproduzi aproximadamente as quatro razões agregadas de 12 e 24 resp/min na mesa. A energia em 36 resp/min também apareceu ao examinar a sessão 4 completa. As razões por época e a posição do pico máximo do controle acima são as reportadas pela revisão.
+
+**Adaptação.** “Não perturbe” passa a integrar o protocolo. O **portão 1 do celular ficou reprovado** pelo critério congelado, com reprovação nas sessões 2, 4 e 4b. O colchão foi aprovado, a fronha ficou no limite e a mesa foi reprovada. Com 4 e 4b reprovadas, a regra de duas aprovações em três tornou a 4c desnecessária. Na mesa, o sinal aparece no espectro agregado, e o detector atual não o reconhece com consistência a cada 30 s. O controle teve zero detecções falsas. As sessões 1 a 4b passam a compor os dados de desenvolvimento. Qualquer ajuste no detector exige sessões novas para aprovação.
+
+**O que deu errado no caminho.** A sessão 2 sofreu uma interrupção acústica pela notificação. Nos primeiros 200 ms, o CSV registra a fonte ativa como “não informada”, seguida de `VOICE_RECOGNITION`. A bancada interpreta a transição como mudança de fonte e marca a época 1 inconclusiva. O APK usado na bancada foi empacotado sem `frontend/.env`, por isso o login do app de depuração mostrou “Autenticação não configurada”.
+
+**Risco em aberto.** A bancada mediu respiração guiada em vigília, com um aparelho e uma pessoa. A distância na mesa ficou sem medida. Pendências do EXP-01:
+
+- Avaliar para a mesa um detector com `f`, `2f` e `3f` ou outro método, em sessões novas com a distância anotada.
+- Tratar a passagem de “não informada” para a primeira fonte ativa reportada como inicialização. Hoje essa transição pode tornar a primeira época inconclusiva em qualquer sessão por causa do app.
+- Investigar separadamente a primeira época **sem respiração detectável** nas sessões 1 e 2b na fronha. A primeira época do colchão foi detectada.
+- Medir a regularidade quando inspiração e expiração geram dois sons por ciclo.
+- Decidir com o autor e o orientador, junto com o portão 0, se o app deve orientar a posição no colchão.
+
+**Procedência.** Bancada conduzida pelo autor em 01/12. Base `develop` `444fc40`. Análise espectral da revisão independente (Claude), com conferência de agregados em Python e NumPy no Windows pelo Codex. Os CSVs permanecem em `dados-locais/exp-01/`, fora do repositório, conforme a seção 4.1 de `LGPD-MICROFONE.md`.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.

@@ -77,6 +77,16 @@ A versão também está em `frontend/src/lib/appAndroid.ts`, em `frontend/public
 Os testes do frontend conferem a consistência entre esses pontos. A cada APK novo enviado,
 aumente o `versionCode`: o Android recusa instalar por cima uma versão de número igual ou menor.
 
+**APK de depuração com login.** Copie o `frontend/.env` do checkout principal para o mesmo caminho
+na worktree local. O build usa `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` para o login.
+Deixe `DORMIO_APP_SEM_SUPABASE` desativado antes de rodar `npm run build:app` em `frontend/`
+e depois rode `./gradlew assembleDebug` em `frontend/android/`.
+O `.env` é ignorado pelo Git e **nunca deve ser versionado nem enviado em PR**.
+
+Em builds de bancada ou CI sem configuração do Supabase, `DORMIO_APP_SEM_SUPABASE=1` permite
+empacotar o frontend. Nesse caso, o app de depuração fica sem login e a mensagem
+“Autenticação não configurada” é esperada.
+
 ### 1.3 Como mandar
 
 | Opção | Como | Prós | Contras |
