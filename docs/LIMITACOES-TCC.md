@@ -502,12 +502,16 @@ simultaneamente, substituição do transdutor, alteração da posição de insta
 desenvolvimento de cadeia de processamento de sinal cardíaco, o que extrapola o escopo
 delimitado.
 
-**Não incorporação de captação de áudio.** A análise de sinal acústico permitiria abordar
-fenômenos como ronco e padrão respiratório. Optou-se por não incorporá-la, por três razões:
-alteraria o escopo declarado do trabalho, que se define como acelerométrico; elevaria
-substancialmente a sensibilidade do dado tratado, com implicações relevantes sob a Lei Geral
-de Proteção de Dados; e demandaria fundamentação adicional quanto à sua pertinência a um
-trabalho fundamentado em actigrafia.
+**Estimativa acústica complementar.** Em 01/12, o orientador aprovou a inclusão
+de som no escopo. O aplicativo Android estima, opcionalmente, a frequência
+respiratória por épocas de 30 segundos. A bancada com respiração guiada em vigília,
+uma pessoa e um Moto E7 obteve 10 de 10 épocas no colchão e desempenho inferior
+na fronha e na mesa. O celular deve ficar no colchão, ao lado do tronco. O
+desempenho durante o sono e o custo de bateria ainda exigem verificação física.
+O comparativo de uma noite só com movimento e outra com microfone no Moto E7
+será registrado no Diário de Engenharia. A emenda do CEP permanece pendente com
+o autor. Até ela cobrir áudio, os dados de som de testadores ficam fora da
+análise do TCC.
 
 **Não medição de temperatura ambiente.** O sensor empregado disponibiliza leitura de
 temperatura referente ao próprio circuito integrado, e não ao ambiente. Tal grandeza não é
@@ -518,8 +522,8 @@ mantida na interface do sistema.
 
 O sistema **não constitui dispositivo médico** e não se destina a diagnóstico, triagem ou
 acompanhamento clínico de distúrbios do sono. Não foi submetido a validação clínica, e as
-informações que apresenta ao usuário limitam-se ao registro de movimento e a métricas dele
-derivadas. O sistema não substitui polissonografia nem avaliação por profissional de saúde.
+informações que apresenta ao usuário limitam-se ao registro de movimento, às métricas
+que dele derivam e à estimativa acústica opcional descrita na seção X.5. O sistema não substitui polissonografia nem avaliação por profissional de saúde.
 
 Do lado do dispositivo, a memória do microcontrolador é um limite medido. O firmware de captação, com Wi-Fi e conexão segura, ocupa 111 464 B de RAM estática (34 % dos 320 KB) e deixa cerca de 13 KB de folga até o teto dessa região; a primeira versão completa não cabia, e foi preciso mover o texto do lote de envio para a memória dinâmica (medido em 12/11/2026, `arduino-esp32` 3.3.12). Funções novas no dispositivo — por exemplo, um segundo sensor ou a classificação embarcada — disputam essa margem e exigem nova medição. A memória dinâmica é o limite mais apertado: no envio, a conexão segura (TLS) consome cerca de 67 KB, e o menor valor livre medido durante o envio foi de 14,8 KB; para caber, o dispositivo envia lotes de 20 leituras, um terço do que o servidor aceita (medido em 12/11/2026). ✏️ *Rascunho de 17/11 (`FW-14`); conferir antes de colar:* depois de dimensionar as pilhas das tarefas pela medida de uma noite, liberar a pilha de uma tarefa ociosa do ambiente Arduino e calcular o tamanho do lote pelo pior caso de uma leitura (341 B), o menor valor livre durante o envio passou a cerca de 41 KB (medido por 2 h 49 min em 17/11/2026); a margem das pilhas é de cerca de duas vezes o uso medido, e caminhos de falha não exercitados (rede indisponível, certificado recusado) podem consumir mais.
 

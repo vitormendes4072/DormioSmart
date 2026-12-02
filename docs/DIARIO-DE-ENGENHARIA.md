@@ -14760,6 +14760,65 @@ Na mesma pasta e com a mesma toolchain, o manifesto mesclado e o APK release da 
 
 ---
 
+# 2026-12-01 (v) — EXP-01 — microfone opcional no aplicativo Android
+
+**O problema.** O orientador aprovou o som no escopo e o autor optou pela etapa 2
+no Android. A bancada aprova a posição no colchão (10/10 com respiração guiada)
+e mantém reprovado o portão 1 global. O app precisava pedir consentimento próprio,
+sinalizar a captura e permitir a revogação com exclusão seletiva.
+
+**Hipótese.** O núcleo congelado pode estimar frequência respiratória por época no
+celular mantendo todo o áudio e o nível de 20 ms em memória. O relógio monotônico
+alinha a estimativa à janela do movimento. Quando falta a leitura de movimento
+da mesma janela, a época acústica é descartada.
+
+**O que foi testado.** Ingestão com e sem aceite vigente, revogação no banco,
+remoção somente dos campos acústicos e recusa da série de níveis. Aplicação da
+migração 029 num PostgreSQL descartável no Windows. Os testes Android cobrem a
+transição da fonte inicial desconhecida, os tipos do serviço por versão, o
+início sem aceite com permissão Android concedida e o arquivo de época.
+
+**Resultado medido.** Backend e RLS no Windows: 1.140 aprovados, um pulado. A
+sabotagem que remove a checagem do aceite reprovou um teste no backend e dois
+no banco. A série de 20 ms reprovou um teste de ingestão e um de persistência
+no emulador. A transição inicial que invalidava a época reprovou um teste de JVM.
+Contra `develop`, falharam os três casos de ingestão e os dois de RLS acústico.
+O núcleo congelado passou com GCC no Linux, e as seis sabotagens foram acusadas,
+incluindo a que devolve 24 resp/min para dois sons por ciclo a 12 resp/min.
+
+**Adaptação.** Consentimento próprio com recibo datado no servidor. Captura
+iniciada por toque, com fallback `VOICE_RECOGNITION`, e aviso fixo. A primeira
+fonte informada estabelece a referência. A troca entre fontes conhecidas é
+tratada como mudança. O Histórico e o CSV levam o estado da estimativa, a
+frequência quando detectada e a fonte. Na época sem movimento correspondente,
+o resumo é descartado. A eliminação remove somente as medidas acústicas.
+
+**O que deu errado no caminho.** O primeiro build Android precisava sincronizar o
+Capacitor e usar o JDK 21 do Android Studio. Uma fixture de RLS adicionava um
+celular a todos os cenários e alterava a contagem esperada em dois testes.
+O dispositivo de teste passou a ser criado apenas nos cenários acústicos. O
+verificador de migrações e os testes de RLS precisaram de instâncias descartáveis
+separadas porque recriam papéis do servidor. O emulador teve falha de Bluetooth e
+interrompeu a primeira execução instrumentada.
+
+**Risco em aberto.** O Moto E7 (Android 10) precisa de uma noite só com movimento
+e outra com o microfone, no colchão ao lado do tronco e fora do carregador.
+Anotar carga inicial e final, duração e consumo em pontos percentuais por hora,
+temperatura e eventual corte a 45 °C. Conferir a notificação fixa “Medindo
+movimento e som”, o aviso “Microfone ligado” no app, a chegada das medidas no
+Histórico e no CSV e a remoção seletiva. O indicador do sistema é adicional no
+Android 12 ou superior. A regularidade com dois sons por ciclo e o desempenho
+na mesa seguem pendentes. Até a emenda do CEP cobrir o áudio, dados de som de
+testadores ficam fora da análise do TCC.
+
+**Procedência.** Decisões do autor e do orientador em 01/12. Base `develop`
+`d07fa04`. Parâmetros do núcleo das PRs #343 e #345, posição da bancada da PR
+#346 e regras de minimização de `LGPD-MICROFONE.md`. O comparativo de bateria
+do celular ficará neste diário. O estudo de energia do travesseiro permanece
+separado.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
