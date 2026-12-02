@@ -75,6 +75,33 @@ public class ServicoDaNoite extends Service implements SensorEventListener {
      * isto para nao mostrar uma noite em andamento que nao existe.
      */
     private static volatile boolean emExecucao;
+    private static volatile ServicoDaNoite instancia;
+    private volatile CapturaRespiratoria captura;
+    private ConsentimentoMicrofone consentimentoAudio;
+    private final java.util.Map<Long, MedidaAcustica> medidas = new java.util.HashMap<>();
+    private long paredeDaOrigem;
+
+    private static final class MedidaAcustica {
+        final String estado, fonte;
+        final Double rpm;
+
+        MedidaAcustica(String estado, Double rpm, String fonte) {
+            this.estado = estado;
+            this.rpm = rpm;
+            this.fonte = fonte;
+        }
+    }
+
+    static boolean microfoneLigado() {
+        ServicoDaNoite atual = instancia;
+        return atual != null && atual.captura != null;
+    }
+
+    static void revogarMicrofone() {
+        ConsentimentoMicrofone.autorizar(null);
+        ServicoDaNoite atual = instancia;
+        if (atual != null) atual.pararCaptura();
+    }
 
     public static boolean emExecucao() {
         return emExecucao;
@@ -106,6 +133,7 @@ public class ServicoDaNoite extends Service implements SensorEventListener {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        instancia = this;
         final String acao = intent != null ? intent.getAction() : null;
         if (ACAO_ENCERRAR.equals(acao)) {
             encerrar("usuario");
@@ -146,6 +174,9 @@ public class ServicoDaNoite extends Service implements SensorEventListener {
             if (nova) arquivo.abrirNovaGravacao(estado.arquivo, intent.getBooleanExtra(EXTRA_TESTE, false));
             else arquivo.abrir(estado.arquivo);
             estado.salvar(arquivo.estado());
+            if (nova && !intent.getBooleanExtra(EXTRA_TESTE, false)) {
+                iniciarCaptura(ConsentimentoMicrofone.consumir(intent.getStringExtra("toqueMicrofone")));
+            }
         } catch (IOException e) {
             Log.e(TAG, "nao abriu a noite", e);
             pararServico();
@@ -197,8 +228,76 @@ public class ServicoDaNoite extends Service implements SensorEventListener {
         final PendingIntent aoTocar = PendingIntent.getActivity(
                 this, 0, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         aoTocarNaNotificacao = aoTocar;
-        final int tipo = Build.VERSION.SDK_INT >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH : 0;
+        final int tipo = tipoDoServico(Build.VERSION.SDK_INT, false);
         ServiceCompat.startForeground(this, ID_NOTIFICACAO, notificacao("Toque para ver ou encerrar."), tipo);
+    }
+
+    private void iniciarCaptura(ConsentimentoMicrofone aceite) {
+        if (aceite == null || checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        NotificationManager avisos = getSystemService(NotificationManager.class);
+        if (!avisos.areNotificationsEnabled() || (Build.VERSION.SDK_INT >= 26
+                && avisos.getNotificationChannel(CANAL).getImportance() == NotificationManager.IMPORTANCE_NONE)) return;
+        CapturaRespiratoria nova = new CapturaRespiratoria(getSystemService(android.media.AudioManager.class),
+                new CapturaRespiratoria.Ouvinte() {
+                    @Override public void epoca(long indice, String estado, Double rpm, String fonte) {
+                        guardarMedida(aceite, indice, new MedidaAcustica(estado, rpm, fonte));
+                    }
+                    @Override public void encerrou() {
+                        new Handler(android.os.Looper.getMainLooper()).post(() -> {
+                            if (consentimentoAudio == aceite) pararCaptura();
+                        });
+                    }
+                });
+        consentimentoAudio = aceite;
+        captura = nova;
+        try {
+            int tipo = tipoDoServico(Build.VERSION.SDK_INT, true);
+            ServiceCompat.startForeground(this, ID_NOTIFICACAO, notificacao("Toque para ver ou encerrar."), tipo);
+            nova.iniciar();
+        } catch (RuntimeException indisponivel) {
+            pararCaptura();
+        }
+    }
+
+    static int tipoDoServico(int sdk, boolean microfone) {
+        int tipo = sdk >= 34 ? ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH : 0;
+        if (sdk >= 30 && microfone) tipo |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+        return tipo;
+    }
+
+    private synchronized void guardarMedida(ConsentimentoMicrofone aceite, long indice, MedidaAcustica medida) {
+        if (captura == null || consentimentoAudio != aceite) return;
+        medidas.keySet().removeIf(anterior -> anterior < indice - 2);
+        medidas.put(indice, medida);
+    }
+
+    private synchronized void pararCaptura() {
+        CapturaRespiratoria anterior = captura;
+        if (anterior == null) return;
+        anterior.parar();
+        captura = null;
+        consentimentoAudio = null;
+        medidas.clear();
+        getSystemService(NotificationManager.class).notify(ID_NOTIFICACAO, notificacao("Toque para ver ou encerrar."));
+    }
+
+    private synchronized void guardarSomCorrespondente(String payload) {
+        if (consentimentoAudio == null) return;
+        try {
+            String ts = new org.json.JSONObject(payload).getString("ts");
+            java.text.SimpleDateFormat formato = new java.text.SimpleDateFormat(
+                    "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", java.util.Locale.ROOT);
+            formato.setTimeZone(java.util.TimeZone.getTimeZone("UTC"));
+            long delta = formato.parse(ts).getTime() - paredeDaOrigem;
+            if (delta < 0 || delta % 30000 != 0) return;
+            MedidaAcustica medida = medidas.remove(delta / 30000);
+            if (medida == null) return;
+            new ArquivoAcustico(pasta(this), consentimentoAudio.titular).gravar(estado.arquivo, ts,
+                    consentimentoAudio.aceite, medida.estado, medida.rpm, medida.fonte);
+        } catch (IOException | org.json.JSONException | java.text.ParseException falha) {
+            // O movimento já foi gravado. Nenhuma medida acústica vai ao log.
+        }
     }
 
     private PendingIntent aoTocarNaNotificacao;
@@ -206,7 +305,7 @@ public class ServicoDaNoite extends Service implements SensorEventListener {
     private Notification notificacao(String texto) {
         return new NotificationCompat.Builder(this, CANAL)
                 .setContentTitle("Smart Dormio registrando a noite")
-                .setContentText(texto)
+                .setContentText(captura == null ? texto : "Medindo movimento e som")
                 .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -253,7 +352,13 @@ public class ServicoDaNoite extends Service implements SensorEventListener {
         final long us = relogio.paraMonotonicoUs(e.timestamp, SystemClock.elapsedRealtimeNanos());
         if (!nucleoIniciado) {
             // A hora real amarrada ao elapsedRealtime, que e a base do relogio acima.
-            nucleo.iniciar(us, SystemClock.elapsedRealtime(), System.currentTimeMillis());
+            long mono = SystemClock.elapsedRealtime();
+            long parede = System.currentTimeMillis();
+            nucleo.iniciar(us, mono, parede);
+            long origemUs = us + NucleoNativo.antecedenciaDaOrigemUs();
+            paredeDaOrigem = parede + origemUs / 1000L - mono;
+            CapturaRespiratoria atual = captura;
+            if (atual != null) atual.alinhar(origemUs);
             estado.deslocamentoDoRelogioNs = relogio.deslocamentoNs();
             nucleoIniciado = true;
         }
@@ -280,6 +385,7 @@ public class ServicoDaNoite extends Service implements SensorEventListener {
         while ((payload = nucleo.proximoPayload()) != null) {
             try {
                 arquivo.anexar(payload);
+                guardarSomCorrespondente(payload);
                 gravou = true;
                 estado.ultimaEpocaUtcMs = System.currentTimeMillis();
             } catch (IOException ex) {
@@ -416,6 +522,7 @@ public class ServicoDaNoite extends Service implements SensorEventListener {
     }
 
     private void pararServico() {
+        pararCaptura();
         emExecucao = false;
         if (trava != null && trava.isHeld()) trava.release();
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
@@ -424,6 +531,8 @@ public class ServicoDaNoite extends Service implements SensorEventListener {
 
     @Override
     public void onDestroy() {
+        pararCaptura();
+        if (instancia == this) instancia = null;
         // Destruido sem ENCERRAR (o sistema parou o servico): solta o sensor e a
         // trava, mas deixa a noite ATIVA no estado, para a retomada continuar.
         emExecucao = false;

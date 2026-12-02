@@ -33,9 +33,11 @@ import java.io.IOException;
 @CapacitorPlugin(
         name = "Noite",
         permissions = {
-            @Permission(strings = {Manifest.permission.POST_NOTIFICATIONS}, alias = "notificacoes")
+            @Permission(strings = {Manifest.permission.POST_NOTIFICATIONS}, alias = "notificacoes"),
+            @Permission(strings = {Manifest.permission.RECORD_AUDIO}, alias = "microfone")
         })
 public class NoitePlugin extends Plugin {
+    private final java.util.concurrent.atomic.AtomicLong pedidoDeMicrofone = new java.util.concurrent.atomic.AtomicLong();
 
     @PluginMethod
     public void modeloDoAparelho(PluginCall call) {
@@ -47,6 +49,10 @@ public class NoitePlugin extends Plugin {
 
     @PluginMethod
     public void iniciar(PluginCall call) {
+        if (getActivity() == null || !getActivity().hasWindowFocus()) {
+            call.reject("Abra Noite para iniciar o registro.");
+            return;
+        }
         // Android 13+: sem a permissao, o servico roda, mas a notificacao fica
         // escondida -- e o usuario perde o unico sinal de que a noite esta sendo
         // registrada. Pede antes; se negar, inicia assim mesmo e diz na resposta.
@@ -54,22 +60,75 @@ public class NoitePlugin extends Plugin {
             requestPermissionForAlias("notificacoes", call, "aposPermissao");
             return;
         }
-        iniciarServico(call);
+        prepararMicrofone(call);
     }
 
     @PermissionCallback
     private void aposPermissao(PluginCall call) {
-        iniciarServico(call);
+        prepararMicrofone(call);
     }
 
-    private void iniciarServico(PluginCall call) {
+    private void prepararMicrofone(PluginCall call) {
+        if (call.getString("jwtMicrofone") == null || !podeNotificar()
+                || Boolean.TRUE.equals(call.getBoolean("teste"))) {
+            iniciarServico(call, null);
+        } else if (getPermissionState("microfone") != PermissionState.GRANTED) {
+            requestPermissionForAlias("microfone", call, "aposPermissaoMicrofone");
+        } else {
+            aposPermissaoMicrofone(call);
+        }
+    }
+
+    @PermissionCallback
+    private void aposPermissaoMicrofone(PluginCall call) {
+        if (getPermissionState("microfone") != PermissionState.GRANTED) {
+            iniciarServico(call, null);
+            return;
+        }
+        long pedido = pedidoDeMicrofone.incrementAndGet();
+        new Thread(() -> {
+            ConsentimentoMicrofone aceite = ConsentimentoMicrofone.verificar(call.getString("jwtMicrofone"));
+            call.getData().remove("jwtMicrofone");
+            final android.app.Activity tela = getActivity();
+            if (tela == null) {
+                call.reject("Abra Noite para iniciar o registro.");
+                return;
+            }
+            tela.runOnUiThread(() -> iniciarServico(call,
+                    tela.hasWindowFocus() && pedido == pedidoDeMicrofone.get() ? aceite : null));
+        }, "dormio-aceite-microfone").start();
+    }
+
+    @PluginMethod
+    public void desligarMicrofone(PluginCall call) {
+        pedidoDeMicrofone.incrementAndGet();
+        ServicoDaNoite.revogarMicrofone();
+        if (Boolean.TRUE.equals(call.getBoolean("apagar"))) {
+            try {
+                new ArquivoAcustico(ServicoDaNoite.pasta(getContext()), call.getString("titular", "")).apagar();
+            } catch (IOException | IllegalArgumentException falha) {
+                call.reject("Não foi possível apagar as medidas acústicas deste aparelho.");
+                return;
+            }
+        }
+        call.resolve();
+    }
+
+    private void iniciarServico(PluginCall call, ConsentimentoMicrofone aceite) {
         final Context c = getContext();
         final Intent i = new Intent(c, ServicoDaNoite.class).setAction(ServicoDaNoite.ACAO_INICIAR);
         // Etapa 4: a posicao do celular nesta noite, anotada com ela.
         final String posicao = call.getString("posicao");
         if (posicao != null) i.putExtra(ServicoDaNoite.EXTRA_POSICAO, posicao);
         i.putExtra(ServicoDaNoite.EXTRA_TESTE, Boolean.TRUE.equals(call.getBoolean("teste")));
-        ContextCompat.startForegroundService(c, i);
+        if (aceite != null) i.putExtra("toqueMicrofone", ConsentimentoMicrofone.autorizar(aceite));
+        try {
+            ContextCompat.startForegroundService(c, i);
+        } catch (RuntimeException indisponivel) {
+            ConsentimentoMicrofone.autorizar(null);
+            call.reject("Abra Noite para iniciar o registro.");
+            return;
+        }
         final JSObject r = new JSObject();
         r.put("notificacoes", podeNotificar());
         call.resolve(r);
@@ -151,6 +210,7 @@ public class NoitePlugin extends Plugin {
             final JSObject r = new JSObject();
             r.put("ativa", e.ativa);
             r.put("rodando", ServicoDaNoite.emExecucao());
+            r.put("microfoneLigado", ServicoDaNoite.microfoneLigado());
             r.put("inicioUtcMs", e.inicioUtcMs);
             r.put("epocasGravadas", e.epocasGravadas);
             r.put("recusadas", e.recusadas);
@@ -230,7 +290,21 @@ public class NoitePlugin extends Plugin {
         }
         try {
             final JSArray linhas = new JSArray();
-            for (String l : arquivo().faixaParaEnvio(nome, de, ArquivoDaNoite.MAXIMO_POR_LOTE)) linhas.put(l);
+            final String titular = call.getString("titular");
+            final java.util.Map<String, org.json.JSONObject> som = titular == null
+                    ? java.util.Collections.emptyMap()
+                    : new ArquivoAcustico(ServicoDaNoite.pasta(getContext()), titular).ler(nome);
+            for (String l : arquivo().faixaParaEnvio(nome, de, ArquivoDaNoite.MAXIMO_POR_LOTE)) {
+                org.json.JSONObject resumo = som.get(tsDe(l));
+                if (resumo != null) {
+                    try {
+                        l = new org.json.JSONObject(l).put("respiracao_acustica", resumo).toString();
+                    } catch (org.json.JSONException linhaInvalida) {
+                        // Mantém o texto original para o tratamento existente.
+                    }
+                }
+                linhas.put(l);
+            }
             final JSObject r = new JSObject();
             r.put("epocas", linhas);
             call.resolve(r);

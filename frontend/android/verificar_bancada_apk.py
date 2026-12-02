@@ -1,6 +1,7 @@
 """Confere a bancada no manifesto mesclado, no manifesto do APK, no DEX e no NDK."""
 
 import argparse
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -10,13 +11,16 @@ from zipfile import ZipFile
 
 ANDROID_NAME = "{http://schemas.android.com/apk/res/android}name"
 PERMISSAO = "android.permission.RECORD_AUDIO"
+PERMISSAO_FGS = "android.permission.FOREGROUND_SERVICE_MICROPHONE"
+SERVICO = "app.dormiosmart.coleta.ServicoDaNoite"
+ANDROID_TIPO = "{http://schemas.android.com/apk/res/android}foregroundServiceType"
 TELA = "app.dormiosmart.coleta.bancada.BancadaAudioActivity"
 CLASSE_DEX = b"Lapp/dormiosmart/coleta/bancada/"
 BIBLIOTECA = "libdormio_audio_bancada.so"
 ABIS = ("arm64-v8a", "armeabi-v7a", "x86_64")
 
 
-def sinais_no_apk(aapt2: Path, apk: Path) -> tuple[bool, bool, bool, set[str]]:
+def sinais_no_apk(aapt2: Path, apk: Path) -> tuple[bool, bool, bool, bool, set[str]]:
     arvore = subprocess.check_output(
         [str(aapt2), "dump", "xmltree", str(apk), "--file", "AndroidManifest.xml"],
         text=True,
@@ -28,26 +32,33 @@ def sinais_no_apk(aapt2: Path, apk: Path) -> tuple[bool, bool, bool, set[str]]:
             raise ValueError("O APK não tem classes DEX")
         contem_bancada = any(CLASSE_DEX in pacote.read(nome) for nome in dex)
         bibliotecas = {nome for nome in pacote.namelist() if nome.endswith("/" + BIBLIOTECA)}
-    return PERMISSAO in arvore, TELA in arvore, contem_bancada, bibliotecas
+    tipo_correto = False
+    for servico in re.split(r"(?m)^[ \t]*E: ", arvore):
+        if servico.startswith("service ") and SERVICO in servico:
+            tipo = re.search(r"foregroundServiceType[^\n]*?=0x([a-f\d]+)\s*$", servico, re.I | re.M)
+            tipo_correto = tipo is not None and (int(tipo[1], 16) & 0x180) == 0x180
+    return PERMISSAO in arvore and PERMISSAO_FGS in arvore, tipo_correto, TELA in arvore, contem_bancada, bibliotecas
 
 
 def conferir(variant: str, manifesto: Path, apk: Path, aapt2: Path) -> list[str]:
     debug = variant == "debug"
     raiz = ET.parse(manifesto).getroot()
-    pede_audio = any(
-        item.tag.startswith("uses-permission") and item.get(ANDROID_NAME) == PERMISSAO
-        for item in raiz
-    )
+    permissoes = {item.get(ANDROID_NAME) for item in raiz if item.tag.startswith("uses-permission")}
+    tipos_da_noite = next((set(item.get(ANDROID_TIPO, "").split("|"))
+                         for item in raiz.findall("./application/service")
+                         if item.get(ANDROID_NAME) == SERVICO), set())
     tem_tela = any(
         item.get(ANDROID_NAME) in (TELA, ".bancada.BancadaAudioActivity")
         for item in raiz.findall("./application/activity")
     )
-    permissao_apk, tela_apk, dex_bancada, bibliotecas = sinais_no_apk(aapt2, apk)
+    permissao_apk, tipo_apk, tela_apk, dex_bancada, bibliotecas = sinais_no_apk(aapt2, apk)
     esperadas = {f"lib/{abi}/{BIBLIOTECA}" for abi in ABIS} if debug else set()
     verificacoes = {
-        "RECORD_AUDIO no manifesto mesclado": pede_audio == debug,
+        "permissões do microfone no manifesto mesclado": {PERMISSAO, PERMISSAO_FGS} <= permissoes,
+        "tipos health e microphone no manifesto mesclado": {"health", "microphone"} <= tipos_da_noite,
         "Activity da bancada no manifesto mesclado": tem_tela == debug,
-        "RECORD_AUDIO no manifesto do APK": permissao_apk == debug,
+        "permissões do microfone no manifesto do APK": permissao_apk,
+        "tipos health e microphone no manifesto do APK": tipo_apk,
         "Activity da bancada no manifesto do APK": tela_apk == debug,
         "classes da bancada no DEX": dex_bancada == debug,
         "biblioteca nativa da bancada": bibliotecas == esperadas,

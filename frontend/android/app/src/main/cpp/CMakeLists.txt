@@ -17,6 +17,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_library(dormio_nucleo SHARED
   ponte.cpp
+  respiracao_jni.cpp
+  ${NUCLEO}/audio_nivel.cpp
+  ${NUCLEO}/audio.cpp
   ${NUCLEO}/epoca.cpp
   ${NUCLEO}/payload.cpp
   ${NUCLEO}/filtro.cpp

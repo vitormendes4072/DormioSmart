@@ -96,10 +96,9 @@ final class BancadaAudioSessao {
     }
 
     private boolean fonteMudou(int inicio) {
-        for (int i = inicio + 1; i < blocos; ++i) {
-            if (fontesAtivas[i] != fontesAtivas[inicio]) return true;
-        }
-        return false;
+        app.dormiosmart.coleta.FonteAcustica fonte = new app.dormiosmart.coleta.FonteAcustica();
+        for (int i = inicio; i < blocos; ++i) fonte.registrar(fontesAtivas[i]);
+        return fonte.concluirEpoca();
     }
 
     synchronized void encerrar() {
