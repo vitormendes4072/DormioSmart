@@ -80,9 +80,9 @@ varredura completa registrada nas notas do `LGPD-ELIMINACAO.md`.
 
 > **O que mudou nesta revisão**
 >
-> - O app Android oferece estimativa acústica opcional da frequência
->   respiratória. O microfone começa desligado e tem consentimento próprio
->   (seções 2.2 e 4).
+> - Nas versões compatíveis do app Android, a estimativa acústica da frequência
+>   respiratória é opcional. O microfone começa desligado e tem consentimento
+>   próprio (seções 2.2 e 4).
 > - O som não é gravado. O app guarda e envia só o resumo acústico da janela
 >   de 30 segundos quando há uma leitura de movimento correspondente (seção 2.2).
 > - Ao desligar o microfone, você pode apagar as medidas acústicas deste
