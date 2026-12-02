@@ -76,24 +76,22 @@ varredura completa registrada nas notas do `LGPD-ELIMINACAO.md`.
 
 # Política de Privacidade — Smart Dormio
 
-**Última atualização:** 1 de dezembro de 2026
+**Última atualização:** 2 de dezembro de 2026
 
-> **O que mudou nesta revisão** (seção 10 pede que mudança material seja
-> anunciada):
+> **O que mudou nesta revisão**
 >
-> - **a idade é informada em *Configurações → Conta***. A pergunta continua
->   opcional (seção 2.1).
-> - **a meta de tempo registrado por dia** pode ser informada na jornada
->   *Primeiros passos* ou em *Configurações → Conta*. Continua opcional (seção 2.1).
-> - **a frase sobre o microfone ficou mais precisa** (seção 2.4): o dispositivo
->   do travesseiro não tem microfone, e o aplicativo para Android não usa o
->   microfone do celular. Nada mudou no que é coletado;
-> - **um aviso prévio**: está em estudo o uso **opcional** do microfone para
->   medir a respiração durante o sono (seção 10). **Hoje ele não acontece.** Se
->   for adotado, esta política será atualizada antes, e o microfone terá um
->   consentimento próprio, pedido antes de qualquer uso;
-> - **o modelo do chip do sensor** pode acompanhar cada leitura do
->   travesseiro para indicar de onde veio a medição na exportação (seção 2.2).
+> - O app Android oferece estimativa acústica opcional da frequência
+>   respiratória. O microfone começa desligado e tem consentimento próprio
+>   (seções 2.2 e 4).
+> - O som não é gravado. O app guarda e envia só o resumo acústico da janela
+>   de 30 segundos quando há uma leitura de movimento correspondente (seção 2.2).
+> - Ao desligar o microfone, você pode apagar as medidas acústicas deste
+>   aparelho e da conta, mantendo os registros de movimento (seção 6.4).
+>
+> *Revisão anterior (28 de novembro de 2026).* A idade ficou em
+> *Configurações → Conta*. A meta passou a poder ser informada na jornada
+> *Primeiros passos* e em *Configurações → Conta*. A revisão anunciou o estudo
+> do microfone e descreveu a exportação do modelo de chip do travesseiro.
 >
 > *Revisão anterior (27 de novembro de 2026):*
 >
@@ -784,7 +782,7 @@ Mudanças materiais — nova categoria de dado, nova finalidade, novo operador �
 serão anunciadas antes de entrarem em vigor. A data no topo indica a última
 revisão.
 
-- **1 de dezembro de 2026:** a versão da política para a etapa 2 descreve o
+- **2 de dezembro de 2026:** a versão da política para a etapa 2 descreve o
   microfone opcional no Android, o consentimento separado e a exclusão seletiva.
   O início da vigência acompanha a publicação do aplicativo com o recurso.
 

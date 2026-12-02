@@ -14827,6 +14827,26 @@ separado.
 
 ---
 
+# 2026-12-02 — preparação do release R29 e do app 1.1.10
+
+**O problema.** O EXP-01 entrou em `develop` na #347. A produção ainda anunciava o app 1.1.9 e o contrato 2.13.0. O autor pediu a preparação do release.
+
+**Hipótese.** Sincronizar a versão nos pontos usados pelo APK, pela atualização e pelas landings, e datar a revisão da política para o lançamento previsto. A 029 precisa estar aplicada e conferida antes de promover o backend com o contrato 2.14.0.
+
+**O que foi testado.** No Windows, rodaram os testes de consistência da versão, atualização, landing e política no Vitest, os testes de cobertura da política no pytest, o build do frontend com a configuração local, `assembleRelease`, `conferir_apk.py`, `apksigner`, `aapt2` e o verificador de isolamento da bancada. No emulador Pixel 6, o candidato foi instalado por cima do 1.1.9 e a atividade inicial chegou ao primeiro plano. Consultamos o `/health` e o arquivo público de versão.
+
+**Resultado medido.** 52 testes do frontend e oito de política passaram. O APK assinado tem 5.339.812 bytes, versão 1.1.10, código 12 e as ABIs arm64-v8a, armeabi-v7a e x86_64. O certificado é o mesmo do R28. O SHA-256 do candidato é `49c0b1d1adeebbd022a0586c89a96550be9181da263f8988c109a26358d5920d`. O verificador confirmou o isolamento da bancada. O `/health` público respondeu 200 com contrato 2.13.0, e `versao-do-app.json` devolveu 1.1.9.
+
+**Adaptação.** O resumo publicável da política ainda descrevia o estudo do microfone. Foi alinhado às seções do consentimento e da exclusão seletiva que entraram na #347. A data de 02/12 é a prevista para o release e deve acompanhar a data efetiva. O EXP-01 permanece aberto.
+
+**O que deu errado no caminho.** A primeira consulta de saúde usou `/api/health` e recebeu 404. O roteiro usa `/health`. Um teste de renderização excedeu o tempo durante o build e a inicialização do emulador, e passou na nova rodada serial. A primeira espera pela atividade inicial expirou. A segunda consulta confirmou a atividade em primeiro plano.
+
+**Risco em aberto.** Aplicação e conferência da 029 em produção, login real com conta de teste, as duas noites no Moto E7 e a aprovação explícita para a promoção. Até a emenda do CEP cobrir áudio, os dados de som de testadores ficam fora da análise do TCC.
+
+**Procedência.** Base `develop` `f4cdc27` (merge da #347). Comparação com o R28 em `main` `509a8a6`. O APK candidato fica no diretório de build local.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
