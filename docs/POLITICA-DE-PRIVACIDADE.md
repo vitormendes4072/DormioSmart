@@ -784,7 +784,8 @@ revisão.
 
 - **2 de dezembro de 2026:** a versão da política para a etapa 2 descreve o
   microfone opcional no Android, o consentimento separado e a exclusão seletiva.
-  O início da vigência acompanha a publicação do aplicativo com o recurso.
+  A revisão entra em vigor com a disponibilização do backend que recebe essas
+  medidas. A ativação do microfone é feita no aplicativo Android compatível.
 
 - **28 de novembro de 2026:** a idade fica em
   *Configurações → Conta*. A meta de tempo registrado por dia fica na jornada

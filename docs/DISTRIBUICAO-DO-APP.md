@@ -72,7 +72,7 @@ Medido em 10/11: o `aapt2 dump badging` mostra `application-debuggable` no de de
 release, e o `apksigner verify` aceita o de release (esquema v2), assinado com uma chave descartável
 de teste.
 
-**Versão do R29:** `versionName` 1.1.10 e `versionCode` 12, em `app/build.gradle`. Traz o microfone opcional no Android (EXP-01). A versão anterior, 1.1.9 (código 11), trouxe a jornada de primeiro acesso.
+**Versão:** `versionName` 1.1.9 e `versionCode` 11, em `app/build.gradle` (28/11, com a jornada de primeiro acesso, UI-62 e UI-63; antes 1.1.8 e 10, de 27/11, com o onboarding).
 A versão também está em `frontend/src/lib/appAndroid.ts`, em `frontend/public/versao-do-app.json` e nas duas landings.
 Os testes do frontend conferem a consistência entre esses pontos. A cada APK novo enviado,
 aumente o `versionCode`: o Android recusa instalar por cima uma versão de número igual ou menor.

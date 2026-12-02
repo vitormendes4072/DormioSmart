@@ -14827,23 +14827,58 @@ separado.
 
 ---
 
-# 2026-12-02 — preparação do release R29 e do app 1.1.10
+# 2026-12-02 — R29a e preservação do APK candidato 1.1.10
 
-**O problema.** O EXP-01 entrou em `develop` na #347. A produção ainda anunciava o app 1.1.9 e o contrato 2.13.0. O autor pediu a preparação do release.
+**O problema.** A #347 entrou em `develop`. No fluxo inicialmente proposto, o
+APK 1.1.10 consultava a produção ainda no contrato 2.13.0 e não encontrava o
+consentimento acústico. Promover tudo junto anunciaria o 1.1.10 antes das duas
+noites de validação.
 
-**Hipótese.** Sincronizar a versão nos pontos usados pelo APK, pela atualização e pelas landings, e datar a revisão da política para o lançamento previsto. A 029 precisa estar aplicada e conferida antes de promover o backend com o contrato 2.14.0.
+**Hipótese.** Promover primeiro o backend, a web e a política (R29a), mantendo
+o anúncio e o download público no 1.1.9. O candidato 1.1.10 poderá testar o
+backend novo enquanto a publicação do APK aguarda os resultados.
 
-**O que foi testado.** No Windows, rodaram os testes de consistência da versão, atualização, landing e política no Vitest, os testes de cobertura da política no pytest, o build do frontend com a configuração local, `assembleRelease`, `conferir_apk.py`, `apksigner`, `aapt2` e o verificador de isolamento da bancada. No emulador Pixel 6, o candidato foi instalado por cima do 1.1.9 e a atividade inicial chegou ao primeiro plano. Consultamos o `/health` e o arquivo público de versão.
+**O que foi testado.** No Windows, a preparação inicial executou 52 testes
+de versão, landing e política no frontend, oito de cobertura da política no
+backend, o build assinado e os verificadores do APK. O candidato foi instalado
+por cima do 1.1.9 no emulador Pixel 6 e abriu a atividade inicial. Para o R29a,
+consultamos as rotas públicas da produção e recalculamos o SHA-256 do candidato.
+O isolamento da ativação do microfone fora da plataforma nativa foi conferido
+por leitura de código.
 
-**Resultado medido.** 52 testes do frontend e oito de política passaram. O APK assinado tem 5.339.812 bytes, versão 1.1.10, código 12 e as ABIs arm64-v8a, armeabi-v7a e x86_64. O certificado é o mesmo do R28. O SHA-256 do candidato é `49c0b1d1adeebbd022a0586c89a96550be9181da263f8988c109a26358d5920d`. O verificador confirmou o isolamento da bancada. O `/health` público respondeu 200 com contrato 2.13.0, e `versao-do-app.json` devolveu 1.1.9.
+**Resultado medido.** Antes do R29a, `/health` respondeu 200 com contrato 2.13.0,
+a rota de aceite acústico respondeu 404 e o arquivo de versão informou 1.1.9.
+O candidato assinado 1.1.10, código 12, tem 5.339.812 bytes. Seu SHA-256, registrado
+antes das noites, é `49c0b1d1adeebbd022a0586c89a96550be9181da263f8988c109a26358d5920d`.
 
-**Adaptação.** O resumo publicável da política ainda descrevia o estudo do microfone. Foi alinhado às seções do consentimento e da exclusão seletiva que entraram na #347. A data de 02/12 é a prevista para o release e deve acompanhar a data efetiva. O EXP-01 permanece aberto.
+**Adaptação.** A #348 prepara o R29a com a revisão da política datada para a
+entrada efetiva do backend e com o 1.1.9 anunciado nas duas landings e no
+arquivo de atualização. O candidato fica reservado para teste privado. No
+R29b, comparar o SHA-256 do arquivo baixado da GitHub Release com o binário
+das noites. Uma recompilação que mude o hash gera outro candidato, e os
+resultados das noites continuam atribuídos ao binário original.
 
-**O que deu errado no caminho.** A primeira consulta de saúde usou `/api/health` e recebeu 404. O roteiro usa `/health`. Um teste de renderização excedeu o tempo durante o build e a inicialização do emulador, e passou na nova rodada serial. A primeira espera pela atividade inicial expirou. A segunda consulta confirmou a atividade em primeiro plano.
+**O que deu errado no caminho.** A ordem inicial dependia de um endpoint
+ainda ausente e faria o anúncio preceder a validação. No primeiro preparo,
+o caminho errado `/api/health` devolveu 404. O teste de renderização da
+política excedeu o tempo durante o build e passou em execução serial. A
+primeira abertura no emulador expirou, e a consulta seguinte confirmou a
+atividade em primeiro plano. Na reorganização, a comparação inicial do Gradle
+incluiu também as mudanças nativas da #347. A checagem final comparou os campos
+de versão separadamente e os arquivos públicos por inteiro.
 
-**Risco em aberto.** Aplicação e conferência da 029 em produção, login real com conta de teste, as duas noites no Moto E7 e a aprovação explícita para a promoção. Até a emenda do CEP cobrir áudio, os dados de som de testadores ficam fora da análise do TCC.
+**Risco em aberto.** Após o R29a, conferir contrato 2.14.0, resposta 401 do
+consentimento sem sessão e anúncio e download do 1.1.9. Em um 1.1.9 com conta
+de teste, enviar movimento, confirmar HTTP 200 com leitura em `aceitas` e
+encontrá-la no Histórico. Depois, validar o login real e executar as duas
+noites no Moto E7 com o binário 1.1.10 preservado. Conferir aviso, Histórico,
+CSV, eliminação seletiva e consumo em pontos percentuais de bateria por hora.
+O EXP-01 segue 🟡. Até a emenda do CEP cobrir áudio, os dados de som de
+testadores ficam fora da análise do TCC.
 
-**Procedência.** Base `develop` `f4cdc27` (merge da #347). Comparação com o R28 em `main` `509a8a6`. O APK candidato fica no diretório de build local.
+**Procedência.** Bases `develop` `f4cdc27` e `main` `509a8a6`, PRs #347 e
+#348. O autor aplicou a 029 em 02/12 e informou 3/3 marcas na 029 e na 028.
+O APK assinado foi gerado na preparação original da #348, commit `0c1ea2a`.
 
 ---
 
