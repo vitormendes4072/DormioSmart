@@ -16,6 +16,8 @@ const config: CapacitorConfig = {
   appId: "app.dormiosmart.coleta",
   appName: "Smart Dormio",
   webDir: "dist",
+  // A ponte também recebe o JWT de verificação do consentimento do microfone.
+  loggingBehavior: "none",
   plugins: {
     CapacitorHttp: { enabled: true },
   },

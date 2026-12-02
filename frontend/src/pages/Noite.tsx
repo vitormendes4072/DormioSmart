@@ -2,6 +2,9 @@ import { lazy, Suspense, useState } from "react";
 import { useLocation } from "react-router";
 
 import { EtiquetaDeRegistro } from "../components/CartoesDeRegistro";
+import { useAuth } from "../contexts/AuthContext";
+import { ConsentimentoMicrofone, useMicrofone } from "../components/ConsentimentoMicrofone";
+import type { OpcaoMicrofone } from "../lib/microfone";
 import { CartaoDaNoite } from "../components/CartaoDaNoite";
 import { ListaDeNoites } from "../components/ListaDeNoites";
 import { useEnvioDoCelular } from "../hooks/useEnvioDoCelular";
@@ -34,6 +37,7 @@ export function Noite() {
 
 function NoiteNativa() {
   const nativo = noiteNativaDisponivel();
+  const { usuario, sessao } = useAuth();
   const { perfil, recarregar } = usePerfil();
   // LGPD-12: sem o consentimento vigente, o servidor recusa o envio (403); o
   // envio só se prepara depois dele, e as épocas esperam no aparelho.
@@ -46,11 +50,18 @@ function NoiteNativa() {
       await recarregar();
     },
   };
-  return <ConteudoDaNoite disponivel={nativo} enviar={enviar} consentimento={consentimento} />;
+  const microfone = useMicrofone(nativo ? usuario?.id : undefined, vigente);
+  const opcao = usuario && sessao ? { ativa: microfone.ativa, titular: usuario.id, jwt: sessao.access_token } : undefined;
+  return <ConteudoDaNoite disponivel={nativo} enviar={enviar} consentimento={consentimento}
+    microfone={opcao}
+    painelMicrofone={nativo && vigente && usuario ? <ConsentimentoMicrofone key={usuario.id}
+      titular={usuario.id} ativa={microfone.ativa} atualizar={microfone.atualizar} /> : undefined} />;
 }
 
-export function ConteudoDaNoite({ disponivel, plugin, enviar, consentimento }: {
+export function ConteudoDaNoite({ disponivel, plugin, enviar, consentimento, microfone, painelMicrofone }: {
   disponivel: boolean;
+  microfone?: OpcaoMicrofone;
+  painelMicrofone?: React.ReactNode;
   plugin?: PluginNoite;
   enviar?: EnviarLote;
   consentimento?: { vigente: boolean; registrar: () => Promise<void> };
@@ -71,7 +82,9 @@ export function ConteudoDaNoite({ disponivel, plugin, enviar, consentimento }: {
             enviar={enviar}
             aoMudar={() => setVersao((v) => v + 1)}
             consentimento={consentimento}
+            microfone={microfone}
           />
+          {painelMicrofone}
           <div className="space-y-3">
             <h2 className="text-base font-semibold text-foreground">Noites neste aparelho</h2>
             <ListaDeNoites plugin={plugin} recarregar={versao} />

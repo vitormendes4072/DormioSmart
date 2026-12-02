@@ -17,6 +17,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 add_library(dormio_nucleo SHARED
   ponte.cpp
+  respiracao_jni.cpp
+  ${NUCLEO}/audio_nivel.cpp
+  ${NUCLEO}/audio.cpp
   ${NUCLEO}/epoca.cpp
   ${NUCLEO}/payload.cpp
   ${NUCLEO}/filtro.cpp
@@ -38,3 +41,15 @@ target_compile_options(dormio_nucleo PRIVATE -Wall -Wextra -fno-exceptions -fno-
 # Aparelhos com paginas de 16 KB (o emulador do Android 37 e os aparelhos novos)
 # so carregam biblioteca alinhada a 16 KB; o NDK 27 alinha a 4 KB por padrao.
 target_link_options(dormio_nucleo PRIVATE "-Wl,-z,max-page-size=16384")
+
+
+if(DORMIO_BANCADA_AUDIO)
+  add_library(dormio_audio_bancada SHARED
+    ../../debug/cpp/bancada_audio_jni.cpp
+    ${NUCLEO}/audio_nivel.cpp
+    ${NUCLEO}/audio.cpp
+  )
+  target_include_directories(dormio_audio_bancada PRIVATE ${NUCLEO})
+  target_compile_options(dormio_audio_bancada PRIVATE -Wall -Wextra -fno-exceptions -fno-rtti)
+  target_link_options(dormio_audio_bancada PRIVATE "-Wl,-z,max-page-size=16384")
+endif()

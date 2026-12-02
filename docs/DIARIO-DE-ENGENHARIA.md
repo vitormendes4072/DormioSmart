@@ -14624,6 +14624,264 @@ substituem o teste de comparabilidade do HW-13.
 **Revisão (28/11, Claude).** Testes rodados de novo nesta máquina: backend 772 passam; RLS no Postgres 17 em Docker, 363 passam; 76 de 76 sabotagens; as migrações nos 26 estados; firmware em `gcc:13` sem falhas, `laco` 33/33 e `mutacao-cadeia` 54/54. O frontend só passou no CI. Ajuste de texto na política: o chip tinha virado uma terceira entrada de "27 de novembro" na §10, separada da revisão da jornada, enquanto o resumo do topo o punha dentro dela. Como é a mesma revisão, ainda não publicada, a nota foi para a entrada da jornada, e o item do topo entrou na mesma lista dos demais.
 ---
 
+# 2026-11-28 — release R28: a jornada de primeiro acesso, o chip do sensor e o app 1.1.9
+
+**O problema, como foi entendido no início.** O `develop` estava cinco PRs à frente da produção (R27): a jornada de primeiro acesso (#336), o chip do sensor por leitura com o contrato 2.13.0 e a migração 028 (#339), o aviso prévio do microfone (#335), o firmware do MPU6500 (#337) e o registro do R27 (#334). O autor pediu o release.
+
+**Hipótese de trabalho.** Release com site, backend e APK. O backend novo lê e grava `sleep_data.sensor`, então a 028 tinha de estar na produção antes do merge. A data da política (27/11, "revisão da jornada") tinha de virar a do release, porque as três mudanças de texto só entram em vigor com ele.
+
+**O que foi testado, e como.**
+- **028 na produção:** aplicada pelo autor no SQL Editor; conferida com o `CONSULTA-sensor-da-leitura.sql` e, depois, com uma consulta que ignora espaços e quebras de linha na definição de `registrar_leitura_da_sessao`. Antes, conferido nesta máquina que a 028 parte da versão mais recente das duas funções (a 019) e só acrescenta a coluna `sensor`.
+- **PR #340** (`chore/R28-app-1.1.9` → `develop`): a versão 1.1.9 nos cinco lugares e as duas datas da política. `appAndroid.test.ts`, `LandingLeve.test.tsx`, `politica.test.ts` e `Privacidade.test.tsx`, o `npm run build:app`, `conferir_docs_versionados.py` e `test_politica_cobre_as_colunas.py`, nesta máquina; o CI da PR.
+- **APK:** `./gradlew assembleRelease` na branch da #340 (`5946e09`), com `conferir_apk.py`, `apksigner` e `aapt2`; no emulador Pixel 6, instalado por cima do 1.1.8 e aberto.
+- **PR #341** (`develop` → `main`): a árvore de `develop` `ad8806c`, a mesma do "CI ok" da #340.
+- **De fora, desta máquina:** `/health`, as rotas da conta e da ingestão sem sessão, a CSP das cinco páginas, `/primeiros-passos`, o `versao-do-app.json`, a landing, os pedaços JS publicados e o APK pelo link `latest`.
+
+**Resultado medido.**
+- **028:** a conferência deu `true`, `true`, `true` e `false` (`sessao_grava_nulo`). A consulta tolerante deu `tem_a_coluna`, `grava_nulo` e `tem_quebra_do_windows` em `true`: a função está certa, e a conferência original falha com a quebra de linha do Windows que o SQL Editor guardou.
+- **#340:** 41 testes, o build do app, a conferência de documentos e 8 testes do backend passaram; merge `ad8806c`. **#341:** merge `509a8a6`, deploy de produção `8125652213` com `success`.
+- **APK 1.1.9:** `conferir_apk.py` com código 0; certificado do autor (SHA-256 `06b2e4f9…d14a`); `versionCode` 11, `versionName` 1.1.9, sem `application-debuggable`, ABIs `arm64-v8a`, `armeabi-v7a` e `x86_64`; 5 295 684 B, SHA-256 `37bd0932…8808`. No emulador, o `versionName` passou de 1.1.8 a 1.1.9 e o app abriu na tela de entrada, sem erro do app no log (a primeira captura, logo após ligar o emulador, saiu em branco; a seguinte mostrou a tela).
+- `/health` `200` com o contrato **2.13.0** e o modelo; `401` sem token em dispositivos, histórico, perfil, features e lote, e com `Bearer` inválido no histórico; `/privacidade` e `/primeiros-passos` `200`; a CSP igual nas cinco páginas.
+- `versao-do-app.json` com 1.1.9; a landing com "Versão 1.1.9 (beta)"; o link `latest` baixa o APK com `200` e o mesmo SHA-256.
+- Os pedaços publicados contêm "Como você vai registrar?", "Aguardando o travesseiro", "Procurando o travesseiro", "Chip do sensor" e "28 de novembro de 2026", e não contêm "revisão da jornada".
+
+**Adaptação.** A conferência da 028 foi completada por uma consulta que normaliza espaços, em vez de reaplicar a migração (que não é idempotente: `add column` sem `if not exists`).
+
+**O que deu errado no caminho.** A quarta conferência do `CONSULTA-sensor-da-leitura.sql` acusou erro numa função correta: ela compara o texto com `chr(10)` e oito espaços, e o SQL Editor guardou a definição com a quebra de linha do Windows. No PowerShell, `adb exec-out screencap -p > arquivo` corrompeu o PNG (conversão de texto); refeito pelo Bash. O primeiro comando que escreveria este registro quebrou na montagem das aspas e não alterou nada.
+
+**Risco em aberto.**
+- O `CONSULTA-sensor-da-leitura.sql` reprova a função certa quando ela foi colada pelo SQL Editor do Windows. Sem item ainda: a corrigir com o Codex (normalizar espaços antes de comparar).
+- O preenchimento do chip nas leituras antigas (`PREENCHER-sensor-da-leitura.sql`) e a gravação do firmware do MPU6500 na placa ficam com o autor.
+- A jornada, o login e a meta com uma conta, na produção e no 1.1.9, não foram vistos pelo Claude: ficam com o autor. A tecla voltar do Android e a concessão das permissões seguem sem confirmação no emulador desde a #336.
+- A PR #338 (`FW-23`, só firmware) segue aberta e com conflito.
+
+**Procedência.** PRs #340 e #341, merges `ad8806c` e `509a8a6`, deploy `8125652213`, release `app-v1.1.9`, em 28/11; verificação nesta máquina (Windows 11, Node 24.11.0, JDK do Android Studio, emulador Pixel 6); a 028 aplicada e conferida pelo autor no Supabase.
+
+---
+
+# 2026-12-01 — EXP-01: núcleo de áudio para a bancada
+
+**O problema, como foi entendido no início.** O EXP-01 precisa medir se a respiração aparece no nível do microfone, com a mesma conta no celular e no futuro sensor do travesseiro. O portão 1 precisa de um valor escalar a cada 20 ms e de medidas de 30 s. O PCM é descartado a cada bloco.
+
+**Hipótese de trabalho.** Um pico de 0,15 a 0,4 Hz no envelope, com pelo menos 45% da energia explicada e autocorrelação de pelo menos 0,45 no período estimado, indica periodicidade respiratória no cenário controlado. O coeficiente de variação usa três ou mais intervalos completos. Rajadas de 0,2 a 1 s, pelo menos 6 dB acima da referência local em dois ciclos, dão um indício acústico de ronco. Uma pausa exige pelo menos 10 s perto do piso local e ciclos reconhecíveis dos dois lados.
+
+**O que foi testado, e como.** RMS com impulso de amplitude cheia e erro permitido de 0,01 dB. Piso de −120 dBFS, formato inválido distinto e limpeza do buffer PCM no binário otimizado. Doze épocas completas de PCM sintético, com 12 e 15 resp/min, três fases e sementes e taxas de 16 e 48 kHz. O ruído branco aditivo tem potência 10 dB abaixo da portadora modulada, calculada no domínio PCM antes de quantizar. A tolerância de frequência é de 1 resp/min por época. A suíte também exerce silêncio, ruído branco, lacuna, regularidade, rajadas e uma pausa interna com tolerância de 0,5 s.
+
+**Resultado medido.** As doze épocas ficaram dentro de 1 resp/min. O maior erro individual foi 0,022 resp/min. A suíte identificou a pausa sintética de 10 s e deixou a frequência ausente em silêncio ou ruído branco. O alvo de mutação acusou cinco alterações: RMS por pico, taxa fixa de 16 kHz, limpeza removida, cópia estática de PCM e silêncio ou ruído marcado como respiração. A suíte nova contra o develop de referência não ligou: faltam os dois pontos de entrada de áudio, então nenhum caso pôde executar ali.
+
+**Adaptação.** Respiração e pausas usam o envelope lento e blocos de 100 ms, respectivamente. Para o indício de ronco, uma referência local de cerca de dois segundos preserva o contraste das rajadas curtas. A bancada do celular usará referência visual silenciosa para evitar que o próprio metrônomo produza o pico medido.
+
+**O que deu errado no caminho.** O primeiro teste de rajadas recorrentes falhou: a janela de referência de meio segundo acompanhava a rajada, reduzindo o contraste. O Git e o Docker precisaram de acesso fora do sandbox inicial. O conector do GitHub confirmou a base antes da conferência via Git. A primeira edição do backlog não encontrou a linha porque o checkout usa CRLF.
+
+**Risco em aberto.** Os limiares são de bancada e precisam de medição física. O nível em banda única deixa em aberto a origem das rajadas e das quedas. A bancada do Moto E7, a decisão do orientador, o INMP441 e a validação com Tao et al. seguem no EXP-01.
+
+**Procedência.** Base `develop` `64b15c4`. Testes C++ e controles em Linux, no contêiner local `gcc:13` sobre Windows. Fases, sementes e critérios constam na suíte versionada. A autorização de 01/12 atribuiu ao Codex o núcleo e a bancada desta rodada.
+
+---
+
+# 2026-12-01 (ii) — EXP-01: bancada de microfone no APK de depuração
+
+**O problema, como foi entendido no início.** O núcleo da #343 calcula o nível e as medidas de época. Para o portão 1, o autor precisa observar a respiração no microfone do celular, sozinho no quarto, com o mesmo cálculo e com um CSV local de níveis. A bancada precisa rodar no Moto E7 com Android 10.
+
+**Hipótese de trabalho.** Uma Activity aberta com a tela ligada suporta a bancada acordada de até 30 minutos. O aviso fixo “Microfone ligado” cobre versões sem o indicador do sistema e também é exibido nas versões que o têm. A permissão, a Activity, o código e a biblioteca nativa ficam na variante de depuração.
+
+**O que foi testado, e como.** No Windows, compilei o frontend sem credenciais, os APKs debug e release e a instrumentação do módulo app. Os testes JVM exercitaram blocos e épocas, limite, exportação após encerrar e lacunas. Os testes JNI no Pixel 6 virtual usaram PCM sintético e níveis conhecidos. O verificador abriu o manifesto mesclado e o APK de cada variante. Também compilei o release de `develop` com a mesma toolchain e lancei os testes novos contra a base sem a bancada.
+
+**Resultado medido.** 52 testes JVM passaram, dos quais quatro são da bancada. Dois testes JNI passaram, incluindo limpeza do bloco direto e frequência nominal de 12 resp/min. Os dois grupos de testes novos, com seis casos ao todo, falharam na compilação contra `develop` por faltarem as classes da bancada. Debug passou com permissão, Activity, classes e biblioteca de áudio nas três ABIs. Release passou sem esses quatro itens.
+Na mesma pasta e com a mesma toolchain, o manifesto mesclado e o APK release da PR ficaram idênticos byte a byte aos da base. Na primeira comparação, feita entre pastas diferentes, os três binários nativos existentes diferiram somente pela nota ELF de Build ID. O APK debug foi instalado e a Activity aberta no Moto E7 com Android 10, ao lado do app publicado.
+
+**Adaptação.** A referência de 12 ou 15 resp/min será visual e silenciosa, para que o ritmo ouvido pelo microfone venha da respiração e o metrônomo sonoro não produza o pico. O identificador separado de debug permite instalar a bancada ao lado do app publicado. O Android usa `UNPROCESSED` quando disponível e recua para `VOICE_RECOGNITION`. A tela e o CSV registram a fonte escolhida e a fonte ativa que o sistema informa.
+
+**O que deu errado no caminho.** A tarefa de instrumentação sem qualificar o módulo também montava testes dos plugins do Capacitor e parou por classes Kotlin duplicadas. A tarefa `:app:assembleDebugAndroidTest` montou os testes da bancada. A primeira cópia descartável da base omitiu o documento de política que o frontend já importa na compilação. A primeira tentativa de retomar a Activity no emulador após o bloqueio expirou no comando ADB. A leitura passou a ser não bloqueante e a Activity só sinaliza o encerramento, sem esperar uma operação do gravador.
+
+**Risco em aberto.** Faltam a medição física com referência visual e a verificação de uma sessão completa de 30 minutos no Moto E7. O resultado acústico do portão 1, a decisão do orientador, o INMP441 e a validação com Tao et al. continuam no EXP-01.
+
+**Procedência.** Base `develop` `fe3ebd6`, que integra a #343. Build e testes locais no Windows com JDK 21, NDK 27 e CMake 3.22.1, e no Pixel 6 virtual com áudio do host desativado. O CSV de bancada fica em armazenamento privado local, com cópia por USB.
+
+---
+
+# 2026-12-01 (iii) — EXP-01 — frequência com dois sons por ciclo
+
+**O problema, como foi entendido no início.** Na sessão 1 do autor, o Moto E7 com a fonte `VOICE_RECOGNITION` captou a modulação da respiração na fronha, a 12 resp/min, com picos no período guiado e no segundo harmônico. O detector deixou as dez épocas sem respiração detectável. Em nove, a melhor senoide explicou menos que 45% da energia. A época 2 caiu na autocorrelação de 2,5 s, com 0,319, ante 0,598 no período de 5 s.
+
+**Hipótese de trabalho.** Quando inspiração e expiração geram sons distintos, um ajuste simultâneo da fundamental e do segundo harmônico pode recuperar o ciclo completo. Um pico rápido isolado segue as regras de um único pico, sem divisão por dois.
+
+**O que foi testado, e como.** O núcleo original e uma cópia instrumentada processaram as mesmas dez épocas completas, com o CSV montado somente para leitura. A correção processou o mesmo arquivo. No host, rodei `make todos sintaxe` e `make mutacao-audio`. A regressão usa 12 épocas de PCM sintético de ponta a ponta, a 12 e 15 resp/min, com duas rajadas desiguais na proporção 2:3, nas taxas de 16 e 48 kHz, com três fases por combinação e tolerância de ±1 resp/min. Os controles exercitam rajadas aperiódicas, picos isolados dentro e fora da banda e os casos anteriores.
+
+**Resultado medido.** Em `develop`, 0 de 12 épocas sintéticas novas passaram. Com a correção, 12 de 12 passaram. As seis sabotagens foram acusadas. A nova devolveu 24,0 resp/min no teste de 12 resp/min e a tolerância a reprovou. Na sessão 1, as épocas 1 a 10 saíram nesta ordem, em resp/min: ausente, 11,7, ausente, 12,0, 12,0, 12,0, 12,3, 12,3, 12,3 e 11,7. Foram 8 de 10 dentro da tolerância, com erro máximo de 0,3 resp/min entre as detectadas. O resultado é de desenvolvimento. Os 132 níveis finais formam uma época incompleta.
+
+**Adaptação.** Parâmetros congelados nesta PR. A fundamental percorre 0,15–0,40 Hz, inclusive, em passos de 0,005 Hz (segundo harmônico em 0,30–0,80 Hz). O ajuste conjunto explica ao menos 45% da energia. Cada componente precisa acrescentar ao menos 5 pontos percentuais em relação ao ajuste com a outra sozinha. A autocorrelação precisa atingir 0,45 no período da fundamental, arredondado na grade de 10 Hz. A avaliação do portão 1 usa as sessões 2 a 4, com dados novos. Em cada sessão, ao menos 8 de 10 épocas devem ser detectadas dentro de ±1 resp/min do ritmo guiado. Os parâmetros ficam fixos durante essa avaliação.
+
+**O que deu errado no caminho.** O leitor de diagnóstico inicialmente tratou a cauda incompleta como erro de encerramento. A conferência passou a comparar as dez épocas completas e a informar a contagem total de níveis.
+
+**Risco em aberto.** Com dois sons por ciclo, regularidade e indício de ronco ficam inconclusivos. A regularidade interessa à investigação de REM e continua como pendência do EXP-01. Uma próxima etapa pode medir intervalos sobre o período longo ou agrupar as rajadas em pares. A sessão 1 orientou os limiares e não decide o portão 1.
+
+**Procedência.** Base `develop` `2717861`. Sessão 1 de 01/12, Moto E7 na fronha, cinco minutos, ritmo visual de 12 resp/min, autor sozinho e fonte `VOICE_RECOGNITION`. Testes C++ e reprocessamento com GCC 13 em contêiner Linux local no Windows, sem rede. O CSV está em `dados-locais/exp-01/`, fora do repositório. A PR registra somente resultados agregados por época.
+
+---
+
+# 2026-12-01 (iv) — EXP-01 — resultado da bancada de respiração no celular
+
+**O problema, como foi entendido no início.** O portão 1 precisava medir em quais posições o microfone do celular capta a respiração e em quais o detector estima a frequência de forma consistente por época. A sessão 1, na fronha, serviu de desenvolvimento para a #345.
+
+**Hipótese de trabalho.** Com os parâmetros da #345 congelados, o detector poderia recuperar o ritmo guiado nas três posições. O critério foi fixado antes das sessões de avaliação: pelo menos 8 das 10 primeiras épocas `DETECTADA`, cada uma a ±1 resp/min do ritmo guiado. Nas sessões de seis minutos valeu a mesma janela de dez épocas, definida antes de olhar os dados. Antes da 4b, ficou fixado que a mesa precisaria de duas aprovações em três tentativas (4, 4b e 4c).
+
+**O que foi testado, e como.** O autor usou o Moto E7 com Android 10 e um APK de depuração. Nas sessões de avaliação e controle, o APK usava o núcleo da #345, integrada em `444fc40`. O aparelho oferece `VOICE_RECOGNITION` para esta bancada e não oferece `UNPROCESSED`. O autor estava sozinho, acordado, em silêncio e se guiou por um relógio. O controle foi feito com o quarto vazio. A revisão examinou o espectro de potência do envelope fora do núcleo, com NumPy. A conferência local leu os sete CSVs somente para calcular agregados.
+
+**Resultado medido.**
+
+| Sessão | Posição | Ritmo (resp/min) | Dentro da tolerância nas 10 primeiras | Frequência detectada (resp/min) | Observação |
+|---|---|---:|---|---|---|
+| 1 | Fronha | 12 | 0/10 → 8/10 após a #345 | 11,7–12,3 | Desenvolvimento. Excluída do critério do portão. |
+| 2 | Fronha | 15 | 7/10, reprovada | 14,7–15,3 | Época 1 inconclusiva. A notificação na 6 teve pico de −22,6 dBFS. A 7 falhou sem evento de ruído anotado. |
+| 2b | Fronha | 15 | 8/10, no limite | 15,0–15,3 | “Não perturbe” ligado. 9/12 nas 12 épocas. |
+| 3 | Colchão, ao lado do tronco | 12 | 10/10, aprovada | 12,0 | 11/12 nas 12 épocas. |
+| 4 | Mesa de cabeceira | 12 | 3/10, reprovada | 12,0 | Sem barulho forte nas épocas 1–10. Moto na época 11. |
+| 4b | Mesa de cabeceira | 12 | 5/10, reprovada | 11,7–12,0 | Estalo de cerca de 0,8 s, pico de −12,6 dBFS perto de 113 s (época 4). Nível médio 8 dB abaixo da sessão 4. Distância sem anotação. |
+| 5 | Fronha, quarto vazio | — | 0/10 detecções | — | Controle correto. Mediana de −80,5 dBFS. Portas e passos na entrada e na saída. |
+
+*Revisão (01/12, Claude).* A análise espectral independente, feita na coordenação, identificou o ritmo respiratório nas três posições. No espectro agregado da mesa, os picos em 24 e 12 resp/min atingiram cerca de 122 e 108 vezes a mediana na sessão 4 e 67 e 49 vezes na 4b. No controle, a revisão encontrou um máximo abaixo de 9 vezes a mediana, perto de 8 resp/min. Por época, a revisão apontou que o componente de 12 resp/min chegou a 12 vezes a mediana no controle e ficou entre 12 e 31 vezes na sessão 4. A sobreposição indica limitação de sinal na escala de 30 s. Na 4b, 12 ou 24 resp/min ficaram entre 13 e 84 vezes a mediana em todas as épocas avaliadas, mas o detector falhou em cinco. A sessão 4 também apresentou energia em 36 resp/min, o terceiro harmônico, que o ajuste `f + 2f` deixa fora do modelo.
+
+*Conferência local (Codex).* Reproduzi as contagens, as faixas das frequências e o erro máximo de 0,3 resp/min entre as épocas detectadas. As medianas das sessões com respiração foram de −66,4 a −53,0 dBFS, ante −80,5 dBFS no controle. Na sessão 1, conferi 0/10 no CSV original e os 8/10 no registro da #345. Em NumPy, com janela de Hann sobre os primeiros cinco minutos e potência normalizada pela mediana de 0,08 a 0,60 Hz, reproduzi aproximadamente as quatro razões agregadas de 12 e 24 resp/min na mesa. A energia em 36 resp/min também apareceu ao examinar a sessão 4 completa. As razões por época e a posição do pico máximo do controle acima são as reportadas pela revisão.
+
+**Adaptação.** “Não perturbe” passa a integrar o protocolo. O **portão 1 do celular ficou reprovado** pelo critério congelado, com reprovação nas sessões 2, 4 e 4b. O colchão foi aprovado, a fronha ficou no limite e a mesa foi reprovada. Com 4 e 4b reprovadas, a regra de duas aprovações em três tornou a 4c desnecessária. Na mesa, o sinal aparece no espectro agregado, e o detector atual não o reconhece com consistência a cada 30 s. O controle teve zero detecções falsas. As sessões 1 a 4b passam a compor os dados de desenvolvimento. Qualquer ajuste no detector exige sessões novas para aprovação.
+
+**O que deu errado no caminho.** A sessão 2 sofreu uma interrupção acústica pela notificação. Nos primeiros 200 ms, o CSV registra a fonte ativa como “não informada”, seguida de `VOICE_RECOGNITION`. A bancada interpreta a transição como mudança de fonte e marca a época 1 inconclusiva. O APK usado na bancada foi empacotado sem `frontend/.env`, por isso o login do app de depuração mostrou “Autenticação não configurada”.
+
+**Risco em aberto.** A bancada mediu respiração guiada em vigília, com um aparelho e uma pessoa. A distância na mesa ficou sem medida. Pendências do EXP-01:
+
+- Avaliar para a mesa um detector com `f`, `2f` e `3f` ou outro método, em sessões novas com a distância anotada.
+- Tratar a passagem de “não informada” para a primeira fonte ativa reportada como inicialização. Hoje essa transição pode tornar a primeira época inconclusiva em qualquer sessão por causa do app.
+- Investigar separadamente a primeira época **sem respiração detectável** nas sessões 1 e 2b na fronha. A primeira época do colchão foi detectada.
+- Medir a regularidade quando inspiração e expiração geram dois sons por ciclo.
+- Decidir com o autor e o orientador, junto com o portão 0, se o app deve orientar a posição no colchão.
+
+**Procedência.** Bancada conduzida pelo autor em 01/12. Base `develop` `444fc40`. Análise espectral da revisão independente (Claude), com conferência de agregados em Python e NumPy no Windows pelo Codex. Os CSVs permanecem em `dados-locais/exp-01/`, fora do repositório, conforme a seção 4.1 de `LGPD-MICROFONE.md`.
+
+---
+
+# 2026-12-01 (v) — EXP-01 — microfone opcional no aplicativo Android
+
+**O problema.** O orientador aprovou o som no escopo e o autor optou pela etapa 2
+no Android. A bancada aprova a posição no colchão (10/10 com respiração guiada)
+e mantém reprovado o portão 1 global. O app precisava pedir consentimento próprio,
+sinalizar a captura e permitir a revogação com exclusão seletiva.
+
+**Hipótese.** O núcleo congelado pode estimar frequência respiratória por época no
+celular mantendo todo o áudio e o nível de 20 ms em memória. O relógio monotônico
+alinha a estimativa à janela do movimento. Quando falta a leitura de movimento
+da mesma janela, a época acústica é descartada.
+
+**O que foi testado.** Ingestão com e sem aceite vigente, revogação no banco,
+remoção somente dos campos acústicos e recusa da série de níveis. Aplicação da
+migração 029 num PostgreSQL descartável no Windows. Os testes Android cobrem a
+transição da fonte inicial desconhecida, os tipos do serviço por versão, o
+início sem aceite com permissão Android concedida e o arquivo de época.
+
+**Resultado medido.** Backend e RLS no Windows: 1.140 aprovados, um pulado. A
+sabotagem que remove a checagem do aceite reprovou um teste no backend e dois
+no banco. A série de 20 ms reprovou um teste de ingestão e um de persistência
+no emulador API 37. Os dois testes instrumentados passaram com o APK normal.
+Ao abrir o `AudioRecord` sem aceite, o teste encontrou uma gravação ativa e
+reprovou. A transição inicial que invalidava a época reprovou um teste de JVM.
+A suíte de JVM totalizou 55 testes e os dois APKs passaram no verificador local.
+Contra `develop`, falharam os três casos de ingestão e os dois de RLS acústico.
+O núcleo congelado passou com GCC no Linux, e as seis sabotagens foram acusadas,
+incluindo a que devolve 24 resp/min para dois sons por ciclo a 12 resp/min.
+
+**Adaptação.** Consentimento próprio com recibo datado no servidor. Captura
+iniciada por toque, com fallback `VOICE_RECOGNITION`, e aviso fixo. A primeira
+fonte informada estabelece a referência. A troca entre fontes conhecidas é
+tratada como mudança. O Histórico e o CSV levam o estado da estimativa, a
+frequência quando detectada e a fonte. Na época sem movimento correspondente,
+o resumo é descartado. A eliminação remove somente as medidas acústicas.
+
+**O que deu errado no caminho.** O primeiro build Android precisava sincronizar o
+Capacitor e usar o JDK 21 do Android Studio. Uma fixture de RLS adicionava um
+celular a todos os cenários e alterava a contagem esperada em dois testes.
+O dispositivo de teste passou a ser criado apenas nos cenários acústicos. O
+verificador de migrações e os testes de RLS precisaram de instâncias descartáveis
+separadas porque recriam papéis do servidor. O emulador teve falha de Bluetooth e
+interrompeu a primeira execução instrumentada. No teste do serviço, foi
+preciso aguardar o fim de um registro anterior antes de pedir o início de
+uma nova noite. No CI, a nova ordem de colunas fez a sabotagem do campo
+`sensor` deixar de atingir o SQL. A 029 preserva agora a posição do chip junto
+às colunas de calibração e o CI executa também a sabotagem do aceite acústico.
+
+**Risco em aberto.** O Moto E7 foi identificado pelo ADB como Android 10 (API 29).
+Ainda precisa de uma noite só com movimento
+e outra com o microfone, no colchão ao lado do tronco e fora do carregador.
+Anotar carga inicial e final, duração e consumo em pontos percentuais por hora,
+temperatura e eventual corte a 45 °C. Conferir a notificação fixa “Medindo
+movimento e som”, o aviso “Microfone ligado” no app, a chegada das medidas no
+Histórico e no CSV e a remoção seletiva. O indicador do sistema é adicional no
+Android 12 ou superior. A regularidade com dois sons por ciclo e o desempenho
+na mesa seguem pendentes. Até a emenda do CEP cobrir o áudio, dados de som de
+testadores ficam fora da análise do TCC.
+
+**Procedência.** Decisões do autor e do orientador em 01/12. Base `develop`
+`d07fa04`. Parâmetros do núcleo das PRs #343 e #345, posição da bancada da PR
+#346 e regras de minimização de `LGPD-MICROFONE.md`. O comparativo de bateria
+do celular ficará neste diário. O estudo de energia do travesseiro permanece
+separado.
+
+---
+
+# 2026-12-02 — R29a e preservação do APK candidato 1.1.10
+
+**O problema.** A #347 entrou em `develop`. No fluxo inicialmente proposto, o
+APK 1.1.10 consultava a produção ainda no contrato 2.13.0 e não encontrava o
+consentimento acústico. Promover tudo junto anunciaria o 1.1.10 antes das duas
+noites de validação.
+
+**Hipótese.** Promover primeiro o backend, a web e a política (R29a), mantendo
+o anúncio e o download público no 1.1.9. O candidato 1.1.10 poderá testar o
+backend novo enquanto a publicação do APK aguarda os resultados.
+
+**O que foi testado.** No Windows, a preparação inicial executou 52 testes
+de versão, landing e política no frontend, oito de cobertura da política no
+backend, o build assinado e os verificadores do APK. O candidato foi instalado
+por cima do 1.1.9 no emulador Pixel 6 e abriu a atividade inicial. Para o R29a,
+consultamos as rotas públicas da produção e recalculamos o SHA-256 do candidato.
+O isolamento da ativação do microfone fora da plataforma nativa foi conferido
+por leitura de código.
+
+**Resultado medido.** Antes do R29a, `/health` respondeu 200 com contrato 2.13.0,
+a rota de aceite acústico respondeu 404 e o arquivo de versão informou 1.1.9.
+O candidato assinado 1.1.10, código 12, tem 5.339.812 bytes. Seu SHA-256, registrado
+antes das noites, é `49c0b1d1adeebbd022a0586c89a96550be9181da263f8988c109a26358d5920d`.
+
+**Adaptação.** A #348 prepara o R29a com a revisão da política datada para a
+entrada efetiva do backend e com o 1.1.9 anunciado nas duas landings e no
+arquivo de atualização. O candidato fica reservado para teste privado. No
+R29b, comparar o SHA-256 do arquivo baixado da GitHub Release com o binário
+das noites. Uma recompilação que mude o hash gera outro candidato, e os
+resultados das noites continuam atribuídos ao binário original.
+
+**O que deu errado no caminho.** A ordem inicial dependia de um endpoint
+ainda ausente e faria o anúncio preceder a validação. No primeiro preparo,
+o caminho errado `/api/health` devolveu 404. O teste de renderização da
+política excedeu o tempo durante o build e passou em execução serial. A
+primeira abertura no emulador expirou, e a consulta seguinte confirmou a
+atividade em primeiro plano. Na reorganização, a comparação inicial do Gradle
+incluiu também as mudanças nativas da #347. A checagem final comparou os campos
+de versão separadamente e os arquivos públicos por inteiro.
+
+**Risco em aberto.** Após o R29a, conferir contrato 2.14.0, resposta 401 do
+consentimento sem sessão e anúncio e download do 1.1.9. Em um 1.1.9 com conta
+de teste, enviar movimento, confirmar HTTP 200 com leitura em `aceitas` e
+encontrá-la no Histórico. Depois, validar o login real e executar as duas
+noites no Moto E7 com o binário 1.1.10 preservado. Conferir aviso, Histórico,
+CSV, eliminação seletiva e consumo em pontos percentuais de bateria por hora.
+O EXP-01 segue 🟡. Até a emenda do CEP cobrir áudio, os dados de som de
+testadores ficam fora da análise do TCC.
+
+**Procedência.** Bases `develop` `f4cdc27` e `main` `509a8a6`, PRs #347 e
+#348. O autor aplicou a 029 em 02/12 e informou 3/3 marcas na 029 e na 028.
+O APK assinado foi gerado na preparação original da #348, commit `0c1ea2a`.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.

@@ -61,6 +61,7 @@ function plugin(
     pedirIsencaoDeBateria: vi.fn(async () => ({ isentoDeBateria: false })),
     pedirNotificacoes: vi.fn(async () => ({ notificacoes: true })),
     salvarNotas: vi.fn(async ({ notas }: { arquivo: string; notas: object }) => notas),
+    desligarMicrofone: vi.fn(async () => {}),
     modeloDoAparelho: vi.fn(async () => ({})),
   };
   return p;

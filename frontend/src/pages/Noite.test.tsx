@@ -5,6 +5,8 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { Noite } from "./Noite";
 
+vi.mock("../contexts/AuthContext", () => ({ useAuth: () => ({ usuario: null, sessao: null }) }));
+
 vi.mock("../contexts/PerfilContext", () => ({
   usePerfil: () => ({ perfil: null, recarregar: vi.fn() }),
 }));

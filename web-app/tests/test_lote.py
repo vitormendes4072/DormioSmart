@@ -259,6 +259,30 @@ def _com_sessao(device):
 _SESSAO = {"Authorization": "Bearer jwt-da-ana"}
 
 
+@pytest.mark.parametrize("vigente, extra, erro", [
+    (False, {}, "consentimento_microfone_pendente"),
+    (True, {"niveis_20ms": [-60, -65]}, "respiracao_acustica_invalida"),
+    (True, {}, None),
+])
+def test_ingestao_acustica_so_aceita_resumo_com_consentimento_vigente(vigente, extra, erro):
+    aceite = "51dbeb90-571f-4485-a838-a9fdb925036d"
+    som = {"aceite": aceite, "estado": "detectada", "rpm": 12, "fonte": "VOICE_RECOGNITION", **extra}
+    a, b, c = _com_sessao({"id": "dev-ana", "tipo": "celular"})
+    movimento = dict(_LEITURA, ts="2026-01-01T01:00:00Z", epoca_s=30, metodo="pico-da-magnitude", amostras=600)
+    with a, b, c, patch("microfone.recibo_vigente", return_value={"aceite": aceite} if vigente else None), patch.object(
+        database.db, "registrar_leitura_da_sessao", return_value=7,
+    ) as gravar:
+        resp = _post({"device_id": "dev-ana", "leituras": [dict(movimento, respiracao_acustica=som)]},
+                     headers=_SESSAO)
+    assert resp.status_code == 200
+    if erro:
+        assert resp.get_json()["rejeitadas"] == [{"indice": 0, "erro": erro}]
+        gravar.assert_not_called()
+    else:
+        assert resp.get_json()["aceitas"] == [0]
+        assert gravar.call_args.args[2]["respiracao_acustica"] == som
+
+
 def test_sessao_com_dispositivo_proprio_grava_o_lote():
     a, b, c = _com_sessao({"id": "dev-ana"})
     with a, b, c, patch.object(database.db, "registrar_leitura_da_sessao",

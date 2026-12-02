@@ -9,6 +9,9 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 11
         versionName "1.1.9"
+        // A mesma base HTTPS usada pelo Vite no build do aplicativo.
+        def backend = System.getenv("VITE_API_BASE") ?: "https://dormio-smart.vercel.app"
+        buildConfigField "String", "BACKEND_DO_APP", groovy.json.JsonOutput.toJson(backend)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // APP-02: o nucleo do firmware em C++ para os processadores de celular
         // (32 e 64 bits ARM) e o x86_64 do emulador.
@@ -63,6 +66,15 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // Instala lado a lado com o APK distribuído, inclusive no celular de bancada.
+            applicationIdSuffix ".debug"
+            externalNativeBuild {
+                cmake {
+                    arguments "-DDORMIO_BANCADA_AUDIO=ON"
+                }
+            }
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

@@ -278,8 +278,8 @@ do parágrafo único. Se o orientador ou o CEP pedirem um relatório, ele sai da
 
 | Risco | Situação | Item |
 |---|---|---|
-| O escopo do TCC diz "acelerométrico" (`LIMITACOES-TCC.md`, X.5) | Decisão do autor e do orientador | `EXP-01` |
-| O CEP ainda não cobre áudio | Pendente com o orientador | — |
+| Inclusão de som no escopo do TCC | Resolvido em 01/12. O orientador aprovou e o autor autorizou a etapa 2 no aplicativo Android. | `EXP-01` |
+| O CEP ainda não cobre áudio | Emenda pendente com o autor. Até cobrir áudio, dados de som de testadores ficam fora da análise do TCC. | `EXP-01` |
 | A série de níveis a cada 20 ms cobre a faixa do envelope que carrega a fala (abaixo de 16–20 Hz) | **Conferido em 27/11 (seção 4.1).** Decisão: a série não sai da memória; só medidas por época são guardadas e enviadas. Falta o teste próprio de que as medidas por época não revelam fala | `EXP-01` |
 | Outras pessoas no quarto | Mitigado (sem amostra guardada), não eliminado. Declarado no texto da etapa 2 | `LGPD-17` |
 | Revisão jurídica da política | A política diz no topo "Não publicar sem revisão jurídica" | `LGPD-01` |

@@ -33,7 +33,7 @@
         <service
             android:name=".ServicoDaNoite"
             android:exported="false"
-            android:foregroundServiceType="health" />
+            android:foregroundServiceType="health|microphone" />
 
         <!-- APP-20: o lembrete de dormir. O do alarme nao e exportado; o da
              inicializacao recebe avisos do sistema e so reagenda. -->
@@ -65,6 +65,8 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <!-- APP-02: o registro da noite. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
