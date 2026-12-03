@@ -72,7 +72,7 @@ class Cabecalho:
         return self.registros * self.amostras[self.thor]
 
 
-def ler_cabecalho(caminho: Path):
+def ler_cabecalho(caminho: Path, canal=b"PSG_THOR"):
     with caminho.open("rb") as f:
         fixo = f.read(256)
         if len(fixo) != 256 or fixo[:8].strip() != b"0":
@@ -90,11 +90,11 @@ def ler_cabecalho(caminho: Path):
     if len(sinais) + 256 != tamanho:
         raise ValueError("Cabeçalho EDF truncado")
     rotulos = [sinais[16 * i:16 * (i + 1)].strip() for i in range(campos)]
-    if rotulos.count(b"PSG_THOR") != 1:
-        raise ValueError("Esperada apenas uma cinta PSG_THOR")
+    if rotulos.count(canal) != 1:
+        raise ValueError(f"Esperada apenas uma cinta {canal.decode('ascii')}")
     amostras = tuple(int(sinais[216 * campos + 8 * i:216 * campos + 8 * (i + 1)])
                      for i in range(campos))
-    thor = rotulos.index(b"PSG_THOR")
+    thor = rotulos.index(canal)
     if min(amostras) <= 0 or amostras[thor] != TAXA * segundos:
         raise ValueError("A taxa da cinta diverge dos 256 Hz dos metadados")
     if caminho.stat().st_size != tamanho + 2 * registros * sum(amostras):
@@ -105,8 +105,8 @@ def ler_cabecalho(caminho: Path):
     return Cabecalho(tamanho, registros, segundos, amostras, thor, anotacao)
 
 
-def ler_cinta(caminho, epocas, duracao_bids):
-    cab = ler_cabecalho(caminho)
+def ler_cinta(caminho, epocas, duracao_bids, *, canal=b"PSG_THOR", fisico=False):
+    cab = ler_cabecalho(caminho, canal)
     if cab.registros * cab.segundos != Decimal(str(duracao_bids)):
         raise ValueError("Duração do EDF diverge de RecordingDuration")
     if len(epocas) != cab.total_thor // AMOSTRAS_EPOCA:
@@ -128,6 +128,25 @@ def ler_cinta(caminho, epocas, duracao_bids):
         cinta = registros[:, a:b].copy().reshape(-1)
     finally:
         del registros
+
+    if fisico:
+        # EDF guarda os campos por coluna de cabeçalho, depois por canal.
+        n = len(cab.amostras)
+        with caminho.open("rb") as f:
+            def campo(offset):
+                f.seek(256 + offset * n + 8 * cab.thor)
+                return f.read(8).strip()
+
+            unidade = campo(96)
+            fis_min, fis_max, dig_min, dig_max = (
+                float(campo(offset)) for offset in (104, 112, 120, 128)
+            )
+        multiplicador = {b"V": 1e6, b"mV": 1e3, b"uV": 1}.get(unidade)
+        if (multiplicador is None or not np.isfinite([fis_min, fis_max, dig_min, dig_max]).all()
+                or fis_max <= fis_min or dig_max <= dig_min):
+            raise ValueError("Escala ou unidade física EDF inválida para a cinta")
+        cinta = (fis_min + (cinta.astype(float) - dig_min)
+                 * (fis_max - fis_min) / (dig_max - dig_min)) * multiplicador
     return cab, cinta
 
 

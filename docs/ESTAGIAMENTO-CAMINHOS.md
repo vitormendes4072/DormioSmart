@@ -47,13 +47,15 @@ Em cada fase, registrar antes da execução versão dos artefatos, candidatos e 
 
 ### 1. ResSleepNet congelado na BOAS (3 a 5 dias)
 
-**Licença e procedência.** O commit publicado `9fcfda7` traz licença MIT para software e documentação. O artigo distingue código publicado sob MIT de treinamento e utilitários extras sujeitos a acordo. Já o README exige acordo formal para uso acadêmico não comercial em linguagem abrangente. A permissão sem acordo para o conjunto **código de inferência, pesos e exemplos** ficou **NÃO CONFERIDA**. Solicitar ao mantenedor confirmação escrita do escopo e do termo aplicável antes de baixar ou executar. Nas coortes declaradas, SHHS, MESA, MrOS, SOF e ClinSuZhou compõem desenvolvimento e teste interno, ClinHuaiAn é teste externo e ClinRadar tem ajuste e avaliação cruzada. **A BOAS não consta do treino, ajuste ou avaliação descritos.** A correspondência exata do artefato publicado com esses conjuntos pode ser confirmada no mesmo contato. [Artigo, Methods e Code Availability](https://pmc.ncbi.nlm.nih.gov/articles/PMC12546746/) · [LICENSE](https://github.com/zhuangzx1127/ResSleepNet/blob/9fcfda7d7d71efbb1c71486c4a3827e69473a703/LICENSE) · [README](https://github.com/zhuangzx1127/ResSleepNet/blob/9fcfda7d7d71efbb1c71486c4a3827e69473a703/README.md)
+A seção [Fase 1 executada](#fase-1--ressleepnet-congelado-na-boas) registra as regras finais aprovadas, incluindo a soma das duas cintas como análise principal.
+
+**Licença e procedência.** O commit publicado `9fcfda7` traz licença MIT para software e documentação. O artigo distingue código publicado sob MIT de treinamento e utilitários extras sujeitos a acordo. Já o README exige acordo formal para uso acadêmico não comercial em linguagem abrangente. A permissão sem acordo para o conjunto **código de inferência, pesos e exemplos** ficou **NÃO CONFERIDA**. O pedido ao mantenedor cobre a confirmação escrita do escopo e do termo aplicável. O autor aprovou a execução local enquanto aguarda essa resposta, nos termos da seção de execução. Nas coortes declaradas, SHHS, MESA, MrOS, SOF e ClinSuZhou compõem desenvolvimento e teste interno, ClinHuaiAn é teste externo e ClinRadar tem ajuste e avaliação cruzada. **A BOAS não consta do treino, ajuste ou avaliação descritos.** A correspondência exata do artefato publicado com esses conjuntos pode ser confirmada no mesmo contato. [Artigo, Methods e Code Availability](https://pmc.ncbi.nlm.nih.gov/articles/PMC12546746/) · [LICENSE](https://github.com/zhuangzx1127/ResSleepNet/blob/9fcfda7d7d71efbb1c71486c4a3827e69473a703/LICENSE) · [README](https://github.com/zhuangzx1127/ResSleepNet/blob/9fcfda7d7d71efbb1c71486c4a3827e69473a703/README.md)
 
 **Entrada.** Os métodos confirmam **34,13 Hz** (1.024 amostras para cada 30 s), interpolação linear, passa-baixas Chebyshev II de ordem 8 em fase zero, corte de 8 Hz, atenuação de 40 dB, limitação a três desvios-padrão seguida de normalização por média e desvio. O protocolo de treino soma as duas cintas. `test.py` recebe `signal_respiratory` já preparado. O código usa 1.200 épocas por entrada, ou 10 horas, e classes na ordem vigília, leve, profundo e REM. A regra exata de preenchimento, janela de normalização e máscara para noites menores que a entrada fixa fica **NÃO CONFERIDA**. Resolver nos exemplos/metadados ou com os autores. Caso só seja possível fixar um adaptador próprio antes da BOAS, declarar a adaptação e validar o relógio em sintético. [Methods e Fig. 7](https://pmc.ncbi.nlm.nih.gov/articles/PMC12546746/) · [Modelo](https://github.com/zhuangzx1127/ResSleepNet/blob/9fcfda7d7d71efbb1c71486c4a3827e69473a703/model_respi.py) · [Teste dos autores](https://github.com/zhuangzx1127/ResSleepNet/blob/9fcfda7d7d71efbb1c71486c4a3827e69473a703/test.py)
 
 **Ambiente e controle.** Criar ambiente separado de Python 3.8, TensorFlow/Keras 2.9, fora de `ml/` e do CI. O manifesto fixa SciPy 1.15.1, que exige Python ≥ 3.10. A combinação literal é incompatível para instalação via PyPI; confirmar com os autores ou resolver e registrar uma versão compatível isolada antes de testar. No ambiente autorizado, rodar primeiro as noites de `data/` com os pesos identificados por hash. O README descreve o formato da saída e existe uma figura em `figure/`, mas valores de referência por exemplo e o vínculo da figura com uma execução específica ficaram **NÃO CONFERIDOS**. Se houver referência numérica, testar rótulos e tolerância numérica fixada antes. Com referência só visual, mostrar a comparação qualitativa. Sem referência autorizada, verificar dimensões, determinismo, probabilidades finitas, normalização, mapeamento e alinhamento como controle de execução limitado, sem alegar reprodução numérica. Se houver divergência documentada ou erro de execução, parar antes da BOAS. [Dependências publicadas](https://github.com/zhuangzx1127/ResSleepNet/blob/9fcfda7d7d71efbb1c71486c4a3827e69473a703/requirements.txt) · [SciPy 1.15.1](https://pypi.org/project/scipy/1.15.1/) · [Exemplos](https://github.com/zhuangzx1127/ResSleepNet/tree/9fcfda7d7d71efbb1c71486c4a3827e69473a703/data) · [Figura](https://github.com/zhuangzx1127/ResSleepNet/tree/9fcfda7d7d71efbb1c71486c4a3827e69473a703/figure)
 
-**Comparação e parada.** Entrada primária só com `PSG_THOR`, nas mesmas 39 noites e mesmas épocas de `stage_hum` do EXP-03. Isso preserva o canal de R+ e testa uma adaptação do RIPsum original. Uma análise secundária de duas cintas só pode ser feita em interseção pré-definida, com resultados separados. Usar pesos congelados. Comparar as predições fora da dobra de R+ com as predições do ResSleepNet nas mesmas épocas, reproduzindo as cinco partições originais de R+ se necessário. Para três classes, fixar a soma das probabilidades de leve e profundo para NREM antes do argmax. Relatar κ, matrizes, sensibilidade por classe e Δκ contra R+ com 10.000 réplicas pareadas por pessoa, semente `20261203`. Não atribuir ao pareamento de Δκ um limiar adicional. Sucesso em quatro classes **κ ≥ 0,60**; em três, **κ ≥ 0,40 e sensibilidade de REM ≥ 50%**. Se falhar, preservar os valores por tarefa e o limite de transferência, incluindo adaptação de canal. Início de registro, preenchimento e alinhamento precisam ser reproduzíveis; divergência de cobertura que impeça parear todas as épocas aciona parada e revisão antes da análise. Se passar, manter a bancada como verificação separada de obtenção do sinal no celular. [Protocolo BOAS anterior](EXP-03-ESTAGIAMENTO-ACUSTICO.md)
+**Comparação e parada.** Usar pesos congelados e comparar o ResSleepNet com R+ nas mesmas épocas e nas mesmas pessoas. Os limiares e as condições de parada ficam na seção de execução da fase 1.
 
 **E-mail para o autor enviar** pelo contato indicado no README, após decidir seguir.
 
@@ -93,3 +95,188 @@ A comparação usa a mesma população e épocas para hora da noite, movimento +
 | Fusão passa em base pública no corpo ou há um piloto com PSG | Mostrar o ganho naquela montagem ou a viabilidade do pareamento. Na validação piloto, reportar o número de pessoas e a incerteza sem promover um hipnograma para a tela. |
 | Teste externo passa com celular e PSG na montagem real | Relatar desempenho, confusões, cobertura e limitações na população avaliada. O produto só pode propor a saída validada, inclusive se ela tiver três classes ou cobrir só períodos prováveis de REM. Aprovação de publicação fica em rodada própria. |
 | Nenhuma fase experimental passa | Preservar os achados do EXP-03 e quantificar os novos limites que forem medidos. Apresentar estágios como trabalho futuro e indicar qual hipótese ficou inconclusiva. |
+
+## Fase 1 | ResSleepNet congelado na BOAS
+
+### Regras fixadas antes do primeiro EDF
+
+- O autor aprovou o uso local acadêmico enquanto aguarda a resposta dos
+  autores do modelo, a quem pediu permissão. O commit conferido é
+  `9fcfda7d7d71efbb1c71486c4a3827e69473a703`. O texto do LICENSE é MIT e
+  concede uso e modificação do software e da documentação, com preservação
+  do aviso de licença nas cópias (`to deal in the Software without restriction`).
+  O README declara `non-commercial academic purposes, subject to a formal code usage agreement`.
+  A interpretação do alcance
+  segue pendente. Se houver negativa, retirar os resultados do documento
+  e do TCC e registrar a retirada no diário. Pesos e exemplos ficam em
+  `dados-locais/ressleepnet/`, fora do Git, sem redistribuição.
+  [LICENSE integral](https://github.com/zhuangzx1127/ResSleepNet/blob/9fcfda7d7d71efbb1c71486c4a3827e69473a703/LICENSE)
+  · [README integral](https://github.com/zhuangzx1127/ResSleepNet/blob/9fcfda7d7d71efbb1c71486c4a3827e69473a703/README.md)
+- Os TSVs de canais das 39 noites do EXP-03 declaram as duas cintas.
+  A análise principal soma `PSG_THOR` e `PSG_ABD` após aplicar as escalas
+  físicas EDF em uma unidade comum. A secundária usa só `PSG_THOR`, como
+  adaptação. Se faltar um canal no EDF, apesar do catálogo, interromper
+  e registrar a inconsistência para preservar o pareamento completo.
+  Cada EDF é verificado contra o SHA-256 do catálogo, lido e apagado antes
+  do próximo. O relógio e os estágios são confrontados com as tabelas
+  locais do EXP-03.
+- Usar o filtro Chebyshev II publicado, ordem 8, 8 Hz e atenuação 40 dB,
+  em fase zero. Interpolar na grade exata de 1.024 amostras por 30 s
+  (34,133… Hz). Começar no tempo zero da PSG e cortar o excedente acima
+  de 1.200 épocas; parar se esse corte atingir uma época rotulada da
+  comparação. Os metadados locais prévios variaram de 832 a 1.119 épocas.
+  Completar à direita com zeros antes da limitação em média ± 3 DP e da
+  normalização global da entrada. Exemplos curtos têm máscara válida da
+  primeira época até o fim anotado e cauda não nula de baixa dispersão;
+  a regra exata de construção da cauda não foi publicada. O preenchimento
+  com zeros antes da normalização é a regra operacional escolhida.
+  A máscara exclui a extensão da pontuação e o código humano 8 segue
+  sem classe. [Pré-processamento publicado](https://pmc.ncbi.nlm.nih.gov/articles/PMC12546746/)
+- O código confirma saídas vigília, leve, profundo e REM nessa ordem.
+  Em três classes, somar probabilidades de leve e profundo antes do
+  argmax. Mesmo conjunto de 36.541 épocas, R+ nas cinco partições
+  originais, 10.000 réplicas pareadas por pessoa e semente `20261203`.
+  Limiar de quatro classes κ ≥ 0,60. Limiar de três classes κ ≥ 0,40 e
+  sensibilidade de REM ≥ 50%. O ganho contra R+ é relatado com IC95%
+  pareado, sem novo limiar de aprovação.
+
+### Ambiente e controle de execução
+
+O arquivo de pesos tem 34.525.837 bytes e SHA-256
+`ebc686441671c2ec698c28ad25825964c5f55ad1ca8e65d6a0d90c1bcb3d73fc`.
+O índice tem 20.678 bytes e SHA-256
+`ed0141733ac0c590ea86f2f65cee689950b8d1659adb0982ebfbec58f67eeb66`.
+A verificação por Git LFS passou. A inferência carrega o módulo publicado
+com o checkpoint, usa `training=False` e verifica a restauração das
+variáveis. Rodou em contêiner Linux no Windows com Python 3.8.20,
+TensorFlow CPU e Keras 2.9.0, SciPy 1.10.1 e inferência float32.
+O script mantém esse ambiente e os artefatos separados do ML normal e
+do CI. A troca de precisão é uma adaptação à execução em CPU.
+
+As quatro noites de demonstração produziram hipnogramas com as quatro
+classes, 4.392 épocas válidas ao todo e 58 a 123 transições por noite.
+Todas as probabilidades ficaram finitas e normalizadas e as duas
+execuções de cada exemplo concordaram a 10⁻⁶. Na comparação visual
+do exemplo usado pelo `test.py`, a saída acompanhou o gráfico publicado,
+incluindo a vigília inicial e os principais blocos de REM.
+O repositório não apresenta uma saída numérica do modelo como referência
+para comparação exata. Esses controles verificam execução e
+plausibilidade, antes do teste externo. Os hipnogramas ficaram apenas
+na pasta local. [Demo publicada](https://github.com/zhuangzx1127/ResSleepNet/blob/9fcfda7d7d71efbb1c71486c4a3827e69473a703/test.py)
+· [Figura publicada](https://github.com/zhuangzx1127/ResSleepNet/blob/9fcfda7d7d71efbb1c71486c4a3827e69473a703/figure/20241119.png)
+
+Para reproduzir, manter `upstream/` no commit acima dentro de
+`dados-locais/ressleepnet/` e recuperar o checkpoint com Git LFS.
+Criar a imagem com
+`docker build -t dormio-ressleepnet:py38-tf29 -f ml/ressleepnet.Dockerfile ml`.
+Executar `ml/ressleepnet_inferencia.py` dentro da imagem, com
+`upstream/` montado em leitura, passando `--demos` e um destino
+local para os quatro controles.
+No ambiente pinado do projeto, executar
+`python ml/ressleepnet_boas.py <pasta-ressleepnet> <pasta-boas-exp03>`.
+O script baixa e verifica a BOAS no host e usa um contêiner sem rede
+para a inferência. As probabilidades por época ficam na pasta de execução
+para retomada. O relatório usa somente resultados agregados.
+
+### Resultados na BOAS
+
+Foram avaliadas **36.541 épocas em 39 noites**. As 64 épocas sem estágio humano permaneceram fora da pontuação. As duas entradas do ResSleepNet e R+ foram comparadas nas mesmas épocas.
+
+#### 3 classes
+
+| Conjunto | κ (IC95%) | Δκ sobre R+ (IC95% pareado) | Vigília | NREM | REM |
+| --- | --- | --- | ---: | ---: | ---: |
+| R+ do EXP-03 | 0,2521 (0,2102 a 0,2988) |  | 64,8% | 50,8% | 53,7% |
+| ResSleepNet, soma | 0,5863 (0,5026 a 0,6668) | 0,3342 (0,2734 a 0,3931) | 77,3% | 86,4% | 54,4% |
+| ResSleepNet, tórax | 0,5318 (0,4349 a 0,6266) | 0,2797 (0,2106 a 0,3463) | 71,9% | 84,0% | 52,3% |
+
+| Conjunto | κ por pessoa (mín., P25, mediana, P75, máx.) | Δκ individual (mín., mediana, máx.) |
+| --- | --- | --- |
+| R+ do EXP-03 | 0,0433 / 0,1694 / 0,2484 / 0,3310 / 0,6834 (39 pessoas) |  |
+| ResSleepNet, soma | 0,1096 / 0,3194 / 0,6584 / 0,8087 / 0,8635 (39 pessoas) | −0,0194 / 0,3290 / 0,6280 |
+| ResSleepNet, tórax | 0,0618 / 0,2907 / 0,6248 / 0,7989 / 0,8721 (39 pessoas) | −0,1521 / 0,2964 / 0,5946 |
+
+Matrizes com estágios de referência nas linhas e predições nas colunas. A ordem é Vigília, NREM, REM.
+
+| Conjunto | Vigília | NREM | REM |
+| --- | --- | --- | --- |
+| R+ do EXP-03 | 4007, 1033, 1143 | 4138, 12660, 8137 | 744, 1766, 2913 |
+| ResSleepNet, soma | 4777, 1314, 92 | 2289, 21535, 1111 | 291, 2184, 2948 |
+| ResSleepNet, tórax | 4445, 1612, 126 | 2726, 20944, 1265 | 420, 2166, 2837 |
+
+#### 4 classes
+
+| Conjunto | κ (IC95%) | Δκ sobre R+ (IC95% pareado) | Vigília | Leve | Profundo | REM |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| R+ do EXP-03 | 0,1940 (0,1599 a 0,2307) |  | 61,9% | 32,8% | 41,0% | 51,5% |
+| ResSleepNet, soma | 0,4719 (0,4011 a 0,5384) | 0,2779 (0,2171 a 0,3336) | 77,5% | 72,7% | 45,5% | 54,5% |
+| ResSleepNet, tórax | 0,4121 (0,3330 a 0,4891) | 0,2181 (0,1530 a 0,2826) | 72,3% | 68,5% | 41,4% | 52,5% |
+
+| Conjunto | κ por pessoa (mín., P25, mediana, P75, máx.) | Δκ individual (mín., mediana, máx.) |
+| --- | --- | --- |
+| R+ do EXP-03 | 0,0288 / 0,1177 / 0,2131 / 0,2871 / 0,4952 (39 pessoas) |  |
+| ResSleepNet, soma | 0,0082 / 0,2788 / 0,5351 / 0,6130 / 0,7721 (39 pessoas) | −0,2146 / 0,2120 / 0,6215 |
+| ResSleepNet, tórax | 0,0061 / 0,2290 / 0,4597 / 0,6100 / 0,8098 (39 pessoas) | −0,2166 / 0,1915 / 0,6254 |
+
+Matrizes com estágios de referência nas linhas e predições nas colunas. A ordem é Vigília, Leve, Profundo, REM.
+
+| Conjunto | Vigília | Leve | Profundo | REM |
+| --- | --- | --- | --- | --- |
+| R+ do EXP-03 | 3827, 745, 562, 1049 | 3322, 7520, 5140, 6950 | 215, 661, 821, 306 | 692, 1206, 732, 2793 |
+| ResSleepNet, soma | 4793, 1264, 33, 93 | 2298, 16664, 2914, 1056 | 26, 958, 912, 107 | 293, 2167, 7, 2956 |
+| ResSleepNet, tórax | 4470, 1533, 49, 131 | 2726, 15701, 3303, 1202 | 57, 1001, 830, 115 | 424, 2132, 22, 2845 |
+
+**Veredito.** Em três classes, a análise principal passou com κ de
+0,5863 e sensibilidade de REM de 54,4%. O ganho sobre R+ foi
+0,3342 (IC95% pareado 0,2734 a 0,3931). Em quatro classes, κ de 0,4719
+ficou abaixo do mínimo de 0,60, apesar do ganho pareado de 0,2779.
+A adaptação torácica também passou em três classes e ficou abaixo
+do critério em quatro. Em quatro classes, a soma detectou 45,5%
+das épocas de sono profundo, e 958 das 2.003 épocas dessa classe
+foram chamadas de leve. Em três classes, 2.184 das 5.423 épocas REM
+foram chamadas de NREM.
+
+A melhora no mesmo canal, ao comparar a adaptação torácica com R+,
+sustenta que o método anterior por época deixou informação respiratória
+sem aproveitar. A comparação também muda a representação, o
+pré-treinamento e o contexto temporal; a contribuição exclusiva de cada
+mudança fica em aberto. O resultado sustenta investigar três classes na
+cinta e seguir para o teste físico do acelerômetro, caso o autor aprove.
+O desempenho varia entre pessoas e vale para a BOAS com as noites
+selecionadas por REM, a montagem de cintas e estas regras de preparação.
+O Moto E7 ainda precisa demonstrar o sinal na bancada e ser comparado
+com PSG simultânea para validar estágios.
+
+## Plano da fase 2 | Aguardando aprovação
+
+**Coletor local.** Acrescentar à bancada do APK de testes, em `src/debug/`,
+uma captura explícita por toque do acelerômetro padrão a 20 ms nominais.
+Salvar no armazenamento privado de testes, exportável localmente pelo
+autor, timestamp monotônico e os três eixos em m/s² com precisão de
+`Float`. Registrar resolução declarada, modelo, cobertura, taxa mediana,
+dispersão dos intervalos e maior lacuna. A captura termina em cinco
+minutos, ao bloquear, ao sair ou por ação explícita do autor. Usar o
+relógio visual para início e cadência. Conferir o manifesto mesclado e o
+APK de release para comprovar a ausência da bancada. Nenhum arquivo vai
+para o servidor. A implementação e a rodada física aguardam aprovação.
+
+**Montagem.** Usar o Moto E7 sem carregador, tela para cima, sob o lençol
+e sobre o colchão, a 20 cm à direita do tórax na altura do peito, eixo
+longo paralelo ao tronco. Marcar posição, orientação e borda do lençol
+para repeti-las. O autor é o único participante, em decúbito dorsal.
+Ordem fixa de quatro sessões acordadas de cinco minutos a 12, 15, 15 e
+12 rpm. Acrescentar cinco minutos de repouso espontâneo e cinco de
+colchão vazio na mesma montagem. Deixar o bruto em
+`dados-locais/exp-04/acelerometro/`, fora do Git. [Boiko et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC10256009/)
+· [Gradl et al.](https://www5.cs.fau.de/Forschung/Publikationen/2013/Gradl13-SUU.pdf)
+
+**Critério e entrega.** Aplicar as dez primeiras épocas, o eixo
+perpendicular, a banda de 0,1 a 0,5 Hz e o teste de 6 dB contra
+colchão vazio descritos acima. Janela com carimbo não monotônico,
+lacuna interna > 100 ms ou cobertura < 95% conta como falha.
+Exigir ≥ 8/10 em ±1 rpm em cada sessão guiada e no máximo 1/10
+falso positivo no colchão vazio. Reportar cobertura, erros, máximo
+por sessão e estado do controle. Se passar, demonstrar frequência
+respiratória guiada nesta configuração. Se falhar, registrar taxa,
+resolução e piso observado e encerrar a montagem avaliada. A
+comparação de estágios continua dependendo de PSG simultânea.

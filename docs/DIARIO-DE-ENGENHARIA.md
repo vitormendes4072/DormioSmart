@@ -15173,6 +15173,62 @@ base `develop` `7e9a7dd`. [Plano de estagiamento](ESTAGIAMENTO-CAMINHOS.md)
 
 ---
 
+# 2026-12-02 (vii) | EXP-04, ResSleepNet na BOAS
+
+**O problema, como foi entendido no início.** Na BOAS, R+ ficou
+abaixo do critério do EXP-03. A fase 1 verificou se um modelo
+pré-treinado que recebe a curva de respiração e o contexto da noite
+se transfere para a mesma coorte.
+
+**Hipótese.** O ResSleepNet congelado aproveita mais informação
+da cinta que R+. O critério foi fixado separadamente para três e
+quatro classes.
+
+**O que foi testado.** No Windows, o Git LFS verificou o checkpoint.
+Em contêiner Linux com Python 3.8.20 e TensorFlow CPU 2.9.0, quatro
+demos rodaram duas vezes antes da BOAS. Foram processadas as 39 noites
+do EXP-03, uma por vez, com soma de cintas na análise principal e
+tórax na adaptação. O bootstrap pareado usou 10.000 réplicas e semente
+20261203. A suíte de ML passou com 363 testes. O carregador antigo
+reprovou o caso de escala física e a remoção da conferência de relógio
+foi acusada pelo teste de deslocamento.
+
+**Resultado medido.** Em 36.541 épocas, a soma passou em três classes
+com κ 0,5863 e REM de 54,4%. Δκ pareado contra R+ foi 0,3342
+(IC95% 0,2734 a 0,3931), com variação individual de −0,0194 a +0,6280.
+Em quatro classes, κ 0,4719 ficou abaixo do limiar. Tórax isolado
+obteve κ 0,5318 e 0,4121, respectivamente. A conferência independente
+reproduziu a matriz histórica de R+ e verificou as seis matrizes,
+κ e sensibilidades. Nenhum EDF da BOAS ficou na pasta de execução.
+
+**Adaptação.** O código upstream fixa a grade, mas não publica a
+construção da cauda observada nos exemplos. Foi fixado preenchimento à
+direita com zeros antes da normalização. O ambiente local usou SciPy
+1.10.1 compatível com Python 3.8 e inferência float32 em CPU. Os
+artefatos ficam em `dados-locais/ressleepnet/` sem junction; só os
+agregados entram no relatório. O plano da fase 2 está pronto para revisão.
+
+**O que deu errado no caminho.** A primeira tentativa de criar a
+imagem usou redirecionamento incompatível com PowerShell. Uma inspeção
+inicial supôs máscara com extensão em todos os exemplos e uma única
+chave MAT. Cada arquivo passou a ser lido por suas chaves e máscara.
+A primeira execução da demo foi solicitada enquanto a imagem ainda
+era exportada. A conferência final precisou de UTF-8 para imprimir κ
+no terminal. Os controles foram concluídos antes de aceitar os seus
+resultados.
+
+**Risco em aberto.** O pedido de permissão aos autores permanece
+pendente. Se houver negativa, retirar o resultado do relatório e do TCC
+e registrar no diário. O desempenho de estágio do Moto E7 depende de
+PSG simultânea. A bancada da fase 2 aguarda aprovação própria.
+
+**Procedência.** Fase 1 aprovada pelo autor em 02/12, base `develop`
+`c65ca01`. [Relatório do EXP-04](ESTAGIAMENTO-CAMINHOS.md)
+· [BOAS v1.1.3](https://doi.org/10.18112/openneuro.ds005555.v1.1.3)
+· [Artigo do ResSleepNet](https://pmc.ncbi.nlm.nih.gov/articles/PMC12546746/)
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
