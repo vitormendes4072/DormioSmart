@@ -100,8 +100,9 @@ A comparação usa a mesma população e épocas para hora da noite, movimento +
 
 ### Regras fixadas antes do primeiro EDF
 
-- O autor aprovou o uso local acadêmico enquanto aguarda a resposta dos
-  autores do modelo, a quem pediu permissão. O commit conferido é
+- O autor aprovou o uso local acadêmico. **Permissão solicitada em 02/12,
+  aguardando resposta.** O autor enviou o pedido e identificou seu
+  orientador. O commit conferido é
   `9fcfda7d7d71efbb1c71486c4a3827e69473a703`. O texto do LICENSE é MIT e
   concede uso e modificação do software e da documentação, com preservação
   do aviso de licença nas cópias (`to deal in the Software without restriction`).
@@ -247,18 +248,25 @@ selecionadas por REM, a montagem de cintas e estas regras de preparação.
 O Moto E7 ainda precisa demonstrar o sinal na bancada e ser comparado
 com PSG simultânea para validar estágios.
 
-## Plano da fase 2 | Aguardando aprovação
+**Para o TCC.** Sustenta que, com cinta respiratória, um modelo
+pré-treinado de noite inteira alcançou κ de 0,59 em três classes
+numa base recrutada na população geral e passou no critério fixado
+antes. O desempenho de estágios com o celular permanece sem validação
+contra PSG.
 
-**Coletor local.** Acrescentar à bancada do APK de testes, em `src/debug/`,
-uma captura explícita por toque do acelerômetro padrão a 20 ms nominais.
-Salvar no armazenamento privado de testes, exportável localmente pelo
+## Fase 2 | Bancada de aceleração no Moto E7
+
+**Coletor local.** A bancada do APK de testes, em `src/debug/`, captura
+por toque o acelerômetro padrão a 20 ms nominais. Salva no armazenamento
+privado de testes, exportável localmente pelo
 autor, timestamp monotônico e os três eixos em m/s² com precisão de
-`Float`. Registrar resolução declarada, modelo, cobertura, taxa mediana,
+`Float`. A análise registra resolução declarada, cobertura, taxa mediana,
 dispersão dos intervalos e maior lacuna. A captura termina em cinco
 minutos, ao bloquear, ao sair ou por ação explícita do autor. Usar o
 relógio visual para início e cadência. Conferir o manifesto mesclado e o
-APK de release para comprovar a ausência da bancada. Nenhum arquivo vai
-para o servidor. A implementação e a rodada física aguardam aprovação.
+APK de release para comprovar a ausência da bancada. Os arquivos ficam
+no aparelho até a exportação por USB. A rodada física é feita pelo autor.
+[Roteiro das seis sessões](BANCADA-ACELEROMETRO-EXP-04.md)
 
 **Montagem.** Usar o Moto E7 sem carregador, tela para cima, sob o lençol
 e sobre o colchão, a 20 cm à direita do tórax na altura do peito, eixo
@@ -280,3 +288,77 @@ por sessão e estado do controle. Se passar, demonstrar frequência
 respiratória guiada nesta configuração. Se falhar, registrar taxa,
 resolução e piso observado e encerrar a montagem avaliada. A
 comparação de estágios continua dependendo de PSG simultânea.
+
+**Repouso e figura.** O repouso é descritivo e fica fora do critério.
+O autor conta respirações entre 01:00 e 02:00. O script relata, no
+mesmo minuto, a estimativa espectral e a diferença para a contagem.
+Após a coleta, executar
+`python ml/exp04_acelerometro.py <pasta-local> --contagem-repouso <total>`.
+As curvas filtradas de cada sessão ficam na subpasta local
+`curvas-filtradas/`. A opção `--edf-boas` recebe o EDF e os metadados BIDS
+da primeira noite elegível da fase 1, recuperados localmente para esta
+comparação. Usar os primeiros cinco minutos da cinta e a sessão `12a`,
+com a mesma banda. A figura agrega janelas de cada curva em segmentos
+de dez segundos centrados no pico e padronizados pela própria amplitude.
+As duas curvas agregadas ficam lado a lado no relatório, na mesma escala
+de tempo. A comparação é visual e qualitativa. Amplitude em DP e
+centralização por pico impedem interpretar o desenho como concordância
+de amplitude, fase ou frequência entre os instrumentos. A figura com os
+sinais reais depende das sessões físicas. Para gerar o PNG, usar
+Matplotlib no ambiente de análise local.
+
+**Verificação de software.** No emulador, a sessão completa guardou
+15.000 amostras e terminou no limite de cinco minutos. O último
+carimbo foi 299,988272 s. Bloquear a tela em outra sessão encerrou
+a captura e salvou 329 amostras parciais, até 6,563368 s. A exportação
+foi conferida via USB virtual. O verificador passou nos dois APKs e
+acusou as sete verificações no controle que incluiu as bancadas no
+release. A análise e o gráfico também foram exercitados com sinais
+sintéticos. Esses testes conferem o software. A captação respiratória
+no Moto E7 ainda depende das sessões do autor.
+
+## Proposta da fase 2b | Hipnograma demonstrativo
+
+**Condições para executar.** A fase 2 precisa passar. A fase 2b depende
+da aprovação do autor e da resposta sobre o uso do ResSleepNet.
+Em caso de negativa, retirar os resultados da fase 1 e a demonstração
+da fase 2b do relatório e do TCC, com registro no diário.
+
+**Captura.** Implementar um serviço em primeiro plano exclusivo da
+versão de testes, iniciado por toque e identificado por notificação
+persistente. Na posição aprovada, gravar uma noite do autor com a tela
+apagada, sem o limite de cinco minutos. Guardar localmente timestamp
+monotônico e três eixos a 50 Hz nominais, escritos em blocos recuperáveis
+com duração e lacunas auditáveis. Encerrar por ação do autor, por
+limite térmico ou por indisponibilidade de armazenamento, com motivo
+registrado. Para oito horas, são 1,44 milhão de leituras; 8 bytes de
+timestamp e 3 valores float32 somam cerca de **29 MB** antes de
+cabeçalhos. Reservar **64 MB** para o arquivo e metadados da noite.
+
+**Bateria.** Para oito horas fora da tomada, uma corrente média total
+hipotética de 25 a 100 mA consumiria 200 a 800 mAh, ou 5% a 20% da
+capacidade nominal de 4.000 mAh do Moto E7. Essa é uma estimativa de
+planejamento. Antes da noite, medir uma hora com a tela apagada, registrar
+carga, temperatura, taxa e lacunas e projetar o consumo com folga.
+Na própria noite, registrar queda real, tempo e bytes. [Motorola](https://www.motorola.com.br/smartphone-moto-e7/p?idsku=1010)
+
+**Conversão e demonstração local.** Derivar a curva pelo mesmo
+eixo, checagem de relógio e filtro usados na fase 2. Adaptar a função
+`preparar` da fase 1 para receber a taxa da origem e preservar o caminho
+de entrada BOAS. Reusar grade de 1.024 amostras por 30 s
+(34,133… Hz), limitação em três desvios, preenchimento e normalização
+global. Fixar antes a regra para lacunas e manter a janela correspondente
+como indisponível no gráfico quando houver sinal insuficiente. A entrada
+do modelo cobre as primeiras 1.200 épocas completas, até dez horas.
+Conservar o restante no arquivo local e informar a cobertura. Reusar
+os pesos congelados, o executor isolado e o agrupamento vigília, NREM
+e REM. Gerar uma figura offline intitulada **Demonstração não validada**.
+
+**Plausibilidade e entrega.** Descrever ciclos ao longo da noite,
+coincidência temporal com os agregados de movimento do próprio app,
+reproduzidos localmente com seu núcleo, e o diário preenchido pelo
+autor ao acordar. São comparações descritivas. Só uma PSG simultânea
+permitiria medir acerto. O hipnograma fica fora da tela do app
+(`ML-10`). Estimativa de trabalho de 2 a 4 dias para implementar e
+conferir o coletor, mais uma noite e 1 a 2 dias para preparar e
+documentar a demonstração, após as condições acima.
