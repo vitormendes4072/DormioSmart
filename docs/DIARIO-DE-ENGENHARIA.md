@@ -15120,6 +15120,59 @@ usos. Base de código `develop` `d90f29d`. [BOAS v1.1.3](https://doi.org/10.1811
 
 ---
 
+# 2026-12-02 (vi) | EXP-04, caminhos para o estagiamento
+
+**O problema, como foi entendido no início.** Os resultados do EXP-03
+deixaram em aberto o que um modelo temporal extrai da cinta, o que o
+acelerômetro capta no colchão e como verificar estágios com o celular
+contra uma PSG simultânea.
+
+**Hipótese.** Uma avaliação externa do ResSleepNet e uma bancada
+mecânica testam hipóteses independentes. Combinar movimento e respiração
+no mesmo registro pode melhorar o resultado sobre hora da noite.
+
+**O que foi testado.** Em Windows, foram conferidos código e metadados
+públicos, incluindo o manifesto de canais de 128 noites da BOAS v1.1.3,
+código Android em `develop` e fontes primárias de resultados e acesso.
+A busca de registros de colchão com PSG examinou artigos e catálogos.
+Nenhum experimento de estagiamento foi executado nesta rodada.
+
+**Resultado medido.** A contagem documental dos 256 TSVs deu 30 noites
+de 20 pessoas com os três eixos da faixa de cabeça e cinta torácica. O
+código do Android solicita 50 Hz e salva agregados de 30 s. O artigo
+do ResSleepNet confirma 34,13 Hz, normalização e soma de duas cintas.
+Nenhuma base aberta de aceleração de colchão com hipnograma PSG foi
+confirmada na busca.
+
+**Adaptação.** O plano fixa sucesso do ResSleepNet em três e quatro
+classes e a comparação pareada com R+. A fase de bancada exige coletor
+local aprovado à parte, com posição na altura do peito fixada antes da
+coleta. A fase de fusão tem a BOAS e a DREAMT como controles em outras
+posições e uma rota separada para PSG com celular.
+
+**O que deu errado no caminho.** Uma leitura de código usou expansão de
+chaves incompatível com PowerShell; os caminhos explícitos resolveram.
+O NSRR apresentou prazos distintos na página indexada do pedido MESA
+e no template atual. Alguns acessos diretos falharam; o código público
+confirmou o fluxo de representante institucional. O Git no sandbox
+precisou de leitura autorizada dos metadados da worktree nova. O
+Windows recusou um comando longo de edição; as alterações menores
+rodaram separadamente. O primeiro push ficou aguardando o gerenciador
+de credenciais; a publicação usou a credencial do GitHub CLI.
+
+**Risco em aberto.** O uso de pesos e demos do ResSleepNet espera
+esclarecimento da licença; as versões publicadas de SciPy e Python
+divergem. O relógio entre os EDFs da BOAS ainda precisa de conferência.
+O escopo do TCC, o CEP e o contato com laboratório dependem do autor e
+do orientador. Cada fase aguarda autorização própria.
+
+**Procedência.** Investigação documental aprovada pelo autor em 02/12,
+base `develop` `7e9a7dd`. [Plano de estagiamento](ESTAGIAMENTO-CAMINHOS.md)
+· [BOAS v1.1.3](https://doi.org/10.18112/openneuro.ds005555.v1.1.3)
+· [Artigo do ResSleepNet](https://pmc.ncbi.nlm.nih.gov/articles/PMC12546746/)
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
