@@ -90,7 +90,7 @@ A comparação usa a mesma população e épocas para hora da noite, movimento +
 | Desfecho | Afirmação defensável |
 | --- | --- |
 | Licença, demo, acesso ou relógio bloqueiam a fase 1 | Especificar o bloqueio e usar os resultados executados do EXP-03. A literatura justifica a hipótese e a questão continua em aberto. |
-| ResSleepNet passa e o celular falha na bancada | Modelo temporal mostrou transferência para a cinta da BOAS. A extração pelo Moto E7 no colchão ficou abaixo do critério na configuração testada. |
+| **ResSleepNet passa e o celular falha na bancada** | Desfecho observado. O ResSleepNet passou no critério de três classes com as duas cintas da BOAS, com permissão de uso ainda pendente. O Moto E7 sobre o colchão, nas duas posições testadas, não captou a respiração guiada acima do ruído do colchão vazio pelo critério fixado. |
 | A bancada passa, com ou sem sucesso do ResSleepNet | O Moto E7 capta respiração guiada, naquele colchão, com erro e cobertura medidos. Mostrar espectros agregados e a referência do ritmo. |
 | Fusão passa em base pública no corpo ou há um piloto com PSG | Mostrar o ganho naquela montagem ou a viabilidade do pareamento. Na validação piloto, reportar o número de pessoas e a incerteza sem promover um hipnograma para a tela. |
 | Teste externo passa com celular e PSG na montagem real | Relatar desempenho, confusões, cobertura e limitações na população avaliada. O produto só pode propor a saída validada, inclusive se ela tiver três classes ou cobrir só períodos prováveis de REM. Aprovação de publicação fica em rodada própria. |
@@ -351,17 +351,54 @@ curvas filtradas e JSON ficam em
 ### Montagem 2 | Celular sob as costas
 
 O [protocolo da montagem 2](PROTOCOLO-MONTAGEM-2.md) foi fixado em
-02/12/2026, antes de qualquer sessão da montagem 2. A coleta das
-seis sessões está em andamento. A ordem, a duração, o analisador e os limiares fixados regem
-o veredito. Se a montagem 2 reprovar, a fase
-2 termina nesta rodada.
+02/12/2026, antes das sessões. As seis sessões completas selecionadas
+foram gravadas em 03/12, com o Moto E7 sobre o colchão e sob as costas.
+A referência efetivamente usada foi o cronômetro de outro celular,
+com 2 s de inspiração e 3 s de expiração a 12 rpm, e 2 s em cada
+movimento a 15 rpm. A análise usou `python -I ml/exp04_acelerometro.py`
+com `--contagem-repouso 18`, a partir de `repo-DormioSmart`.
+
+**Reprovada pelo critério fixado.** As quatro guiadas ficaram abaixo
+de 8/10 janelas aceitas. O colchão vazio teve dez janelas válidas e
+ficou no limite de um falso positivo. Cada janela aceita nas guiadas
+exige pico a ±1 rpm do alvo e margem ≥ 6 dB contra o vazio.
+
+| Sessão | Janelas aceitas ou falsos positivos | Janelas com margem ≥ 6 dB | Margens das janelas aceitas (dB) | Taxa mediana (Hz) | Maior lacuna (ms) | Menor cobertura por janela |
+| --- | --- | --- | --- | --- | --- | --- |
+| 12a | 0/10 | 5/10 | — | 50,31 | 20,625 | 99,88% |
+| 15a | 0/10 | 1/10 | — | 50,21 | 20,736 | 99,88% |
+| 15b | 1/10 | 5/10 | 11,37 | 50,32 | 20,711 | 99,91% |
+| 12b | 3/10 | 7/10 | 12,25 · 7,17 · 6,97 | 50,37 | 20,699 | 99,88% |
+| Repouso | Descritivo | — | — | 50,44 | 20,650 | 99,90% |
+| Colchão vazio | 1/10 falso positivo | 1/10 | 35,69 | 50,46 | 19,841 | 99,88% |
+
+**Repouso.** No minuto de 01:00 a 02:00 o autor contou 18 a 19
+respirações. A estimativa foi 14,5 rpm, diferença de −3,5 rpm
+para a entrada de 18. O repouso fica fora do critério.
+
+**Comparação descritiva.** O DP da curva filtrada por sessão inteira,
+em mm/s², ficou entre 1,86 e 13,52 nas quatro guiadas da montagem 2 e
+foi 16,36 no vazio. Na montagem 1, as guiadas tiveram DP de 1,42 a
+9,86, incluindo o pico isolado de `12a`, e o vazio teve 1,48.
+
+**Fase 2 encerrada nesta rodada.** O protocolo prevê duas montagens.
+O Moto E7 sobre o colchão, nas duas posições testadas, não captou
+a respiração guiada acima do ruído do colchão vazio pelo critério
+fixado. O alcance do resultado se restringe ao celular e ao colchão
+testados. Outros celulares, outros colchões, o MPU6050 do travesseiro
+e o microfone ficam fora desse alcance.
+
+Os seis CSVs, o JSON e as curvas filtradas ficam localmente em
+`dados-locais/exp-04/montagem-2-sob-as-costas/`, sem junctions.
 
 ## Proposta da fase 2b | Hipnograma demonstrativo
 
-**Condições para executar.** A fase 2 precisa passar. A fase 2b depende
-da aprovação do autor e da resposta sobre o uso do ResSleepNet.
-Em caso de negativa, retirar os resultados da fase 1 e a demonstração
-da fase 2b do relatório e do TCC, com registro no diário.
+**Estado.** A reprovação na fase 2 encerra a proposta nesta rodada.
+A execução estava condicionada à aprovação na bancada, à resposta
+sobre o uso do ResSleepNet e à aprovação própria do autor. O pedido de
+permissão de 02/12 para a fase 1 continua pendente. Em caso de negativa,
+retirar os resultados da fase 1 do relatório e do TCC, com registro no
+diário.
 
 **Captura.** Implementar um serviço em primeiro plano exclusivo da
 versão de testes, iniciado por toque e identificado por notificação
