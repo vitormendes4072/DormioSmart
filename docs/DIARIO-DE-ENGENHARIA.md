@@ -15229,6 +15229,59 @@ PSG simultânea. A bancada da fase 2 aguarda aprovação própria.
 
 ---
 
+# 2026-12-02 (viii) | EXP-04, bancada de aceleração e plano da demonstração
+
+**O problema, como foi entendido no início.** O resultado da BOAS
+sustenta três classes com cinta. A série salva pelo app atual agrega
+30 s e não fornece a curva necessária para medir respiração no colchão.
+
+**Hipótese.** O acelerômetro do Moto E7 capta a respiração guiada na
+posição fixada, acima do controle de colchão vazio.
+
+**O que foi testado.** No Windows, foram compilados os APKs debug e
+release com JDK 21. No emulador, a bancada abriu, exibiu o metrônomo,
+gravou cinco minutos e exportou por ADB. Uma sessão adicional foi
+interrompida ao bloquear a tela. A análise do critério e o gráfico
+foram executados com aceleração e EDF sintéticos.
+
+**Resultado medido.** A sessão completa registrou 15.000 leituras e
+terminou com o último carimbo em 299,988272 s. A sessão interrompida
+salvou 329 amostras até 6,563368 s. Passaram 57 testes JVM e 365 de ML.
+Os testes novos ficaram sem a classe JVM e o módulo Python na base.
+A remoção do limite reprovou 1 de 2 testes JVM novos. Os dois APKs
+passaram no verificador e a cópia sabotada reprovou nos sete pontos.
+O gráfico comparativo real aguarda os seis CSVs do Moto E7.
+
+**Adaptação.** Os CSVs ficam no armazenamento privado da bancada e
+saem por USB. No repouso, a comparação com a contagem de um minuto
+é apenas descritiva. As curvas filtradas ficam fora do Git. O gráfico
+compara visualmente médias centradas em picos, com duração e escala
+iguais. A fase 2b ganhou protocolo local, estimativa e limites de uso.
+
+**O que deu errado no caminho.** O ADB não estava no PATH; foi usado
+o executável do SDK. O controle sintético aleatório cruzou a margem
+em 4/10 janelas e passou a exercitar explicitamente a rejeição. Uma
+leitura inicial do nome do CSV foi tratada como caractere pelo
+PowerShell e foi corrigida. A tentativa do mutante JVM com Java 17
+falhou pela versão e rodou corretamente em 21. A cópia Windows da
+sabotagem requereu ajuste para CRLF e excedeu o limite de caminho do
+CMake ao incluir a biblioteca. As três bibliotecas do debug foram
+inseridas na cópia de controle para verificar o APK; o CI mantém o
+build completo da sabotagem.
+
+**Risco em aberto.** O Moto E7 não apareceu no ADB durante a
+conferência. O resultado físico e a figura dependem das sessões que
+o autor fará. A fase 2b depende do critério físico, da resposta dos
+autores do ResSleepNet e de aprovação própria. O hipnograma seria
+uma demonstração sem validação de estágios.
+
+**Procedência.** Fase 2 aprovada pelo autor, base `develop` `5e9eaf2`.
+Permissão para ResSleepNet solicitada em 02/12 pelo autor, que
+identificou o orientador, e aguarda resposta. [Relatório do EXP-04](ESTAGIAMENTO-CAMINHOS.md)
+· [Roteiro do Moto E7](BANCADA-ACELEROMETRO-EXP-04.md)
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.

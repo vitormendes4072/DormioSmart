@@ -3,6 +3,19 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <application>
         <activity
+            android:name=".bancada.BancadaAcelerometroActivity"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="${applicationId}.bancada.acelerometro"
+            android:label="@string/bancada_acelerometro_titulo"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
             android:name=".bancada.BancadaAudioActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
             android:exported="true"
