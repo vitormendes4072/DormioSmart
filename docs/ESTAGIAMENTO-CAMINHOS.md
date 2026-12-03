@@ -268,7 +268,7 @@ APK de release para comprovar a ausência da bancada. Os arquivos ficam
 no aparelho até a exportação por USB. A rodada física é feita pelo autor.
 [Roteiro das seis sessões](BANCADA-ACELEROMETRO-EXP-04.md)
 
-**Montagem.** Usar o Moto E7 sem carregador, tela para cima, sob o lençol
+**Montagem 1.** Usar o Moto E7 sem carregador, tela para cima, sob o lençol
 e sobre o colchão, a 20 cm à direita do tórax na altura do peito, eixo
 longo paralelo ao tronco. Marcar posição, orientação e borda do lençol
 para repeti-las. O autor é o único participante, em decúbito dorsal.
@@ -301,7 +301,8 @@ comparação. Usar os primeiros cinco minutos da cinta e a sessão `12a`,
 com a mesma banda. A figura agrega janelas de cada curva em segmentos
 de dez segundos centrados no pico e padronizados pela própria amplitude.
 As duas curvas agregadas ficam lado a lado no relatório, na mesma escala
-de tempo. A comparação é visual e qualitativa. Amplitude em DP e
+de tempo. A figura para o TCC fica fora do repositório. A comparação
+é visual e qualitativa. Amplitude em DP e
 centralização por pico impedem interpretar o desenho como concordância
 de amplitude, fase ou frequência entre os instrumentos. A figura com os
 sinais reais depende das sessões físicas. Para gerar o PNG, usar
@@ -314,8 +315,46 @@ a captura e salvou 329 amostras parciais, até 6,563368 s. A exportação
 foi conferida via USB virtual. O verificador passou nos dois APKs e
 acusou as sete verificações no controle que incluiu as bancadas no
 release. A análise e o gráfico também foram exercitados com sinais
-sintéticos. Esses testes conferem o software. A captação respiratória
-no Moto E7 ainda depende das sessões do autor.
+sintéticos. Esses testes conferem o software.
+
+### Resultado da montagem 1 | Celular ao lado do peito
+
+**Reprovada pelo critério fixado.** A aquisição foi válida, com taxa
+mediana de 50,446 a 50,497 Hz entre sessões, maior lacuna de 0,020616 s
+e cobertura de cerca de 99,9% nas janelas avaliadas. O controle vazio
+teve dez janelas válidas.
+
+| Sessão | Janelas aceitas | Critério |
+| --- | --- | --- |
+| 12a | 2/10 | ≥ 8/10 |
+| 15a | 0/10 | ≥ 8/10 |
+| 15b | 0/10 | ≥ 8/10 |
+| 12b | 1/10 | ≥ 8/10 |
+| Colchão vazio | 3/10 falsos positivos | ≤ 1/10 |
+
+A frequência estimada se espalhou de cerca de 7 a 28 rpm nas guiadas
+e de 8 a 30 rpm no vazio. O desvio-padrão (DP) filtrado nas outras
+três guiadas ficou entre 1,4 e 1,8 mm/s², próximo de 1,5 mm/s² no
+vazio. Em `12a`, um pico isolado elevou o DP da sessão inteira a
+9,9 mm/s², com 30,8 mm/s² na quinta janela. As demais janelas dessa
+sessão ficaram entre 1,1 e 2,5 mm/s². A dispersão das frequências
+e o DP típico são compatíveis com ruído no nível do colchão vazio.
+Nessa faixa, cair por acaso a ±1 rpm do alvo é da ordem de uma janela
+em dez, compatível com as 3/40 janelas guiadas aceitas.
+
+No repouso, a contagem manual está **não informada**. O valor
+`contagem_autor: 0` no JSON é o valor gravado na ausência da
+contagem. O repouso é descritivo e fica fora do critério. CSVs,
+curvas filtradas e JSON ficam em
+`dados-locais/exp-04/montagem-1-lado-do-peito/`, fora do Git.
+
+### Montagem 2 | Celular sob as costas
+
+O [protocolo da montagem 2](PROTOCOLO-MONTAGEM-2.md) foi fixado em
+02/12/2026, antes de qualquer sessão da montagem 2. A coleta das
+seis sessões está em andamento. A ordem, a duração, o analisador e os limiares fixados regem
+o veredito. Se a montagem 2 reprovar, a fase
+2 termina nesta rodada.
 
 ## Proposta da fase 2b | Hipnograma demonstrativo
 

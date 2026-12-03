@@ -15282,6 +15282,55 @@ identificou o orientador, e aguarda resposta. [Relatório do EXP-04](ESTAGIAMENT
 
 ---
 
+# 2026-12-03 | EXP-04, resultado da montagem 1 e pré-registro da montagem 2
+
+**O problema, como foi entendido no início.** Medir se a respiração
+guiada é detectável com o Moto E7 sob o lençol, sobre o colchão, a
+20 cm à direita do peito.
+
+**Hipótese.** Nessa posição, a respiração guiada produz sinal
+suficiente para atingir o critério de frequência e margem de 6 dB
+contra o controle de colchão vazio.
+
+**O que foi testado.** O autor coletou, no Moto E7, quatro sessões
+guiadas (12a, 15a, 15b e 12b), uma de repouso e uma de colchão vazio.
+No Windows, foram conferidos os agregados do JSON e calculados os
+desvios-padrão a partir das curvas filtradas da montagem 1.
+
+**Resultado medido.** Aquisição válida, com taxa perto de 50,5 Hz,
+maior lacuna de 0,021 s e cobertura de cerca de 99,9% nas janelas
+avaliadas. Guiadas com 2/10, 0/10, 0/10 e 1/10 janelas aceitas.
+O colchão vazio teve 3/10 falsos positivos. A montagem reprovou
+nos dois limites (≥ 8/10 por guiada e ≤ 1/10 no vazio).
+As frequências estimadas se espalharam de cerca de 7 a 28 rpm nas
+guiadas e de 8 a 30 rpm no vazio, com DP típico perto do controle.
+
+**Adaptação.** A montagem 2 põe o celular sob as costas na altura
+do peito e usa metrônomo em outro aparelho. O protocolo foi
+fixado em 02/12, antes de qualquer sessão da montagem 2, com as
+mesmas sessões, o mesmo analisador e o mesmo critério.
+
+**O que deu errado no caminho.** A contagem de respirações do
+minuto marcado no repouso da montagem 1 não foi informada. O
+JSON gravou zero no campo `contagem_autor`. O repouso é
+descritivo e fica fora do critério. Um pico isolado em `12a`
+elevou o DP da sessão inteira a 9,9 mm/s². A primeira tentativa
+de atualização do Git falhou no ambiente restrito e passou
+na repetição com acesso ao GitHub.
+
+**Risco em aberto.** O EXP-04 aguarda as seis sessões da montagem 2.
+A reprovação encerra a fase 2 nesta rodada. A fase 2b depende de
+aprovação na bancada, da resposta à solicitação de licença de 02/12
+e de aprovação própria.
+
+**Procedência.** Registro sobre `develop` `69fb671`. O JSON, os CSVs
+e as curvas da montagem 1 ficam em
+`dados-locais/exp-04/montagem-1-lado-do-peito/`, fora do Git.
+[Resultado e critério](ESTAGIAMENTO-CAMINHOS.md#resultado-da-montagem-1--celular-ao-lado-do-peito)
+· [Protocolo da montagem 2](PROTOCOLO-MONTAGEM-2.md)
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
