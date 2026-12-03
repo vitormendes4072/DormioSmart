@@ -15331,6 +15331,57 @@ e as curvas da montagem 1 ficam em
 
 ---
 
+# 2026-12-03 (ii) | EXP-04, resultado da montagem 2 e encerramento da fase 2
+
+**O problema, como foi entendido no início.** A montagem ao lado
+do peito reprovou. A segunda montagem testa o Moto E7 sob as costas
+na altura do peito, conforme o protocolo fixado em 02/12.
+
+**Hipótese.** A posição sob as costas permite atingir ≥ 8/10
+janelas aceitas em cada sessão guiada, com margem de 6 dB e
+até 1/10 falso positivo no colchão vazio.
+
+**O que foi testado.** O autor coletou seis sessões completas no
+Moto E7. No Windows, o script local de cópia selecionou a última
+sessão completa de cada tipo. Os seis arquivos de 03/12 foram
+conferidos por SHA-256 contra os respectivos arquivos no celular.
+O analisador versionado rodou sem alteração, com `python -I` e
+`--contagem-repouso 18`. Os dois testes sintéticos existentes
+do analisador também passaram no Windows.
+
+**Resultado medido.** As guiadas tiveram 12a 0/10, 15a 0/10, 15b 1/10
+e 12b 3/10. O vazio teve 1/10 falso positivo e dez janelas válidas.
+Taxas medianas de 50,21 a 50,46 Hz, maior lacuna de 20,736 ms e
+cobertura mínima de 99,88%. No repouso, o autor contou 18 a 19
+respirações e a estimativa foi 14,5 rpm. O repouso é descritivo.
+O resultado reproduziu a conferência independente e reprovou
+pelo limite das guiadas.
+
+**Adaptação.** O autor usou o cronômetro de outro celular como
+referência de ritmo. Foram 2 s inspirando e 3 s expirando a 12 rpm
+e 2 s inspirando e 2 s expirando a 15 rpm. A fase 2 foi encerrada
+nesta rodada, conforme o protocolo.
+
+**O que deu errado no caminho.** Houve uma tentativa parcial de 12a
+às 12:22 e uma de repouso às 12:40. O repouso completo de 12:46 foi
+gravado fora de ordem e substituído pelo de 14:08. Uma tentativa de
+15a parou na contagem inicial, sem arquivo salvo. Os parciais e o
+repouso fora de ordem ficaram fora da análise. A primeira consulta
+de estado do Git no checkout principal falhou no ambiente restrito.
+A conferência e a execução seguiram com o acesso necessário.
+
+**Risco em aberto.** O pedido de permissão do ResSleepNet de 02/12
+segue pendente no EXP-04. A comparação de estágios no celular
+continua dependendo de PSG simultânea.
+
+**Procedência.** Base `develop` `6ba5a0d`, que integra a PR #357
+do pré-registro. Os seis CSVs, o JSON e as curvas filtradas ficam
+em `dados-locais/exp-04/montagem-2-sob-as-costas/`, fora do Git
+e sem junctions. [Resultado e critério](ESTAGIAMENTO-CAMINHOS.md#montagem-2--celular-sob-as-costas)
+· [Protocolo fixado](PROTOCOLO-MONTAGEM-2.md)
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
