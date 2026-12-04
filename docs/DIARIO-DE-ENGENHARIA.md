@@ -15484,6 +15484,84 @@ e sem junctions. [Resultado e critério](ESTAGIAMENTO-CAMINHOS.md#montagem-2--ce
 
 ---
 
+# 2026-12-04 (v) | EXP-06, regra de seleção para as figuras da BOAS
+
+**O problema, como foi entendido no início.** A fase 1 do EXP-04 tem
+resultado agregado. A banca precisa ver a comparação temporal com a PSG e
+a dispersão entre noites da mesma execução.
+
+**Hipótese.** O cache congelado e a grade do EXP-04 reproduzem κ 0,5863
+em três classes e κ 0,4719 em quatro. Se houver divergência, a entrega
+de figuras para a banca para.
+
+**O que foi testado.** Inventário local no Windows. Há 39 arquivos de
+probabilidades e o JSON agregado da fase 1. Nenhum hipnograma foi aberto.
+
+**Resultado medido.** O agregado de origem guarda cinco estatísticas
+da distribuição por pessoa. Os κ individuais serão recuperados das
+mesmas probabilidades e etiquetas, com conferência pela fórmula da fase 1.
+
+**Adaptação.** Regra fixada antes das figuras. Em três classes com soma das
+cintas, calcular P25, mediana e P75 com interpolação linear e, para cada
+alvo, selecionar a noite de κ mais próximo. Empate exato favorece o menor
+identificador numérico de gravação. Usar as mesmas três noites nas duas
+granularidades. A prancha inclui as 39 noites em ordem crescente de κ.
+
+**O que deu errado no caminho.** O Python padrão do Windows não tinha
+todas as dependências da fase 1. O acesso ao contêiner foi conferido no
+ambiente de execução autorizado.
+
+**Risco em aberto.** A autorização dos autores do ResSleepNet de 02/12
+segue pendente. Em caso de negativa, retirar as figuras e os números
+do TCC e da apresentação. O LGPD-03 permanece 🔴 para os demais usos.
+
+**Procedência.** Base `develop` `fdd895a`. [Fase 1 do EXP-04](ESTAGIAMENTO-CAMINHOS.md#resultados-na-boas).
+
+---
+
+# 2026-12-04 (vi) | EXP-06, reprodução e figuras da BOAS
+
+**O problema, como foi entendido no início.** Preparar a demonstração
+da banca com os mesmos estágios, previsões e regras da fase 1 do EXP-04.
+
+**Hipótese.** As 39 noites arquivadas reproduzem as duas granularidades
+e a distribuição de κ. Alterar uma previsão deve bloquear a exportação.
+
+**O que foi testado.** Leitura do cache sem nova inferência. No Windows,
+com o ambiente pinado da fase 1, foi reexecutada a pontuação original
+para conferir κ de três classes por pessoa. No contêiner da fase 1 sem
+rede, rodaram cinco testes locais e a exportação. A Tabela 2 de Lee et
+al. e os conflitos declarados foram reconferidos no JMIR.
+
+**Resultado medido.** 39 noites, 36.541 épocas pontuadas e 64 sem rótulo.
+Com a soma das cintas, κ 0,5863 em três classes e 0,4719 em quatro.
+Com só tórax, 0,5318 e 0,4121. A maior diferença entre as duas rotinas
+de κ individual foi zero. Os três κ selecionados em três classes
+foram 0,3168, 0,6584 e 0,8024. Uma previsão alterada em memória
+reprovou antes da exportação. Foram gerados 36 arquivos locais e
+16 agregados em PNG e SVG.
+
+**Adaptação.** Os painéis usam apenas épocas com referência humana e
+preservam as lacunas no eixo. A faixa opcional de respiração foi omitida
+para usar somente os artefatos arquivados. O IC95% pareado contra R+
+vem da fase 1, sem novo ajuste ou bootstrap.
+
+**O que deu errado no caminho.** A primeira impressão de κ falhou no
+terminal com codificação CP1252. A saída de console passou a escrever
+`kappa`. O símbolo continua nas figuras. O `git diff --check` acusou
+espaços finais emitidos pelo Matplotlib nos SVGs. A exportação passou
+a removê-los na origem.
+
+**Risco em aberto.** A permissão de 02/12 segue pendente. Em caso de
+negativa, retirar números e figuras do TCC e da apresentação. A
+configuração do produto segue sem avaliação contra PSG nesta etapa.
+
+**Procedência.** Regra registrada em `d0cb32d`, base `develop` `fdd895a`.
+Hipnogramas e pranchas em `dados-locais/exp-06/figuras/`, sem junction.
+As pastas de brutos da fase 1 estavam vazias. [Figuras e legendas](ESTAGIAMENTO-ALTERNATIVAS.md#caminho-1-escolhido--figuras-para-a-banca) · [Lee et al.](https://mhealth.jmir.org/2023/1/e50983/)
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
