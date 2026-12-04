@@ -15611,6 +15611,50 @@ leitura. O cadastro permaneceu em memória. [Tabela exploratória](ESTAGIAMENTO-
 
 ---
 
+# 2026-12-04 (viii) | EXP-07, pré-registro do teste na CAP
+
+**O problema, como foi entendido no início.** A falta de frequência
+torácica distinguiu medianas dos grupos de κ na BOAS em uma comparação
+pós-hoc. É preciso testar o limiar em uma coorte independente.
+
+**Hipótese.** Na CAP, as noites aceitas por uma fração sem frequência
+de até 25% cumprem o critério original e têm κ agregado superior ao
+das rejeitadas, pelos critérios H1 e H2 do pré-registro.
+
+**O que foi testado.** No Windows, foram conferidos o artigo do
+ResSleepNet, o catálogo da PhysioNet e os metadados dos 108 cabeçalhos
+em memória por respostas HTTP 206 limitadas ao cabeçalho. Nenhum
+arquivo, sinal ou anotação da CAP foi baixado. Nenhuma inferência
+foi executada.
+
+**Resultado medido.** O artigo não inclui a CAP entre as bases
+declaradas de treino, ajuste ou teste. Dos 108 registros catalogados
+com EDF e TXT, 34 são candidatos com esforço torácico identificado.
+Destes, 30 têm as duas cintas. A elegibilidade definitiva depende do
+hipnograma de noite inteira, do relógio e do mínimo de REM.
+
+**Adaptação.** Fixar a regra de 25%, as tolerâncias de relógio, a
+adaptação para 256 Hz e o bootstrap antes de abrir sinais. A regra
+usa a noite inteira. A inferência conserva a janela do checkpoint
+e relata a cobertura da cauda, quando houver.
+
+**O que deu errado no caminho.** A primeira leitura não reconheceu
+os links relativos da listagem. A conferência seguinte chegou a 107
+cabeçalhos antes de um HTTP 502. A primeira tentativa de repetição
+teve um erro de citação no comando. Com a citação corrigida e
+retentativas de rede, os 108 cabeçalhos foram conferidos.
+
+**Risco em aberto.** A CAP exige confirmar relógio, contagem de REM e
+pelo menos 20 noites elegíveis. A permissão acadêmica dos autores
+do modelo segue pendente. A execução fica parada após o merge até
+o ok explícito do autor.
+
+**Procedência.** Base `develop` `dd559d3`.
+[Pré-registro e referências](EXP-07-QUALIDADE-DO-SINAL.md)
+
+---
+
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
