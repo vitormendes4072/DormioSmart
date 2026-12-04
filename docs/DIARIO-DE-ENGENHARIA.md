@@ -15484,6 +15484,41 @@ e sem junctions. [Resultado e critério](ESTAGIAMENTO-CAMINHOS.md#montagem-2--ce
 
 ---
 
+# 2026-12-04 (v) | EXP-06, regra de seleção para as figuras da BOAS
+
+**O problema, como foi entendido no início.** A fase 1 do EXP-04 tem
+resultado agregado. A banca precisa ver a comparação temporal com a PSG e
+a dispersão entre noites da mesma execução.
+
+**Hipótese.** O cache congelado e a grade do EXP-04 reproduzem κ 0,5863
+em três classes e κ 0,4719 em quatro. Se houver divergência, a entrega
+de figuras para a banca para.
+
+**O que foi testado.** Inventário local no Windows. Há 39 arquivos de
+probabilidades e o JSON agregado da fase 1. Nenhum hipnograma foi aberto.
+
+**Resultado medido.** O agregado de origem guarda cinco estatísticas
+da distribuição por pessoa. Os κ individuais serão recuperados das
+mesmas probabilidades e etiquetas, com conferência pela fórmula da fase 1.
+
+**Adaptação.** Regra fixada antes das figuras. Em três classes com soma das
+cintas, calcular P25, mediana e P75 com interpolação linear e, para cada
+alvo, selecionar a noite de κ mais próximo. Empate exato favorece o menor
+identificador numérico de gravação. Usar as mesmas três noites nas duas
+granularidades. A prancha inclui as 39 noites em ordem crescente de κ.
+
+**O que deu errado no caminho.** O Python padrão do Windows não tinha
+todas as dependências da fase 1. O acesso ao contêiner foi conferido no
+ambiente de execução autorizado.
+
+**Risco em aberto.** A autorização dos autores do ResSleepNet de 02/12
+segue pendente. Em caso de negativa, retirar as figuras e os números
+do TCC e da apresentação. O LGPD-03 permanece 🔴 para os demais usos.
+
+**Procedência.** Base `develop` `fdd895a`. [Fase 1 do EXP-04](ESTAGIAMENTO-CAMINHOS.md#resultados-na-boas).
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
