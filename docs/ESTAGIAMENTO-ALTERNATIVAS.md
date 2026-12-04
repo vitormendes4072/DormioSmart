@@ -163,9 +163,75 @@ do produto exigem validação própria. [Protocolo e resultados](ESTAGIAMENTO-CA
 | A · P25, mediana e P75, quatro classes | As mesmas três gravações com vigília, sono leve (N1 + N2), sono profundo (N3) e REM. O κ no canto usa quatro classes naquela gravação. | A resolução adicional torna visíveis as trocas entre sono leve e profundo. | A seleção é pela classificação de três classes. O κ agregado de quatro classes ficou abaixo do critério de 0,60. |
 | A2 · Prancha de 39 noites em três páginas | Pares PSG e modelo em todas as 39 gravações, ordenados do menor para o maior κ de três classes. Cada linha mostra PSG humana na faixa superior e modelo na inferior. Branco após o fim de cada linha indica fim do registro. | O apêndice permite inspecionar acertos e erros, inclusive o REM chamado de NREM. | A ordem de κ é descritiva para esta amostra. O erro por estágio é quantificado nas matrizes. |
 | [B1 · Matrizes](img/exp-06/b1-matrizes-a4.png) | Matrizes normalizadas pela classe de referência da PSG. As colunas são as predições do ResSleepNet com soma das cintas, nas mesmas 36.541 épocas. | Em três classes, 54,4% das épocas REM foram identificadas e 40,3% foram chamadas de NREM. Em quatro, 47,8% das épocas de sono profundo foram chamadas de leve. | A diagonal expressa sensibilidade por classe na amostra. Em quatro classes, a concordância total ficou abaixo do critério. |
-| [B2 · Distribuição](img/exp-06/b2-distribuicao-a4.png) | κ de três classes para 39 pessoas, sem identificação. Linhas verticais marcam a mediana (0,6584) e o critério de κ agregado (0,40). A posição vertical dos pontos serve à leitura. | A mediana resume uma distribuição de κ de 0,1096 a 0,8635. | O traço de 0,40 faz referência à regra agregada, que também exige sensibilidade REM ≥ 50%. |
+| [B2 · Distribuição](img/exp-06/b2-distribuicao-a4.png) | κ de três classes para 39 pessoas, sem identificação. Linhas verticais marcam a mediana (0,6584) e o critério de κ agregado (0,40). A posição vertical dos pontos serve à leitura. | Os κ variam de 0,1096 a 0,8635, com uma lacuna entre 0,3697 e 0,4573. | O critério de 0,40 vale para o κ agregado da coorte. A regra da fase 1 também exige sensibilidade REM ≥ 50%. |
 | [B3 · Ganho sobre R+](img/exp-06/b3-ganho-rmais-a4.png) | Concordância de R+, ResSleepNet com só tórax e ResSleepNet com soma das cintas em três classes nas mesmas épocas. Para soma contra R+, Δκ 0,3342, IC95% pareado de 0,2734 a 0,3931. | O ResSleepNet com soma das cintas teve maior concordância que o R+ neste conjunto pareado. | A comparação muda a representação, o contexto temporal e o pré-treinamento juntos. |
-| [C · Contexto comercial](img/exp-06/c-contexto-comercial-a4.png) | κ de Cohen em quatro classes e n por produto da Tabela 2 de Lee et al. (2023), com o resultado de cintas na BOAS destacado. Coautores do estudo declararam ações ou opções da Asleep, fabricante do SleepRoutine. | A figura contextualiza a faixa de valores relatados em avaliações contra PSG. | Outras pessoas, outros sinais e outro protocolo. A comparação serve ao contexto. [Lee et al., Tabela 2 e conflitos](https://mhealth.jmir.org/2023/1/e50983/) |
+| [C · Contexto comercial](img/exp-06/c-contexto-comercial-a4.png) | κ de Cohen em quatro classes e n por produto da Tabela 2 de Lee et al. (2023), com o resultado do EXP-04 na BOAS destacado em laranja. Coautores do artigo declararam ações ou opções da Asleep, fabricante do SleepRoutine. | A figura contextualiza a faixa de valores relatados em avaliações contra PSG. | Outras pessoas, outros sinais e outro protocolo. A comparação serve ao contexto. [Lee et al., Tabela 2 e conflitos](https://mhealth.jmir.org/2023/1/e50983/) |
+
+### Comparação exploratória dos grupos de κ
+
+Após observar a lacuna entre 0,3697 e 0,4573, usamos 0,40 para descrever
+dois grupos de κ individual em três classes, com a soma das cintas.
+O critério original de 0,40 continua aplicado ao κ agregado. A comparação
+é pós-hoc, sem testes de hipótese ou de bimodalidade. Foram mantidas as
+39 noites e as mesmas 36.541 épocas pontuadas na fase 1. [EXP-04](ESTAGIAMENTO-CAMINHOS.md#resultados-na-boas)
+
+Valores contínuos são mediana [P25 a P75] de uma medida por pessoa ou
+noite. As proporções por estágio, a falta de frequência do detector
+original do EXP-03 e a proporção predita de NREM usam como denominador
+as épocas com estágio humano. A sensibilidade REM usa apenas as épocas
+REM da PSG. Para a vigília no fim, calculamos a diferença entre a
+proporção predita e a observada no último quarto da grade temporal do
+registro, em pontos percentuais. A duração é a do EDF inteiro. Idade,
+sexo informado e IMC vêm do cadastro da versão 1.1.3, unido pelo ID de
+gravação e conferido por pessoa única. Campos ausentes ficam fora apenas
+do resumo da respectiva variável. Para a amplitude, somamos os canais
+torácico e abdominal na escala física do EDF, antes de filtro,
+recorte por amplitude ou normalização. Em cada noite, tomamos a mediana
+da diferença P95 menos P5 das amostras de cada época pontuada de 30 s.
+Essa medida inclui variações por movimento e reflete a escala elétrica
+da gravação. [Detector do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md) · [Cadastro da BOAS](https://github.com/OpenNeuroDatasets/ds005555/blob/1.1.3/participants.tsv) · [Dicionário da BOAS](https://raw.githubusercontent.com/OpenNeuroDatasets/ds005555/1.1.3/participants.json)
+
+| Variável | κ < 0,40 · 12 pessoas | κ ≥ 0,40 · 27 pessoas |
+| --- | ---: | ---: |
+| κ individual, mínimo a máximo | 0,1096 a 0,3697 | 0,4573 a 0,8635 |
+| Épocas sem frequência estimável pelo detector torácico (%) | 63,5 [44,3 a 88,4] | 3,1 [1,9 a 6,7] |
+| Amplitude da soma das cintas (µV) | 47,6 [26,4 a 202,5] | 512,0 [381,1 a 626,8] |
+| Idade (anos) | 27 [23,5 a 32,5], n=11 | 33 [27,5 a 66,5], n=27 |
+| Sexo informado (F / M) | 6 / 6 | 15 / 12 |
+| IMC (kg/m²) | 25,4 [22,2 a 27,7], n=12 | 23,4 [21,4 a 25,5], n=26 |
+| Duração do registro (h) | 8,33 [7,78 a 8,81] | 7,46 [7,15 a 8,02] |
+| Vigília na PSG (%) | 11,2 [6,7 a 15,6] | 16,6 [11,3 a 23,9] |
+| REM na PSG (%) | 17,9 [8,3 a 21,5] | 15,8 [9,4 a 19,1] |
+| Registros acima de 1.200 épocas completas | 0/12 | 0/27 |
+| Registros com código 8 na PSG | 3/12 | 9/27 |
+| NREM predito (%) | 70,8 [65,3 a 81,7] | 67,6 [60,3 a 70,9] |
+| Sensibilidade REM por noite (%) | 0,0 [0,0 a 19,3] | 83,1 [67,1 a 92,0] |
+| Diferença de vigília no último quarto (modelo menos PSG, p.p.) | +13,5 [+3,7 a +47,6] | −0,5 [−2,6 a +1,4] |
+
+A falta de frequência estimável e a amplitude da soma mostraram os
+contrastes mais claros, com intervalos interquartis separados e
+sobreposição individual. A falta de frequência variou de 4,3% a
+97,8% no grupo de κ mais baixo e de 0,2% a 93,4% no outro. As
+amplitudes variaram de 21,4 a 1.746,8 µV e de 25,8 a 1.783,9 µV.
+O detector mede regularidade identificável na cinta torácica por
+uma regra fixa, e o modelo recebe o sinal já normalizado. As medidas
+podem refletir condições de aquisição ou características da respiração.
+O grupo de κ
+mais baixo também teve noites mais longas, menos vigília na PSG e
+idade mediana menor. Os intervalos interquartis se sobrepõem para REM,
+idade, IMC e duração. A distribuição de sexo foi semelhante e as
+lacunas ocorreram em ambos os grupos. Nenhuma noite atingiu o limite
+de corte com épocas excedentes.
+
+O padrão observado na prancha aparece de forma mais clara na
+sensibilidade REM e no excesso de vigília no último quarto que na
+fração de NREM da noite inteira. Essas medidas descrevem o próprio
+resultado do modelo. A hipótese para uma coorte independente é
+verificar se baixa detectabilidade torácica e baixa amplitude da soma
+antecipam menor concordância, considerando qualidade do sinal,
+fisiologia e composição dos estágios.
+O agrupamento exploratório fica sem efeito sobre exclusões, preparação,
+pesos e critérios do EXP-04.
 
 ### Reprodução local
 

@@ -283,13 +283,15 @@ def distribuicao(plt, pontuacoes, tamanho):
     ax.scatter(list(map(float, ks)), ys, color=BLUE, edgecolor="white", linewidth=.7, s=66, zorder=3)
     ax.axvline(.40, color=MUTED, linestyle="--", linewidth=1.5)
     ax.axvline(mediana, color=ORANGE, linewidth=1.8)
-    ax.text(.40, .29, "Critério de κ  0,40", ha="center", va="bottom", color=MUTED)
-    ax.text(mediana, .29, f"Mediana  {decimal(mediana)}", ha="center", va="bottom", color=ORANGE)
+    ax.annotate("Critério do κ agregado: 0,40", (.40, .29), xytext=(-7, 0),
+                textcoords="offset points", ha="right", va="bottom", color=MUTED)
+    ax.annotate(f"Mediana: {decimal(mediana)}", (mediana, .29), xytext=(7, 0),
+                textcoords="offset points", ha="left", va="bottom", color=ORANGE)
     ax.set(xlim=(0, 1), ylim=(-.32, .42), yticks=[], xlabel="κ de Cohen contra PSG humana")
     eixo_kappa(ax)
     ax.grid(axis="x", color=GRID)
     rodape(fig, "Cada ponto representa uma pessoa. O deslocamento vertical serve à leitura.\n"
-                "O critério da fase 1 incluía também sensibilidade REM ≥ 50% no agregado.")
+                "O critério de 0,40 vale para o κ agregado da coorte. A fase 1 exigia também sensibilidade REM ≥ 50%.")
     return fig
 
 
@@ -324,7 +326,7 @@ def comparacao(plt, fase1, tamanho):
 
 def comercial(plt, fase1, tamanho):
     fig = criar(plt, tamanho, "Contexto comercial em quatro classes",
-                "Concordância contra PSG reportada em dois estudos · κ de Cohen")
+                "Lee et al. (2023), aparelhos comerciais contra PSG. Em laranja, o ResSleepNet na BOAS (EXP-04).")
     ax = fig.add_axes((.29, .245, .63, .56))
     nomes = (*COMERCIAIS, ("ResSleepNet · cintas / BOAS", fase1["4"]["soma"]["kappa"], 39))
     y = list(range(len(nomes)))

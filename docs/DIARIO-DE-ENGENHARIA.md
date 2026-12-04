@@ -15562,6 +15562,55 @@ As pastas de brutos da fase 1 estavam vazias. [Figuras e legendas](ESTAGIAMENTO-
 
 ---
 
+# 2026-12-04 (vii) | EXP-06, rótulos das figuras e grupos de κ na BOAS
+
+**O problema, como foi entendido no início.** A marca de 0,40 na
+distribuição parecia um critério por pessoa. O subtítulo comercial
+misturava o artigo de Lee et al. e o resultado do EXP-04. O autor também
+pediu uma descrição dos dois grupos visíveis na distribuição.
+
+**Hipótese.** Os grupos podem diferir na frequência estimável ou na
+amplitude das cintas, no perfil das pessoas ou na composição das noites.
+A comparação depois de observar o resultado só gera hipóteses.
+
+**O que foi testado.** Na máquina Windows, o contêiner isolado da fase 1
+rodou os cinco testes locais e conferiu as previsões congeladas antes
+de exportar B2 e C. No ambiente pinado do host, cruzamos as mesmas
+39 noites com o cadastro BOAS v1.1.3 e o detector torácico do EXP-03.
+A leitura de amplitude usou os EDFs do snapshot após verificação de
+tamanho e SHA-256. A prévia das duas figuras foi inspecionada em A4 e
+16:9.
+
+**Resultado medido.** O grupo de κ abaixo de 0,40 tem 12 pessoas e o
+outro tem 27. As medianas de épocas sem frequência estimável foram
+63,5% e 3,1%. As amplitudes medianas da soma foram 47,6 e 512,0 µV.
+Os dois contrastes tiveram sobreposição nas faixas individuais.
+As medianas de sensibilidade REM por noite foram 0,0% e 83,1%.
+Nenhuma noite ultrapassou 1.200 épocas completas. A figura B2 identifica
+o critério de κ agregado e afasta os dois rótulos das linhas. A figura
+C identifica separadamente o artigo e o resultado da BOAS.
+
+**Adaptação.** Manter os grupos definidos somente para esta descrição.
+O cadastro tem uma idade ausente no primeiro grupo e um IMC ausente
+no segundo. Cada variável usa os valores disponíveis. Coorte, épocas,
+critérios e pesos seguem os da fase 1.
+
+**O que deu errado no caminho.** A primeira leitura tentou converter
+`n/a` em número. A extração passou a registrar os campos ausentes.
+A tentativa sequencial foi interrompida por lentidão e o arquivo
+parcial foi removido antes de retomar com até quatro leituras em
+paralelo.
+
+**Risco em aberto.** A falta de frequência estimável pode resultar da
+qualidade do sinal ou da fisiologia. O contraste é exploratório e a
+permissão solicitada aos autores do ResSleepNet continua pendente.
+
+**Procedência.** Base `develop` `1b8b9b9`. Resumo agregado local em
+`dados-locais/exp-06/grupos/`. Os 39 EDFs foram removidos após a
+leitura. O cadastro permaneceu em memória. [Tabela exploratória](ESTAGIAMENTO-ALTERNATIVAS.md#comparação-exploratória-dos-grupos-de-κ).
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
