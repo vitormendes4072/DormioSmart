@@ -15382,6 +15382,27 @@ e sem junctions. [Resultado e critério](ESTAGIAMENTO-CAMINHOS.md#montagem-2--ce
 
 ---
 
+---
+
+# 2026-12-03 (iii) | EXP-05, trilha A interrompida no Portão 0
+
+**O problema.** A faixa da BOAS registra aceleração na cabeça enquanto a PSG fornece referência para avaliar estágios. A comparação depende de confirmar o relógio entre os dois registros.
+
+**Hipótese.** Artefatos de movimento visíveis nos dois registros permitem confirmar deslocamento inicial ≤ 1 s e deriva ≤ 1 s/h antes de avaliar estágios.
+
+**O que foi testado.** Triagem dos catálogos e de `stage_hum` da BOAS v1.1.3 e teste temporal no primeiro par do piloto. Foram conferidos os cabeçalhos, as amostras e os envelopes de movimento da faixa, da cinta e do EMG de queixo. Os controles em Windows 11 e Python 3.13 exercitaram deslocamento, deriva, pico ambíguo, época sem rótulo e eixo ausente.
+
+**Resultado medido.** A triagem selecionou 20 pessoas. No primeiro par, os cabeçalhos coincidiram. No primeiro terço, a cinta teve pico 0,146 e margem 0,028. O EMG teve pico 0,393 e margem 0,040, abaixo da margem mínima de 0,05. O deslocamento e a deriva ficaram sem estimativa válida. O portão reprovou e nenhuma época foi avaliada para estagiamento. Os 28 testes direcionados passaram.
+
+**Adaptação.** O plano aprovado previu o EMG de queixo como segunda âncora. Seu uso preservou os mesmos limites de aceitação da cinta.
+
+**O que deu errado no caminho.** A rede e a escrita na worktree foram bloqueadas na execução padrão e funcionaram com acesso autorizado. A primeira execução sinalizou âncora inconclusiva. A repetição do mesmo par gravou os picos e as margens com o critério original. O controle sintético inicial de deriva perdia a correlação antes de testar a tolerância de deriva. A suavização do envelope sintético permitiu testar o limite pretendido. Uma tentativa de inserir a entrada deste diário falhou na montagem do comando e foi refeita.
+
+**Risco em aberto.** O alinhamento entre faixa e PSG segue inconclusivo no piloto. O desempenho em três ou quatro classes ficou sem avaliação. A permissão do ResSleepNet foi solicitada em 02/12 e aguarda resposta.
+
+**Procedência.** Base `develop` `111c922`. O autor aprovou em 03/12 o uso local da BOAS v1.1.3 neste estudo e o `LGPD-03` permanece 🔴 para os demais usos. Os EDFs do EXP-05 foram apagados após uso. A pasta `dados-locais/exp-05-a/` conserva dois resumos agregados, sem junctions. [Protocolo e resultado](EXP-05-ESTAGIAMENTO-CABECA.md) · [Fonte da BOAS v1.1.3](https://openneuro.org/datasets/ds005555/versions/1.1.3)
+
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.

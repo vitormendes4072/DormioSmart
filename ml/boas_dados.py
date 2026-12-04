@@ -150,9 +150,9 @@ def ler_cinta(caminho, epocas, duracao_bids, *, canal=b"PSG_THOR", fisico=False)
     return cab, cinta
 
 
-def baixar_edf(noite, destino: Path):
+def baixar_edf(noite, destino: Path, *, prefixo_edf=prefixo):
     """Recupera um arquivo do snapshot e confere seu ponteiro git-annex."""
-    rel = prefixo(noite) + "_eeg.edf"
+    rel = prefixo_edf(noite) + "_eeg.edf"
     ponteiro = metadado(rel).strip().rsplit("/", 1)[-1]
     partes = re.fullmatch(r"SHA256E-s(\d+)--([0-9a-f]{64})\.edf", ponteiro)
     if not partes:
