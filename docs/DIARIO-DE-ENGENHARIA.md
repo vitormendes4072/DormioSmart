@@ -15464,6 +15464,26 @@ e sem junctions. [Resultado e critério](ESTAGIAMENTO-CAMINHOS.md#montagem-2--ce
 
 **Procedência.** Base `develop` `beb7cde`, merge da PR #361. [Roteiro e protocolo](BANCADA-TRAVESSEIRO-EXP-05.md) · [Layout de flash](../firmware/partitions.csv)
 
+# 2026-12-04 (iv) | EXP-06, alternativas de estagiamento para a banca
+
+**O problema, como foi entendido no início.** A cinta com PSG sustenta três classes em base pública. Falta sinal próprio compatível para uma demonstração do conceito e referência simultânea para validar a configuração.
+
+**Hipótese.** Uma demonstração em base pública é a entrega de menor dependência. A cinta fornece a primeira alternativa de aquisição própria. Pressão ou filme sob o colchão preservam o uso sem vestir sensor.
+
+**O que foi testado.** Pesquisa documental no Windows. Revisão dos resultados EXP-03 a EXP-05, comparação de artigos originais com PSG, consulta de patentes, documentação técnica, bases, repositórios e vitrines brasileiras. Nenhuma medição física ou nova inferência foi executada.
+
+**Resultado medido.** O mapa registra 18 ofertas ou famílias comerciais e 13 linhas de aquisição e análise, com critérios propostos para as três primeiras opções. O resultado anterior na BOAS foi κ 0,5863 e sensibilidade REM de 54,4% em três classes. O valor procede do EXP-04.
+
+**Adaptação.** Usar EEG com YASA como opção de apresentação em base pública caso a licença do modelo respiratório impeça sua reprodução. Prazos ao CEP e preços sem valor visível ficaram como NÃO CONFERIDO.
+
+**O que deu errado no caminho.** A primeira leitura procurou os documentos na pasta do projeto, um nível acima do repositório. A primeira consulta de rede do Git falhou no ambiente restrito. A referência remota foi atualizada com o acesso necessário. A worktree exigiu acesso de execução antes de criar a branch. O verificador de documentos detectou o relatório ainda fora do índice. A conferência final usa os três documentos preparados para commit.
+
+**Risco em aberto.** Data de corte, autorização dos pesos, disponibilidade de laboratório e curva respiratória própria. A escolha do autor e do orientador define o próximo ensaio. A indicação de estágios no app segue condicionada ao ML-10.
+
+**Procedência.** Base local `develop` `96aa93f`. [Mapa e fontes primárias](ESTAGIAMENTO-ALTERNATIVAS.md) · [Experimento BOAS](ESTAGIAMENTO-CAMINHOS.md#resultados-na-boas)
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
