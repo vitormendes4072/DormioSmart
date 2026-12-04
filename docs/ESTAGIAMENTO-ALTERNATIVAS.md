@@ -127,3 +127,69 @@ Os números a seguir são propostas de aceitação de engenharia baseadas nos cr
 Três classes são a meta de estagiamento mais defensável para respiração neste projeto. **REM provável** pode ser avaliado como detecção de eventos com limiar e duração mínimos, precisão, sensibilidade por episódio, falsos alarmes por hora e tolerância temporal fixadas antes do teste contra PSG. **Ciclos** são uma medida derivada: contar alternâncias NREM/REM, medir erro de contagem e início dos episódios versus PSG. Um padrão visual de ciclos em noite sem referência é plausibilidade. Sono/vigília continua sendo um desfecho binário distinto. [EXP-04](ESTAGIAMENTO-CAMINHOS.md) · [YASA, avaliação de estágios](https://yasa-sleep.org/tutorials/evaluation.html)
 
 **Coleta própria.** O autor e o orientador confirmam a data de corte, consultam o fluxo ético institucional e acertam com o laboratório equipamento, segurança, sincronização, profissional de pontuação e disponibilidade de participantes. Para estudo com pessoas, consultar CEP e obter as aprovações aplicáveis antes de coletar, inclusive se a intenção inicial for testar com o próprio autor. A duração de tramitação e o custo da PSG local estão **NÃO CONFERIDO**. Após as liberações, o Codex pode preparar protocolo, adaptar análise offline, rodar controles e produzir figuras e tabelas reprodutíveis. [Resolução CNS 466/2012](https://conselho.saude.gov.br/resolucoes/2012/Reso466.pdf) · [Metodologia do projeto](METODOLOGIA.md)
+
+## Caminho 1 escolhido | Figuras para a banca
+
+As figuras reconstituem a fase 1 do EXP-04 com as previsões congeladas no
+cache local. São 39 pessoas, uma noite por pessoa, 36.541 épocas avaliadas
+e 64 épocas sem estágio humano, preservadas nos eixos e fora das métricas.
+A referência `stage_hum` da BOAS v1.1.3 é o consenso de especialistas sobre
+a PSG. A entrada principal é a soma das cintas torácica e abdominal.
+A adaptação com só tórax aparece na comparação com R+. [EXP-04](ESTAGIAMENTO-CAMINHOS.md#resultados-na-boas) · [Documentação da BOAS v1.1.3](https://raw.githubusercontent.com/OpenNeuroDatasets/ds005555/1.1.3/README)
+
+A conferência reproduziu κ 0,5863 em três classes e 0,4719 em quatro na
+entrada principal. Com só tórax, reproduziu 0,5318 e 0,4121. O JSON da
+fase 1 guarda os quantis, e os κ por noite foram reconstituídos das
+previsões e etiquetas originais. A rotina original de pontuação e o
+gerador concordaram nas 39 noites. As noites mais próximas de P25,
+mediana e P75 foram fixadas por κ de três classes, com desempate pelo
+menor identificador numérico de gravação. O mesmo trio aparece em quatro
+classes. Os locais de saída e a trilha de dados estão no diário.
+
+**Frase para a banca.** Um modelo pré-treinado de noite inteira, com
+cintas respiratórias, estagiou vigília, NREM e REM com κ de 0,59 contra
+PSG em uma amostra da BOAS recrutada da população geral. A análise, com
+39 pessoas selecionadas pelo protocolo do EXP-04, cumpriu os critérios
+pré-fixados de κ ≥ 0,40 e sensibilidade REM ≥ 50%. Em quatro classes o
+resultado ficou abaixo do critério de κ ≥ 0,60. A conclusão se restringe
+às cintas e à preparação da BOAS. Travesseiro, celular e demais sensores
+do produto exigem validação própria. [Protocolo e resultados](ESTAGIAMENTO-CAMINHOS.md#resultados-na-boas)
+
+### Legendas prontas para o TCC
+
+| Figura | Legenda | Afirmação sustentada | Limite da interpretação |
+| --- | --- | --- | --- |
+| A · P25, mediana e P75, três classes | Hipnogramas de vigília, NREM e REM em três gravações da BOAS, escolhidas pela menor distância a P25, mediana e P75 do κ por pessoa. PSG humana acima e ResSleepNet congelado com soma das cintas abaixo. Cinza indica épocas sem rótulo humano. | O acordo temporal varia entre gravações e ao longo da noite. | As três noites ilustram a dispersão observada na amostra. A estimativa agregada usa todas as noites. |
+| A · P25, mediana e P75, quatro classes | As mesmas três gravações com vigília, sono leve (N1 + N2), sono profundo (N3) e REM. O κ no canto usa quatro classes naquela gravação. | A resolução adicional torna visíveis as trocas entre sono leve e profundo. | A seleção é pela classificação de três classes. O κ agregado de quatro classes ficou abaixo do critério de 0,60. |
+| A2 · Prancha de 39 noites em três páginas | Pares PSG e modelo em todas as 39 gravações, ordenados do menor para o maior κ de três classes. Cada linha mostra PSG humana na faixa superior e modelo na inferior. Branco após o fim de cada linha indica fim do registro. | O apêndice permite inspecionar acertos e erros, inclusive o REM chamado de NREM. | A ordem de κ é descritiva para esta amostra. O erro por estágio é quantificado nas matrizes. |
+| [B1 · Matrizes](img/exp-06/b1-matrizes-a4.png) | Matrizes normalizadas pela classe de referência da PSG. As colunas são as predições do ResSleepNet com soma das cintas, nas mesmas 36.541 épocas. | Em três classes, 54,4% das épocas REM foram identificadas e 40,3% foram chamadas de NREM. Em quatro, 47,8% das épocas de sono profundo foram chamadas de leve. | A diagonal expressa sensibilidade por classe na amostra. Em quatro classes, a concordância total ficou abaixo do critério. |
+| [B2 · Distribuição](img/exp-06/b2-distribuicao-a4.png) | κ de três classes para 39 pessoas, sem identificação. Linhas verticais marcam a mediana (0,6584) e o critério de κ agregado (0,40). A posição vertical dos pontos serve à leitura. | A mediana resume uma distribuição de κ de 0,1096 a 0,8635. | O traço de 0,40 faz referência à regra agregada, que também exige sensibilidade REM ≥ 50%. |
+| [B3 · Ganho sobre R+](img/exp-06/b3-ganho-rmais-a4.png) | Concordância de R+, ResSleepNet com só tórax e ResSleepNet com soma das cintas em três classes nas mesmas épocas. Para soma contra R+, Δκ 0,3342, IC95% pareado de 0,2734 a 0,3931. | O ResSleepNet com soma das cintas teve maior concordância que o R+ neste conjunto pareado. | A comparação muda a representação, o contexto temporal e o pré-treinamento juntos. |
+| [C · Contexto comercial](img/exp-06/c-contexto-comercial-a4.png) | κ de Cohen em quatro classes e n por produto da Tabela 2 de Lee et al. (2023), com o resultado de cintas na BOAS destacado. Coautores do estudo declararam ações ou opções da Asleep, fabricante do SleepRoutine. | A figura contextualiza a faixa de valores relatados em avaliações contra PSG. | Outras pessoas, outros sinais e outro protocolo. A comparação serve ao contexto. [Lee et al., Tabela 2 e conflitos](https://mhealth.jmir.org/2023/1/e50983/) |
+
+### Reprodução local
+
+Executar o [gerador](../ml/exp06_figuras.py) no contêiner da fase 1
+`dormio-ressleepnet:py38-tf29`, com rede desabilitada. Montar o repositório
+em `/projeto`, a pasta BOAS com `epocas/` em `/boas` e a pasta da fase 1
+com `previsoes/` e `resultado-agregado.json` em `/ressleepnet`, todos
+em leitura. Usar volumes graváveis próprios para as figuras locais e
+para os agregados. Conferir antes as montagens e executar no contêiner:
+
+```sh
+python /projeto/ml/exp06_figuras_teste.py -v
+python /projeto/ml/exp06_figuras.py /boas /ressleepnet \
+  --figuras-locais /figuras --agregados /agregados
+```
+
+Sem opções de saída, o comando só confere o cache e imprime os κ
+selecionados. Com as opções, exporta PNG a 300 dpi e SVG para slides 16:9
+e páginas A4. A prancha A4 é vertical. Os demais A4 são horizontais. A
+prancha e os hipnogramas individuais ficam em
+`dados-locais/exp-06/figuras/`, fora do Git. A faixa opcional da cinta
+ficou ausente porque esta etapa usou o cache de previsões e rótulos.
+O IC95% pareado de R+ é o valor arquivado na fase 1.
+
+A permissão solicitada em 02/12 aos autores do ResSleepNet segue
+pendente. Em caso de negativa, as figuras e os números saem do TCC e
+da apresentação. O LGPD-03 permanece 🔴 para os demais usos.
