@@ -15701,6 +15701,51 @@ foram descartados da memória, sem arquivos brutos persistidos.
 
 ---
 
+# 2026-12-04 (x) | EXP-07, emenda para a PSG-Audio
+
+**O problema, como foi entendido no início.** A CAP parou com oito
+noites com relógio e mínimo de REM confirmados, abaixo do piso de 20.
+O autor autorizou uma emenda única para testar a mesma pergunta na
+PSG-Audio. Ainda não havia predições ou métricas do EXP-07.
+
+**Hipótese.** A regra de 25% fixada na BOAS pode separar noites de
+maior e menor κ na PSG-Audio, com H1 e H2 conforme o pré-registro.
+
+**O que foi testado.** No Windows, conferi os MD5 dos 194 RMLs locais
+contra o manifesto original, contei REM com o leitor do EXP-03 e
+reproduzi o sorteio das 25 noites de áudio. Li os artigos das duas
+equipes e conferi o README e as referências no código público do
+ResSleepNet no commit congelado. A confirmação documental das cintas
+veio da Tabela 1 da PSG-Audio.
+
+**Resultado medido.** Dos 194 RMLs, 130 têm menos de 20 épocas REM
+pontuadas e 64 passam esse portão. As 25 noites de áudio estão entre
+as 64. O artigo lista `Effort THO` e `Effort ABD` a 100 Hz, com faixa
+física de −100 a 100 em unidades arbitrárias. Canais, dimensão física
+e relógio por EDF ainda precisam de conferência. A coorte de Atenas
+fica fora das bases publicadas de treino, ajuste e avaliação do modelo.
+
+**Adaptação.** A PSG-Audio substitui a CAP somente no novo teste.
+A emenda fixa o uso dos segmentos RML, a tolerância de 1 s na origem,
+a cobertura integral das épocas de 30 s e o mapeamento de `UserStaging`.
+Os limiares da CAP, a regra da BOAS e H1 e H2 continuam registrados.
+
+**O que deu errado no caminho.** A revisão automática bloqueou a
+consulta remota ao cabeçalho EDF antes do merge da emenda. Nenhum
+cabeçalho ou sinal EDF foi baixado nesta etapa. A leitura direta fica
+para a PR de execução, depois do ok explícito do autor.
+
+**Risco em aberto.** O total elegível e a sobreposição final com as
+25 noites dependem dos cabeçalhos. Abaixo de 20 elegíveis, encerrar sem
+nova emenda. A permissão dos autores do ResSleepNet continua pendente.
+
+**Procedência.** Base `develop` `b89aeca`. RMLs e manifesto já
+existiam fora do Git em `Dormio-TCC/dados-locais/psg-audio/`. Nenhum
+dado bruto novo ou artefato individual foi criado nesta etapa.
+[Emenda e fontes](EXP-07-QUALIDADE-DO-SINAL.md#emenda-1-psg-audio).
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.

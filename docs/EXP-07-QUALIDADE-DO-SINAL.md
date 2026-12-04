@@ -255,3 +255,150 @@ do Python. Rodou no Windows e guardou somente
 individuais foi dispensada. Os relatórios e cabeçalhos em memória foram
 descartados ao fim do processo. Os [testes](../ml/exp07_cap_teste.py)
 rodaram no contêiner da fase 1 com a rede desligada.
+
+## Emenda 1: PSG-Audio
+
+Emenda aprovada pelo autor em 04/12/2026, depois da parada da CAP.
+Oito noites cumpriram o relógio e o mínimo de REM, abaixo do piso de
+20. Os desvios chegaram a 19.200 s na borda inicial e 33.150 s na
+extensão. O protocolo e o resultado da CAP ficam registrados acima.
+A troca para a PSG-Audio decorre da impossibilidade de confirmar o
+relógio na CAP. Desde o pré-registro, nenhum sinal foi baixado e
+nenhuma predição ou medida de desempenho foi aberta para o EXP-07.
+
+### Regra e critérios congelados
+
+- Em cada noite, dividir as épocas pontuadas sem frequência estimável
+  pelo total de épocas pontuadas. Usar o detector torácico congelado
+  do EXP-03 em todas as noites. Aceitar a fração exata **≤ 25%**.
+  Acima disso, a conduta é **sem estimativa nesta noite**. Na BOAS, o
+  P75 do grupo de κ mais alto foi 6,7% e o P25 do grupo de κ mais baixo
+  foi 44,3%. O ponto médio foi 25,5%, arredondado para 25% conforme
+  a regra original. A amplitude em µV fica fora. A avaliação offline
+  calcula predições também para as rejeitadas.
+- Usar os pesos congelados e a preparação da fase 1 descrita acima,
+  incluindo a grade de 256 Hz por cinta, a conversão para escala comum,
+  a saída de 1.024 amostras por época de 30 s (34,13 Hz), a limitação,
+  a normalização e a janela fixa de até 1.200 épocas a partir do início.
+  Preservar lacunas e a posição das épocas sem rótulo. Elegibilidade e
+  regra de qualidade usam a noite inteira. As métricas usam as épocas
+  pontuadas cobertas pela janela. Relatar por grupo a cobertura em
+  épocas e o número de noites, épocas pontuadas e épocas REM na cauda.
+- **H1** exige κ agregado de três classes **≥ 0,40** e sensibilidade
+  de REM **≥ 50%** nas aceitas. **H2** exige que o limite inferior do
+  IC95% da diferença de κ agregado de três classes entre aceitas e
+  rejeitadas seja **> 0**. Usar o bootstrap por pessoa com 10.000
+  réplicas e semente `20261203`, conforme o pré-registro. Com menos
+  de cinco noites rejeitadas ou identidade das pessoas não verificável,
+  H2 fica descritiva. Relatar réplicas indefinidas.
+- Sempre relatar κ de todas as noites sem a regra, cobertura como
+  aceitas sobre elegíveis e sensibilidade de REM por grupo. A análise
+  principal inclui todos os elegíveis e repete os demais agregados
+  previstos acima. Usar as mesmas noites e épocas na análise
+  secundária. Registrar no diário o funil completo e os resultados da
+  regra de 25% nas elegíveis **antes de qualquer predição ou métrica**.
+
+### Cinco portões
+
+1. **Contaminação.** Métodos, Tabela 1 e Disponibilidade de dados do
+   artigo do ResSleepNet identificam SHHS, MESA, MrOS, SOF e ClinSuZhou
+   no desenvolvimento e teste interno, e ClinHuaiAn e ClinRadar nos
+   testes externos. O ajuste para radar usou partições da ClinRadar.
+   A PSG-Audio foi coletada na unidade do sono do Hospital Geral
+   Sismanoglio-Amalia Fleming, em Atenas. A coorte e o hospital estão
+   ausentes do treino, ajuste e avaliação descritos. O README e o
+   código Python do repositório, no commit `9fcfda7`, apresentam
+   a demonstração sem indicar uso da coorte ou do hospital. A
+   independência é sustentada pelas coortes publicadas e pelo código
+   conferido. Evidência contrária ou insuficiente interrompe o teste.
+   [ResSleepNet, Métodos e Tabela 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC12546746/) · [Disponibilidade de dados](https://www.nature.com/articles/s41467-025-64340-y.pdf#page=15) · [Repositório do modelo](https://github.com/zhuangzx1127/ResSleepNet/tree/9fcfda7d7d71efbb1c71486c4a3827e69473a703) · [PSG-Audio, origem da coleta](https://www.nature.com/articles/s41597-021-00977-w.pdf#page=2)
+2. **Cintas.** A Tabela 1 do artigo confirma `Effort THO` (tórax) e
+   `Effort ABD` (abdômen), ambos a **100 Hz**. A tabela expressa os
+   limites físicos de −100 a 100 em unidades arbitrárias (a.u.). A
+   dimensão física gravada no EDF, os rótulos e as taxas por segmento
+   serão conferidos diretamente nos cabeçalhos na PR 2. A cinta
+   torácica inequívoca é obrigatória. Canal de esforço ambíguo exclui
+   a noite. Quando as duas cintas estão presentes, usar a soma de seus
+   sinais na escala comum para a análise principal. Quando só há
+   tórax, usá-lo na principal. A análise secundária usa só tórax.
+   O detector da regra usa tórax em ambas.
+   [PSG-Audio, Tabela 1](https://www.nature.com/articles/s41597-021-00977-w.pdf#page=3)
+3. **Relógio.** O EXP-03 comparou origem e duração em cinco EDFs piloto.
+   Na PR 2, cruzar todos os segmentos de cada candidato com `Acquisition`
+   do RML no relógio original, em ordem, usando a origem `RecordingStart`
+   e a grade de 30 s do `UserStaging`. Exigir desvio absoluto de início
+   **≤ 1 s** para cada par de segmentos. A duração declarada do EDF
+   deve coincidir com a duração do segmento RML, como no EXP-03.
+   Cada época pontuada deve estar inteira dentro da cobertura
+   contínua dos EDFs. Unir segmentos adjacentes como no EXP-03 e
+   preservar lacunas reais. Um pareamento ausente, duplicado, ambíguo ou
+   incompatível exclui a noite. Conferir horários e cobertura sem usar
+   o valor do estágio ou a predição para escolher alinhamento.
+   [Leitura original de segmentos](../ml/psg_audio.py)
+4. **Elegibilidade.** Usar os 194 pares da interseção V2 e V3 do EXP-03,
+   com uma noite por pessoa. Exigir pelo menos 20 épocas de REM
+   pontuadas no RML e aprovação nos portões de cinta e relógio.
+   Relatar as contagens por motivo, incluindo quantas das elegíveis
+   vieram das 25 do áudio. **Menos de 20 elegíveis encerra o EXP-07.**
+   Se esse teste parar no funil, a regra permanece hipótese da BOAS.
+   Esta é a única emenda.
+   [Interseção, anotação e amostra do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md)
+5. **Rótulos.** Em três classes, `Wake` é vigília, `NonREM1`,
+   `NonREM2` e `NonREM3` são NREM e `REM` é REM. Em quatro classes,
+   apenas descritivas, `NonREM1` e `NonREM2` são leve e `NonREM3` é
+   profundo. `NotScored` e épocas sem rótulo preservam sua posição e
+   ficam fora das métricas e do denominador da regra. A fonte é
+   `UserStaging`. Rótulo fora do vocabulário requer resolver a leitura
+   antes de pontuar.
+   [Leitura de UserStaging do EXP-03](../ml/psg_audio.py)
+
+### Funil documental e população
+
+| Etapa com anotações | Noites |
+| --- | ---: |
+| Interseção V2 e V3 com RML conferido por MD5 | 194 |
+| Excluídas por menos de 20 épocas REM pontuadas | 130 |
+| Candidatas após o portão de REM | 64 |
+| Entre as candidatas, da amostra de áudio do EXP-03 | 25 |
+| Elegíveis após confirmar cintas e relógio | A apurar na PR 2 |
+
+O EXP-03 usou áudio e anotações das 25 pessoas sorteadas entre os 64
+candidatos. As cintas dessas noites e o ResSleepNet ficaram fora daquele
+trabalho. As 25 passam pelo mesmo funil que as demais. A independência
+para o EXP-07 é em relação ao desenvolvimento do ResSleepNet e à
+definição da regra na BOAS.
+
+A PSG-Audio é uma coorte clínica encaminhada para investigação de
+apneia. Na publicação, entre 212 participantes, havia 188 com apneia
+grave (88,7%), 19 com moderada (9,0%), dois com leve (0,9%) e três
+na categoria normal (1,4%). Essa composição descreve a coorte
+publicada. Espera-se uma população mais difícil para transferência
+que a BOAS, recrutada na população geral.
+[PSG-Audio, Figura 2a](https://www.nature.com/articles/s41597-021-00977-w.pdf#page=5) · [Recrutamento da BOAS](https://raw.githubusercontent.com/OpenNeuroDatasets/ds005555/1.1.3/README)
+
+A tabela de desfechos acima vale para a PSG-Audio. Se H1 e H2
+passarem, a regra separou as noites nesta coorte independente e as
+aceitas atingiram o critério. Se H2 passar e H1 falhar, houve
+separação, com desempenho abaixo do critério nas aceitas. Se H2
+falhar, a separação fica sem confirmação e o achado da BOAS permanece
+como hipótese. A conclusão diz respeito a cintas. Travesseiro e
+celular exigem validação própria.
+
+### Licença e sequência das PRs
+
+O autor aprovou o uso local da PSG-Audio em 02/12. A base tem licença
+CC BY 4.0. Brutos em `Dormio-TCC/dados-locais/`, fora do Git, apagados
+após o uso. Baixar por participante, verificar MD5 pelo manifesto
+original e usar o espelho fixado por commit apenas se a origem recusar.
+Versionar apenas código, documentação e agregados. O `LGPD-03` segue
+🔴 para os demais usos. A permissão para o uso local e acadêmico do
+ResSleepNet, solicitada em 02/12, está pendente. Se os autores negarem,
+retirar o resultado do TCC. [PSG-Audio, ScienceDB](https://doi.org/10.11922/sciencedb.00345) · [Download do EXP-03](../ml/psg_audio_download.py)
+
+A emenda é documental. A execução, inclusive a consulta aos
+cabeçalhos EDF, começa após o merge e o ok explícito do autor. Na
+PR 2, acrescentar o carregador local em `ml/` no ambiente isolado
+da fase 1, fora do CI, e testes de canal, rótulos e relógio. Registrar
+o resultado agregado e seu alcance neste documento, a figura com
+os três κ e a cobertura, o diário e o backlog. A PR 2 segue esta
+emenda congelada.
