@@ -197,3 +197,61 @@ A PR 2, após autorização, acrescenta neste documento somente o
 resultado e o alcance do desfecho. Incluir script local em `ml/`
 no ambiente isolado da fase 1, fora do CI, com testes de rótulos,
 relógio e regra, figura agregada, diário e backlog.
+
+## Execução | Parada no funil de relógio
+
+A triagem rodou após a integração da PR #366 e a autorização do autor.
+Foram consultados o catálogo, os 108 cabeçalhos EDF e os 34 relatórios
+REMlogic dos candidatos, em memória. A grade e a extensão foram
+conferidas pelos horários antes de interpretar os valores dos estágios.
+As anotações de macroestrutura foram as fronteiras disponíveis
+nos relatórios. O campo de data foi conferido com o EDF. [CAP v1.0.0](https://physionet.org/content/capslpdb/1.0.0/)
+
+| Etapa | Registros |
+| --- | ---: |
+| Pares EDF e TXT no catálogo | 108 |
+| Sem canal torácico inequívoco | 74 |
+| Candidatos com tórax | 34 |
+| Com duas cintas entre os candidatos | 30 |
+| Alinhamento confirmado nas tolerâncias do pré-registro | 8 |
+| Alinhamento inconclusivo | 26 |
+| Abaixo de 20 épocas REM entre os oito alinhados | 0 |
+| Com relógio e mínimo de REM confirmados | 8 |
+
+Entre os oito confirmados, sete tinham as duas cintas, um tinha só
+tórax e um registro era de controle.
+
+Os motivos de alinhamento inconclusivo se sobrepõem. Houve 24
+divergências na extensão da macroestrutura, 18 na borda inicial, 15 na
+borda final, sete com época fora da extensão completa do EDF e uma na
+grade de 30 s. Os maiores desvios absolutos de borda inicial, borda
+final e extensão foram, respectivamente, 19.200 s, 13.950 s e 33.150 s.
+As tolerâncias permaneceram em 1 s para a grade e 30 s para bordas e
+extensão. O REM dos 26 inconclusivos ficou sem contagem.
+
+| Taxa torácica de origem | Candidatos | Relógio e REM confirmados | Alinhamento inconclusivo |
+| --- | ---: | ---: | ---: |
+| 10 Hz | 2 | 1 | 1 |
+| 16 Hz | 1 | 0 | 1 |
+| 64 Hz | 31 | 7 | 24 |
+
+**Parada aplicada.** O alinhamento inconclusivo acionou a parada
+prevista. As oito noites confirmadas também ficaram abaixo do piso de
+20. Não houve download de sinais, aplicação da regra de 25%, leitura de
+predições ou inferência. Cobertura, H1, H2 e κ de todas as noites
+ficaram sem estimativa. As noites de 10 e 16 Hz só tiveram a triagem
+descrita na tabela, sem tratamento especial. A figura de κ não foi
+gerada porque o funil parou antes das métricas.
+
+**Conclusão para a banca.** A CAP forneceu oito registros com relógio e
+mínimo de REM confirmados pelas regras fixadas de antemão. Esse resultado
+sustenta a parada do teste conforme o protocolo. A capacidade da regra
+de qualidade de separar as noites continua como hipótese da BOAS. A
+parada por alinhamento e tamanho de coorte deixa H1 e H2 sem teste.
+
+O [script de triagem](../ml/exp07_cap.py) usa apenas a biblioteca padrão
+do Python. Rodou no Windows e guardou somente
+`dados-locais/exp-07/funil-agregado.json`. A escrita dos relatórios
+individuais foi dispensada. Os relatórios e cabeçalhos em memória foram
+descartados ao fim do processo. Os [testes](../ml/exp07_cap_teste.py)
+rodaram no contêiner da fase 1 com a rede desligada.
