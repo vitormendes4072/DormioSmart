@@ -15424,6 +15424,26 @@ e sem junctions. [Resultado e critério](ESTAGIAMENTO-CAMINHOS.md#montagem-2--ce
 **Procedência.** Base develop a9ee391. Autorização local da BOAS no EXP-05 registrada em 03/12. [Emenda e protocolo](EXP-05-ESTAGIAMENTO-CABECA.md) · [Documentação da BOAS v1.1.3](https://raw.githubusercontent.com/OpenNeuroDatasets/ds005555/1.1.3/README)
 
 
+---
+
+# 2026-12-04 (ii) | EXP-05, resultado da âncora EEG do Portão 0
+
+**O problema.** O relógio entre faixa e PSG ficou sem confirmação com as âncoras de movimento de 03/12.
+
+**Hipótese.** A energia do EEG frontal da faixa e do EEG frontal e EOG da PSG permite estimar três atrasos válidos nas três primeiras noites da BOAS selecionadas para o piloto.
+
+**O que foi testado.** Após o merge da PR #360 com CI verde, o piloto foi executado em Windows e Python 3.13. Foram avaliados os três terços de cada noite aberta, com EEG e EOG como âncora principal e cinta e EMG de queixo para relato. Os 31 testes direcionados passaram.
+
+**Resultado medido.** A primeira noite passou, com deslocamento, deriva e resíduo de zero na grade de 125 ms. Na segunda, os dois primeiros picos ficaram em 0,789 e 0,873, com atrasos candidatos de zero. O terceiro apresentou pico −0,106 e margem 0,021. O ajuste temporal da segunda noite ficou indisponível. A maior diferença entre os picos das duas noites ocorreu no terceiro terço, 0,320. A trilha A encerrou antes da terceira noite, sem avaliação de estágios.
+
+**Adaptação.** O alinhamento passou a usar a âncora ocular da emenda integrada, com filtro e combinação pré-registrados. A cinta e o EMG permaneceram descritivos.
+
+**O que deu errado no caminho.** O primeiro agendamento de execução encontrou a PR documental em CI, saiu sem baixar EDFs e foi retomado após a confirmação do merge.
+
+**Risco em aberto.** O alinhamento durante toda a segunda noite ficou inconclusivo e a capacidade de separar estágios com aceleração da cabeça ficou sem avaliação.
+
+**Procedência.** Base `develop` `77df63b`, merge da PR #360. Os quatro EDFs temporários passaram na verificação de tamanho e SHA-256 e foram apagados. O resumo local ficou em `dados-locais/exp-05-a/emenda-eeg/`, sem junctions. [Relatório do EXP-05](EXP-05-ESTAGIAMENTO-CABECA.md) · [BOAS v1.1.3](https://openneuro.org/datasets/ds005555/versions/1.1.3)
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
