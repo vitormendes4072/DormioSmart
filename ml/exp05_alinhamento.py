@@ -16,6 +16,11 @@ DISTANCIA_PICOS_S = 2
 DESLOCAMENTO_MAX_S = 1
 DERIVA_MAX_S_H = 1
 RESIDUO_MAX_S = 0.5
+EEG_FAIXA = ("HB_1", "HB_2")
+EEG_PSG = ("PSG_F3", "PSG_F4")
+EOG_DUPLO = ("PSG_EOGL", "PSG_EOGR")
+EOG_PSG = ("PSG_EOG", *EOG_DUPLO)
+BANDA_OCULAR_HZ = (0.5, 10)
 
 
 @dataclass(frozen=True)
@@ -107,14 +112,14 @@ def envelope(amostras, taxa, corte):
     return np.minimum(rms, np.percentile(rms, 99.9))
 
 
-def atrasos_por_terco(psg, faixa, diferenca_cabecalho_s):
+def medir_atrasos(psg, faixa, diferenca_cabecalho_s):
     """Atraso positivo indica que a amostra da faixa ocorre mais tarde na PSG."""
     centro = round(diferenca_cabecalho_s * TAXA_ENVELOPE)
     raio = BUSCA_S * TAXA_ENVELOPE
     limite_inicio = max(0, -centro) + raio
     limite_fim = min(len(faixa), len(psg) - centro) - raio
     bordas = np.linspace(limite_inicio, limite_fim, 4, dtype=int)
-    tempos, atrasos, picos = [], [], []
+    tercos = []
     for terco, (ini, fim) in enumerate(zip(bordas[:-1], bordas[1:], strict=True), 1):
         if fim - ini < 300 * TAXA_ENVELOPE:
             raise ValueError("Sobreposição insuficiente para três âncoras")
@@ -132,22 +137,93 @@ def atrasos_por_terco(psg, faixa, diferenca_cabecalho_s):
         pico = int(np.argmax(r))
         distantes = np.abs(np.arange(len(r)) - pico) >= DISTANCIA_PICOS_S * TAXA_ENVELOPE
         margem = float(r[pico] - max(r[distantes]))
-        if pico in (0, len(r) - 1) or r[pico] < CORRELACAO_MINIMA or margem < MARGEM_DO_PICO:
-            raise ValueError(f"Terço {terco}: pico {r[pico]:.3f}, margem {margem:.3f}, "
-                             f"borda da busca: {'sim' if pico in (0, len(r) - 1) else 'não'}")
-        tempos.append((ini + fim) / (2 * TAXA_ENVELOPE * 3600))
-        atrasos.append((centro + pico - raio) / TAXA_ENVELOPE)
-        picos.append(float(r[pico]))
+        borda = pico in (0, len(r) - 1)
+        tercos.append({
+            "terco": terco,
+            "tempo_central_h": (ini + fim) / (2 * TAXA_ENVELOPE * 3600),
+            "atraso_candidato_s": (centro + pico - raio) / TAXA_ENVELOPE,
+            "pico": float(r[pico]),
+            "margem": margem,
+            "borda": borda,
+            "valido": bool(not borda and r[pico] >= CORRELACAO_MINIMA and margem >= MARGEM_DO_PICO),
+        })
+    if not all(t["valido"] for t in tercos):
+        return {"tercos": tercos, "passou": False, "motivo": "Pico insuficiente ou ambíguo"}
+    tempos = [t["tempo_central_h"] for t in tercos]
+    atrasos = [t["atraso_candidato_s"] for t in tercos]
     deriva, inicio = np.polyfit(tempos, atrasos, 1)
     residuo = float(max(abs(np.array(atrasos) - np.polyval([deriva, inicio], tempos))))
     return {
         "atraso_inicial_s": float(inicio),
         "deriva_s_h": float(deriva),
         "residuo_maximo_s": residuo,
-        "correlacao_minima": min(picos),
+        "correlacao_minima": min(t["pico"] for t in tercos),
+        "tercos": tercos,
         "passou": bool(abs(inicio) <= DESLOCAMENTO_MAX_S and abs(deriva) <= DERIVA_MAX_S_H
                        and residuo <= RESIDUO_MAX_S),
     }
+
+
+def atrasos_por_terco(psg, faixa, diferenca_cabecalho_s):
+    """Interface do piloto de 03/12, que rejeitava o primeiro pico inválido."""
+    resultado = medir_atrasos(psg, faixa, diferenca_cabecalho_s)
+    for t in resultado["tercos"]:
+        if not t["valido"]:
+            borda = "sim" if t["borda"] else "não"
+            raise ValueError(f"Terço {t['terco']}: pico {t['pico']:.3f}, margem {t['margem']:.3f}, "
+                             f"borda da busca: {borda}")
+    return resultado
+
+
+def energia_ocular(sinal):
+    bloco = int(sinal.taxa / TAXA_ENVELOPE)
+    if bloco <= 0 or bloco * TAXA_ENVELOPE != sinal.taxa:
+        raise ValueError("Taxa incompatível com blocos de 125 ms")
+    filtro = butter(2, BANDA_OCULAR_HZ, btype="bandpass", fs=sinal.taxa, output="sos")
+    filtrado = sosfiltfilt(filtro, sinal.valores)
+    rms2 = np.dot(filtrado, filtrado) / len(filtrado)
+    if not np.isfinite(rms2) or rms2 <= 0:
+        raise ValueError("Canal ocular ou frontal sem energia na banda")
+    n = len(filtrado) // bloco
+    return np.square(filtrado[:n * bloco].reshape(n, bloco)).mean(axis=1) / rms2
+
+
+def energia_media(sinais, nomes):
+    return np.mean([energia_ocular(sinais[nome]) for nome in nomes], axis=0)
+
+
+def limitar_envelope(energia):
+    rms = np.sqrt(energia)
+    return np.minimum(rms, np.percentile(rms, 99.9))
+
+
+def alinhar_eeg(faixa, psg):
+    eog = ("PSG_EOG",) if "PSG_EOG" in psg.sinais else EOG_DUPLO
+    if not all(nome in psg.sinais for nome in eog):
+        raise ValueError("Configuração de EOG obrigatória ausente")
+    e_faixa = energia_media(faixa.sinais, EEG_FAIXA)
+    e_frontal = energia_media(psg.sinais, EEG_PSG)
+    e_eog = energia_media(psg.sinais, eog)
+    inicio = (faixa.inicio - psg.inicio).total_seconds()
+    resultado = medir_atrasos(limitar_envelope((e_frontal + e_eog) / 2),
+                               limitar_envelope(e_faixa), inicio)
+    return {"canais_eog": list(eog), **resultado}
+
+
+def medir_ancoras_secundarias(faixa, psg, eixos):
+    inicio = (faixa.inicio - psg.inicio).total_seconds()
+    env_faixa = envelope([faixa.sinais[e].valores for e in eixos], faixa.sinais[eixos[0]].taxa, 0.8)
+    resultados = {}
+    for nome, corte in (("PSG_THOR", 0.8), ("PSG_EMG", 15)):
+        sinal = psg.sinais.get(nome)
+        if sinal is None:
+            resultados[nome] = {"motivo": "Canal ausente"}
+            continue
+        try:
+            resultados[nome] = medir_atrasos(envelope(sinal.valores, sinal.taxa, corte), env_faixa, inicio)
+        except ValueError as erro:
+            resultados[nome] = {"motivo": str(erro)}
+    return resultados
 
 
 def alinhar(faixa, psg, eixos):

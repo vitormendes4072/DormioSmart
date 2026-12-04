@@ -8,7 +8,8 @@ import json
 from pathlib import Path
 
 from boas_dados import baixar_edf, ler_hipnograma, ler_tsv, metadado, prefixo
-from exp05_alinhamento import alinhar, ler_edf
+from exp05_alinhamento import (EEG_FAIXA, EEG_PSG, EOG_PSG, alinhar_eeg, ler_edf,
+                               medir_ancoras_secundarias)
 
 EIXOS = ("HB_IMU_1", "HB_IMU_2", "HB_IMU_3")
 MINIMO_PESSOAS = 15
@@ -102,17 +103,21 @@ def avaliar_portao(noites, raiz):
             caminho_faixa = baixar_edf(noite.identificador, raiz / "faixa", prefixo_edf=prefixo_faixa)
             relogios = {}
             try:
-                faixa = ler_edf(caminho_faixa, EIXOS)
-                psg = ler_edf(caminho_psg, ("PSG_THOR",), ("PSG_EMG",))
+                faixa = ler_edf(caminho_faixa, (*EIXOS, *EEG_FAIXA))
+                psg = ler_edf(caminho_psg, ("PSG_THOR", *EEG_PSG), (*EOG_PSG, "PSG_EMG"))
                 relogios = resumir_relogios(faixa, psg)
                 if tuple(faixa.sinais[eixo].taxa for eixo in EIXOS) != noite.taxas:
                     raise ValueError("Taxa dos eixos diverge dos metadados")
-                conferir_grade_psg(psg, noite.epocas)
-                resultado = alinhar(faixa, psg, EIXOS)
-                if not resultado.pop("passou"):
-                    motivo = "Deslocamento, deriva ou resíduo fora da tolerância"
-                else:
-                    motivo = None
+                principal = alinhar_eeg(faixa, psg)
+                resultado = {"principal": principal}
+                if indice < 3:
+                    try:
+                        resultado["secundarias"] = medir_ancoras_secundarias(faixa, psg, EIXOS)
+                    except ValueError as erro:
+                        resultado["secundarias"] = {"motivo": str(erro)}
+                motivo = None if principal["passou"] else principal.get(
+                    "motivo", "Deslocamento, deriva ou resíduo fora da tolerância"
+                )
             except ValueError as erro:
                 resultado = {}
                 motivo = str(erro)

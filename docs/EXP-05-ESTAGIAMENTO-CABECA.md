@@ -54,3 +54,42 @@ Aplicar a cada canal um passa-banda Butterworth de ordem 2, 0,5 a 10 Hz, em fase
 **Limites e relato.** Manter a busca de ±30 s a partir da diferença de início dos cabeçalhos e os três terços. Exigir em cada terço correlação ≥ 0,20 e margem ≥ 0,05 sobre picos a pelo menos 2 s, com pico fora das bordas da busca. Só estimar deslocamento inicial, deriva e resíduo com três picos válidos. Aceitar deslocamento inicial absoluto ≤ 1 s, deriva absoluta ≤ 1 s/h e resíduo máximo ≤ 0,5 s. Relatar os picos, margens e atrasos candidatos de todos os terços, inclusive em caso de falha. Cinta torácica e EMG de queixo conservam os métodos de 03/12 e têm função descritiva.
 
 **Parada.** As três primeiras noites da seleção original, incluindo a primeira de 03/12, precisam passar com a âncora principal. A primeira falha no piloto encerra a trilha A sem outra emenda. Depois de um piloto aprovado, excluir falhas sem substituição e exigir pelo menos 15 pessoas alinhadas antes de A1, A2 e A3. Permanecem os critérios, as 10.000 réplicas e a semente 20261203 do protocolo aprovado. O download dos EDFs para esta emenda começa após a integração da PR documental.
+
+## Resultado da emenda com EEG frontal
+
+A PR #360 foi integrada com CI verde antes do download. A triagem de elegibilidade voltou a selecionar 20 pessoas na mesma ordem. Os dois pares abertos usaram `PSG_EOG` com `PSG_F3` e `PSG_F4`. Em ambos, os cabeçalhos da faixa e da PSG indicaram o mesmo início e a mesma duração por par. O par 1 tinha 33.598 s e 8.601.088 amostras por canal conferido, e o par 2 tinha 28.002 s e 7.168.512 amostras. Nenhum rótulo de estágio entrou no alinhamento. [Pré-registro integrado](https://github.com/vitormendes4072/DormioSmart/pull/360)
+
+### Âncora EEG e EOG
+
+| Noite no piloto | Terço | Pico | Margem | Atraso candidato (s) | Pico válido |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | 1 | 0,669 | 0,408 | 0,000 | Sim |
+| 1 | 2 | 0,534 | 0,399 | 0,000 | Sim |
+| 1 | 3 | 0,214 | 0,201 | 0,000 | Sim |
+| 2 | 1 | 0,789 | 0,505 | 0,000 | Sim |
+| 2 | 2 | 0,873 | 0,519 | 0,000 | Sim |
+| 2 | 3 | -0,106 | 0,021 | 0,125 | Não |
+
+| Noite no piloto | Deslocamento inicial (s) | Deriva (s/h) | Resíduo máximo (s) | Resultado |
+| ---: | ---: | ---: | ---: | --- |
+| 1 | 0,000 | 0,000 | 0,000 | Passou |
+| 2 | Indisponível | Indisponível | Indisponível | Inconclusiva |
+
+A noite 1 passou com atraso de zero nos três terços, dentro da resolução de 125 ms. Na noite 2, os dois primeiros terços tiveram atraso candidato de zero. No terceiro, a maior correlação da janela de busca foi −0,106, com margem 0,021. Esse pico ficou abaixo dos dois limites e não permite ajustar deslocamento, deriva ou resíduo para a noite inteira.
+
+### Cinta torácica e EMG de queixo
+
+Cada célula de terço traz pico de correlação, margem e atraso candidato em segundos, nessa ordem. As âncoras secundárias têm função descritiva.
+
+| Noite | Âncora | Terço 1 | Terço 2 | Terço 3 | Deslocamento (s) | Deriva (s/h) | Resíduo (s) |
+| ---: | --- | --- | --- | --- | ---: | ---: | ---: |
+| 1 | Cinta | 0,146 / 0,028 / -0,125 | 0,116 / 0,017 / -0,125 | 0,103 / 0,038 / 0,000 | Indisponível | Indisponível | Indisponível |
+| 1 | EMG | 0,393 / 0,040 / -0,125 | 0,371 / 0,112 / -0,125 | 0,351 / 0,072 / -0,250 | Indisponível | Indisponível | Indisponível |
+| 2 | Cinta | 0,240 / 0,052 / -0,125 | 0,201 / 0,077 / 0,000 | 0,269 / 0,129 / 0,000 | -0,136 | 0,024 | 0,042 |
+| 2 | EMG | 0,285 / 0,114 / -0,125 | 0,410 / 0,113 / -0,125 | -0,038 / 0,004 / 0,000 | Indisponível | Indisponível | Indisponível |
+
+Na noite 2, a cinta cumpriu os limites descritivos. A decisão de parada permaneceu ligada à âncora principal definida na emenda.
+
+**Trilha A encerrada no Portão 0.** A primeira noite passou e a segunda ficou inconclusiva com o EEG frontal. Pela regra de parada, a terceira e as outras 17 noites selecionadas ficaram sem abertura. A1, A2 e A3 ficaram sem execução e nenhuma época foi pontuada para estagiamento. Os quatro EDFs foram conferidos por tamanho e SHA-256 e apagados após uso. O resumo local ficou em `dados-locais/exp-05-a/emenda-eeg/`, sem junctions.
+
+**Frase para o TCC.** Na BOAS v1.1.3, a verificação temporal entre a faixa frontal e a PSG ficou inconclusiva no piloto. Não foi possível confirmar toda a janela exigida pelo protocolo, nem com o EEG frontal da própria faixa como referência. A capacidade da aceleração da cabeça de separar estágios ficou sem avaliação.
