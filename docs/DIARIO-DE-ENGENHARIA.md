@@ -15403,6 +15403,27 @@ e sem junctions. [Resultado e critério](ESTAGIAMENTO-CAMINHOS.md#montagem-2--ce
 **Procedência.** Base `develop` `111c922`. O autor aprovou em 03/12 o uso local da BOAS v1.1.3 neste estudo e o `LGPD-03` permanece 🔴 para os demais usos. Os EDFs do EXP-05 foram apagados após uso. A pasta `dados-locais/exp-05-a/` conserva dois resumos agregados, sem junctions. [Protocolo e resultado](EXP-05-ESTAGIAMENTO-CABECA.md) · [Fonte da BOAS v1.1.3](https://openneuro.org/datasets/ds005555/versions/1.1.3)
 
 
+---
+
+# 2026-12-04 | EXP-05, pré-registro da âncora pelo EEG da faixa
+
+**O problema.** As duas âncoras de movimento do primeiro piloto não confirmaram o relógio entre os EDFs, embora os cabeçalhos coincidissem.
+
+**Hipótese.** A atividade ocular captada pela faixa frontal e pela PSG permite medir deslocamento e deriva usando uma âncora fisiológica comum.
+
+**O que foi testado.** A descrição dos canais da BOAS foi conferida na fonte e as verificações documentais foram executadas em Windows. Nenhum EDF foi baixado ou aberto nesta etapa.
+
+**Resultado medido.** A emenda ainda não tem medição. O resultado de 03/12 está registrado na PR #359.
+
+**Adaptação.** O autor aprovou o EEG frontal da faixa como âncora principal, com passa-banda de 0,5 a 10 Hz e envelopes de 125 ms. Os limiares permanecem os do primeiro piloto.
+
+**O que deu errado no caminho.** O primeiro comando de edição falhou na montagem do texto e foi refeito antes de publicar.
+
+**Risco em aberto.** O relógio comum entre faixa e PSG continua sem verificação conclusiva. Uma falha nas três primeiras noites encerra a trilha A.
+
+**Procedência.** Base develop a9ee391. Autorização local da BOAS no EXP-05 registrada em 03/12. [Emenda e protocolo](EXP-05-ESTAGIAMENTO-CABECA.md) · [Documentação da BOAS v1.1.3](https://raw.githubusercontent.com/OpenNeuroDatasets/ds005555/1.1.3/README)
+
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
