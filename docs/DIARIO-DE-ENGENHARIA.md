@@ -15687,7 +15687,8 @@ contagem quando encontrou extensão de EDF incompatível, antes de
 verificar a presença de tórax. A versão final restringiu essa
 verificação à elegibilidade do candidato. O primeiro leitor de
 horários só reconhecia dois-pontos e foi corrigido para ler a
-segunda grafia encontrada nos relatórios.
+segunda grafia encontrada nos relatórios. O Ruff do primeiro CI
+acusou um import sem uso, removido na mesma PR.
 
 **Risco em aberto.** A parada deixa aberta a pergunta sobre a
 transferência da regra para outra coorte. A licença do ResSleepNet
