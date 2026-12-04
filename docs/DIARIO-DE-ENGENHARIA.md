@@ -15655,6 +15655,52 @@ o ok explícito do autor.
 ---
 
 
+# 2026-12-04 (ix) | EXP-07, parada no funil da CAP
+
+**O problema, como foi entendido no início.** O autor autorizou o
+teste na CAP após a PR #366. Primeiro vinha a triagem de relógio e REM,
+seguida da regra de 25% e das métricas apenas se o funil passasse.
+
+**Hipótese.** A regra poderia separar as noites de maior e menor κ se
+a CAP fornecesse pelo menos 20 noites elegíveis com relógio confirmado.
+
+**O que foi testado.** No Windows, foram lidos em memória 108
+cabeçalhos EDF e os 34 relatórios REMlogic pertinentes. O relógio
+foi conferido sem interpretar valores de estágio e só se contou REM
+nos alinhados. Sete testes sintéticos rodaram no contêiner isolado
+da fase 1. Três controles positivos no Windows, com alteração em
+memória de rótulo, limiar e grade, causaram uma falha cada.
+
+**Resultado medido.** 108 pares no catálogo, 34 com tórax inequívoco,
+26 com alinhamento inconclusivo e oito com relógio confirmado e
+pelo menos 20 REM. Os maiores desvios absolutos foram 19.200 s
+na borda inicial, 13.950 s na final e 33.150 s na extensão.
+A execução parou abaixo do piso de 20. Não houve cálculo de
+cobertura, H1, H2 ou κ.
+
+**Adaptação.** Nenhuma tolerância foi alterada. O leitor aceita ponto
+ou dois-pontos como separador de horário REMlogic. As noites de
+10 e 16 Hz passaram pelo mesmo funil de relógio.
+
+**O que deu errado no caminho.** A primeira leitura interrompeu a
+contagem quando encontrou extensão de EDF incompatível, antes de
+verificar a presença de tórax. A versão final restringiu essa
+verificação à elegibilidade do candidato. O primeiro leitor de
+horários só reconhecia dois-pontos e foi corrigido para ler a
+segunda grafia encontrada nos relatórios. O Ruff do primeiro CI
+acusou um import sem uso, removido na mesma PR.
+
+**Risco em aberto.** A parada deixa aberta a pergunta sobre a
+transferência da regra para outra coorte. A licença do ResSleepNet
+segue pendente.
+
+**Procedência.** Base `develop` `99165ed`. Só ficou o resumo
+`dados-locais/exp-07/funil-agregado.json`. Cabeçalhos e anotações
+foram descartados da memória, sem arquivos brutos persistidos.
+[Pré-registro e funil](EXP-07-QUALIDADE-DO-SINAL.md#execução--parada-no-funil-de-relógio).
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
