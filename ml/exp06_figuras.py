@@ -205,7 +205,8 @@ def hipnograma(plt, noite, n, nome, tamanho):
                   for i in np.flatnonzero(visivel)]
         ax.add_collection(LineCollection(linhas, colors=[PALETA[n][i] for i in serie[visivel]],
                                          linewidths=2.4, zorder=3))
-        ax.stairs(np.where(visivel, serie, np.nan), horas, color=MUTED, linewidth=.7, zorder=2)
+        ax.stairs(np.where(visivel, serie, np.nan), horas, baseline=None,
+                  color=MUTED, linewidth=.7, zorder=2)
         for i in np.flatnonzero(~visivel):
             ax.axvspan(horas[i], horas[i + 1], color=GRAY, linewidth=0, zorder=1)
         ax.set(yticks=range(n), yticklabels=CLASSES[n], ylim=(n - .53, -.47),
