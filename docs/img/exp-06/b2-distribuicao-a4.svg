@@ -209,10 +209,10 @@ z
     </g>
    </g>
    <g id="text_8">
-    <text style="fill: #486174; font: 10px 'DejaVu Sans'; text-anchor: middle" x="354.435185" y="199.026529" transform="rotate(-0 354.435185 199.026529)">Critério de κ  0,40</text>
+    <text style="fill: #486174; font: 10px 'DejaVu Sans'; text-anchor: end" x="347.435185" y="199.026529" transform="rotate(-0 347.435185 199.026529)">Critério do κ agregado: 0,40</text>
    </g>
    <g id="text_9">
-    <text style="fill: #c45100; font: 10px 'DejaVu Sans'; text-anchor: middle" x="537.153302" y="199.026529" transform="rotate(-0 537.153302 199.026529)">Mediana  0,6584</text>
+    <text style="fill: #c45100; font: 10px 'DejaVu Sans'; text-anchor: start" x="544.153302" y="199.026529" transform="rotate(-0 544.153302 199.026529)">Mediana: 0,6584</text>
    </g>
   </g>
   <g id="text_10">
@@ -223,7 +223,7 @@ z
   </g>
   <g id="text_12">
    <text style="fill: #486174; font: 9px 'DejaVu Sans'" transform="translate(54.722772 554.665583)">Cada ponto representa uma pessoa. O deslocamento vertical serve à leitura.</text>
-   <text style="fill: #486174; font: 9px 'DejaVu Sans'" transform="translate(54.722772 566.615333)">O critério da fase 1 incluía também sensibilidade REM ≥ 50% no agregado.</text>
+   <text style="fill: #486174; font: 9px 'DejaVu Sans'" transform="translate(54.722772 566.615333)">O critério de 0,40 vale para o κ agregado da coorte. A fase 1 exigia também sensibilidade REM ≥ 50%.</text>
   </g>
  </g>
  <defs>
