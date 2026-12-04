@@ -15444,6 +15444,26 @@ e sem junctions. [Resultado e critério](ESTAGIAMENTO-CAMINHOS.md#montagem-2--ce
 
 **Procedência.** Base `develop` `77df63b`, merge da PR #360. Os quatro EDFs temporários passaram na verificação de tamanho e SHA-256 e foram apagados. O resumo local ficou em `dados-locais/exp-05-a/emenda-eeg/`, sem junctions. [Relatório do EXP-05](EXP-05-ESTAGIAMENTO-CABECA.md) · [BOAS v1.1.3](https://openneuro.org/datasets/ds005555/versions/1.1.3)
 
+---
+
+# 2026-12-04 (iii) | EXP-05, pré-registro da bancada do travesseiro
+
+**O problema.** O Moto E7 reprovou nas duas montagens do EXP-04. A captação da respiração pelo MPU no ponto de produção do travesseiro ficou sem teste.
+
+**Hipótese.** A aceleração a ±2 g e 50 Hz sob a cabeça permite detectar respiração guiada acima do vazio em pelo menos uma das duas posições fixadas.
+
+**O que foi testado.** Em Windows, foram feitas as conferências documentais, a leitura do layout de flash do repositório e a enumeração passiva das portas seriais. A placa não foi regravada. Nenhum teste de captura ou sessão ocorreu.
+
+**Resultado medido.** Ainda sem resultado de bancada. Ficam pré-registrados o filtro de 5 Hz para os dois chips, o eixo pela gravidade e o critério original do EXP-04.
+
+**Adaptação.** O autor aprovou três PRs. O código e os testes ficam congelados antes da coleta. O roteiro prevê gravar apenas a aplicação e verificar a NVS, a tabela e a fila.
+
+**O que deu errado no caminho.** A consulta CIM às portas foi bloqueada no ambiente restrito. A enumeração serial alternativa não identificou porta disponível para a placa. A confirmação física ficou para o teste curto.
+
+**Risco em aberto.** Conferir identidade da placa, configuração por leitura dos registradores, cadência, preservação da flash e restauração antes de liberar as sessões. A trilha C depende do resultado da B, da licença e do sim do autor.
+
+**Procedência.** Base `develop` `beb7cde`, merge da PR #361. [Roteiro e protocolo](BANCADA-TRAVESSEIRO-EXP-05.md) · [Layout de flash](../firmware/partitions.csv)
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
