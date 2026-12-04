@@ -1,0 +1,199 @@
+# EXP-07 | Regra de qualidade da cinta na CAP
+
+Pré-registro de 04/12/2026. Item L3. Este documento fixa o protocolo
+antes de acessar sinais ou anotações por época da CAP. A execução
+começa somente depois do merge desta PR e do ok explícito do autor.
+O protocolo fica congelado na PR de execução.
+
+## Pergunta e regra congelada
+
+Uma regra simples, fixada a partir da BOAS, separa numa coorte
+independente as noites de maior e menor concordância do ResSleepNet
+com a PSG?
+
+- Em cada noite, contar as épocas pontuadas em que o detector torácico
+  congelado do EXP-03 retorna `detectada=False`. Dividir pelo total de
+  épocas pontuadas. Épocas planas ou inválidas segundo o próprio detector
+  contam como falhas, desde que a referência da época seja válida.
+- O limiar é **25%**. Na BOAS, o P75 da fração sem frequência do grupo de
+  κ mais alto foi 6,7% e o P25 do grupo de κ mais baixo foi 44,3%. O ponto
+  médio dos valores publicados é 25,5%. A regra fixada pelo autor é
+  25%, o múltiplo de cinco pontos percentuais mais próximo. O achado na BOAS foi pós-hoc. A CAP fica reservada ao teste.
+- Aceitar a noite quando a fração for **≤ 25%**. Usar a fração exata, sem
+  arredondar antes de comparar. Acima do limiar, a conduta proposta é
+  **sem estimativa nesta noite**. Calcular a predição das rejeitadas
+  exclusivamente offline para avaliar a separação em H2.
+- A amplitude em µV fica fora da regra porque depende do transdutor, do
+  ganho e da escala elétrica. Usar a cinta torácica para a regra em todas
+  as noites, inclusive quando a entrada de inferência for a soma.
+
+[Comparação na BOAS](ESTAGIAMENTO-ALTERNATIVAS.md#comparação-exploratória-dos-grupos-de-κ) · [Detector congelado](../ml/boas_respiracao.py) · [Critério original](ESTAGIAMENTO-CAMINHOS.md#resultados-na-boas)
+
+## Independência e população
+
+A versão é a **CAP Sleep Database v1.0.0**, de Parma, com 108
+registros, dos quais 16 são controles e 92 pertencem a grupos com
+distúrbios do sono. Narcolepsia e transtorno comportamental do sono REM
+integram a base e podem alterar o REM. Espera-se uma transferência mais
+difícil que na BOAS, recrutada na população geral. Trata-se de uma
+expectativa de domínio, a ser testada. Incluir todos os elegíveis na
+análise principal. Repetir os resumos para os controles separadamente,
+em caráter descritivo. [CAP v1.0.0](https://physionet.org/content/capslpdb/1.0.0/) · [Recrutamento da BOAS](https://raw.githubusercontent.com/OpenNeuroDatasets/ds005555/1.1.3/README)
+
+A conduta de abstenção é uma hipótese para o produto. Nesta avaliação,
+a máscara de épocas pontuadas vem da PSG. A implantação precisará
+validar sua própria regra de cobertura sem acesso a essa referência.
+
+O artigo do ResSleepNet lista SHHS, MESA, MrOS, SOF e ClinSuZhou na
+coorte interna de desenvolvimento e teste. Os testes externos publicados
+usaram ClinHuaiAn e ClinRadar. O ajuste para radar usou as partições da
+própria ClinRadar. A CAP está ausente das bases de treino, ajuste e
+avaliação declaradas na Tabela 1, em Métodos e em Disponibilidade de
+dados. Se surgir evidência de uso da CAP com o checkpoint congelado,
+a execução para antes da pontuação. [Artigo, Tabela 1 e Métodos](https://pmc.ncbi.nlm.nih.gov/articles/PMC12546746/) · [Disponibilidade de dados e código](https://www.nature.com/articles/s41467-025-64340-y.pdf#page=15)
+
+## Elegibilidade, rótulos e relógio
+
+O catálogo apresenta 108 arquivos EDF emparelhados com relatório REMlogic
+TXT. A leitura dos 108 cabeçalhos públicos identificou **34 candidatos** com
+esforço torácico. Destes, 30 têm também esforço abdominal e quatro têm
+só tórax. Três dos 34 são controles. Os outros 74 registros ficam fora
+pela ausência de canal torácico identificável no cabeçalho. As taxas
+torácicas foram 64 Hz em 31 candidatos, 10 Hz em dois e 16 Hz em um.
+Oito candidatos têm mais de 1.200 épocas completas no EDF, antes de
+conferir sua pontuação. Foram consultados somente intervalos de
+cabeçalho em memória. Nenhum arquivo, amostra de sinal ou anotação
+da CAP foi baixado. A listagem e os cabeçalhos informam canais e
+duração da aquisição. O número definitivo exige conferir a extensão do
+hipnograma e contar REM. Isso fica para a triagem após o ok, antes de
+baixar sinais. Nenhuma contagem de REM por noite foi usada nesta PR.
+
+1. Exigir um canal de esforço respiratório torácico identificado de modo
+   inequívoco no cabeçalho. Normalizar maiúsculas, espaços e separadores,
+   e aceitar apenas nomes que designem explicitamente esforço torácico,
+   como `Thorax`, `Thoracic`, `Torace` ou `Toracico`. Identificar
+   esforço abdominal pelo mesmo princípio, com `Abdomen`, `Abdominal`
+   ou `Addome`, incluindo as abreviaturas `Abdo` e `Abd` e a grafia
+   `Adddome` do catálogo de cabeçalhos. Fluxo, termistor, ECG e nomes ambíguos ficam fora desse
+   mapeamento. Documentar o canal ausente ou ambíguo no funil agregado.
+2. Exigir hipnograma de noite inteira e pelo menos 20 épocas de REM,
+   como na BOAS. A fonte fixa é o relatório REMlogic TXT indicado no
+   catálogo. Contar REM somente após validar o relógio. Informar o número
+   de registros em cada etapa, com motivo das exclusões e composição
+   por tipo de entrada. **Menos de 20 elegíveis encerra o teste.**
+3. Conferir data e hora de início do EDF, número e duração de registros,
+   extensão do arquivo e continuidade da grade. Usar horários de eventos
+   de macroestrutura no relatório, resolvendo mudança de dia pela
+   continuidade do relógio. Conferir a grade antes de interpretar o valor
+   dos estágios. Cada início de época deve cair a **≤ 1 s** de um ponto
+   da grade de 30 s ancorada no início do EDF. Se o relatório declarar
+   início da aquisição, ele deve concordar com o EDF a **≤ 1 s**. Exigir
+   que o primeiro início e o último fim do bloco de macroestrutura fiquem
+   a **≤ 30 s** das respectivas bordas do EDF e que sua extensão difira
+   da duração do EDF em **≤ 30 s**. Se houver bordas explícitas do
+   hipnograma, usá-las e preservar as épocas sem rótulo. A identificação
+   explícita de um hipnograma parcial conta como inelegibilidade. Cada
+   evento de macroestrutura deve
+   representar uma época de 30 s. Lacunas internas são épocas sem rótulo.
+   Duplicatas, inversões de relógio, deslocamento ambíguo ou discordância
+   acima dessas tolerâncias impedem confirmar o alinhamento. Nessas
+   condições, parar e relatar antes da inferência. A tolerância acomoda
+   a resolução dos horários e uma borda de época, sem realinhar por
+   rótulos ou predições.
+4. R&K em três classes. `W` vira vigília, `S1` a `S4` viram NREM e
+   `R` ou `REM` vira REM. Em quatro classes, `S1` e `S2` viram leve
+   e `S3` e `S4` viram profundo. `MT` e épocas sem rótulo preservam
+   suas posições e ficam fora das métricas e do denominador da regra.
+   Eventos CAP e de posição ficam fora da grade de rótulos. Rótulo
+   desconhecido requer investigação da leitura, sem recodificação
+   orientada por resultado.
+
+[Catálogo e formato REMlogic](https://physionet.org/content/capslpdb/1.0.0/#annotations)
+
+## Preparação e inferência congeladas
+
+O grupo principal contém todos os elegíveis. Para cada noite, usar
+a soma torácica e abdominal quando ambas estiverem disponíveis e o
+tórax quando for a única cinta. Informar a composição e descrever à
+parte o subconjunto com duas cintas. A análise secundária usa só tórax
+nos mesmos elegíveis e nas mesmas épocas. Os grupos de qualidade são
+idênticos nas duas análises. [Fase 1 do EXP-04](ESTAGIAMENTO-CAMINHOS.md)
+
+Converter escalas físicas declaradas para uma unidade comum e levar
+cada canal contínuo à grade original de 256 Hz pelo mesmo início
+confirmado. Usar reamostragem polifásica com razão racional 256/taxa
+do cabeçalho, janela Kaiser β=5 e preenchimento constante zero nas
+bordas, na versão fixada de SciPy do projeto. Preservar a taxa original
+quando já for 256 Hz. Conferir a duração e usar exatamente 7.680
+amostras por época completa. Sem inversão de polaridade, mudança de
+ganhos ou ajuste por desempenho. O detector recebe cada época
+torácica nessa grade e roda sem alterações.
+
+Para inferência, chamar a preparação da fase 1 após a conversão
+e a soma, sem modificar filtro, reamostragem final para 1.024 amostras
+por 30 s (34,13 Hz), preenchimento à direita, limitação a três desvios
+ou normalização. Usar a janela fixa de até 1.200 épocas desde o início
+para a inferência. A elegibilidade, os 20 REM e a regra de 25% usam a
+noite inteira. Quando houver cauda pontuada além de dez horas, medir
+κ e sensibilidade somente nas épocas cobertas pela janela, conservando
+a noite nos grupos. Relatar o número de noites, épocas e REM da cauda,
+por grupo, e a cobertura em épocas. Não inferir estágios fora da janela
+ou dividir a noite em segmentos. Não substituir canal presente por
+outro em razão do resultado. Falha de aquisição, de
+escala física, de grade ou de inferência que impeça pontuar um elegível
+encerra a análise confirmatória com o motivo agregado.
+
+Usar os pesos e o executor isolado da fase 1, com conferência do
+checkpoint. Sem treino, calibração ou ajuste. Em três classes, somar
+probabilidades de leve e profundo antes do argmax. Aplicar a regra
+de 25% antes de abrir o desempenho das predições. [Preparação](../ml/ressleepnet_boas.py) · [Inferência](../ml/ressleepnet_inferencia.py)
+
+## Hipóteses e reporte
+
+- **H1.** Nas noites aceitas, κ de Cohen agregado em três classes
+  **≥ 0,40** e sensibilidade de REM **≥ 50%**, ambos necessários.
+- **H2.** A diferença de κ agregado em três classes, aceitas menos
+  rejeitadas, deve ter limite inferior do IC95% superior a zero.
+  Fazer **10.000 réplicas**, semente **`20261203`**, de bootstrap por
+  pessoa, sorteando pessoas com reposição e levando todas as suas
+  noites da coorte. Os grupos de qualidade ficam fixos. Recalcular os
+  dois κ das matrizes agregadas em cada réplica e usar P2,5 e P97,5
+  das diferenças definidas. Relatar réplicas indefinidas. Conferir
+  a correspondência de pessoas antes do bootstrap. Agrupar noites
+  repetidas quando houver uma chave comum. Se a correspondência
+  não for verificável, H2 fica descritiva. Com **menos de cinco noites
+  rejeitadas**, H2 também fica descritiva. Grupo vazio ou κ indefinido
+  impede concluir H1 ou H2 quando depender da respectiva estimativa.
+- **Sempre relatar.** Sem aplicar rejeição, κ de todas as noites. Para
+  aceitas, rejeitadas e todas, informar número de pessoas, noites e
+  épocas, κ, matriz, sensibilidade REM, distribuição de κ por pessoa
+  e a fração de épocas sem frequência. Informar cobertura como noites
+  aceitas divididas por todas as elegíveis. Quatro classes ficam
+  descritivas. Resultados com tórax sozinho e nos controles ficam
+  descritivos. Não alterar regra, seleção ou critério com base nesses
+  recortes. A figura agregada mostra os três κ e a cobertura.
+
+[Critérios originais](ESTAGIAMENTO-CAMINHOS.md#resultados-na-boas) · [Réplicas e semente do EXP-05](EXP-05-ESTAGIAMENTO-CABECA.md)
+
+| Desfecho | O que sustenta | Alcance |
+| --- | --- | --- |
+| H1 e H2 passam | A regra fixada antes do teste separou noites com maior concordância na CAP e o grupo aceito cumpriu o critério original. | Vale para as cintas e a configuração estudadas. O travesseiro e o celular exigem validação própria. |
+| H2 passa e H1 falha | A regra separou, com desempenho insuficiente nas noites aceitas para o critério original. | Evidência de separação, sem aprovação de estagiamento nesta população. |
+| H2 falha | A análise deixou sem confirmação a separação por falta de frequência na CAP. O achado da BOAS segue como hipótese. | O resultado cobre esta medida e este limiar. |
+| Parada ou H2 descritiva | Relatar o alcance efetivo do funil, do relógio ou das estimativas. | A pergunta confirmatória fica em aberto. |
+
+## Dados, licença e entrega
+
+O autor aprovou o uso público, local e acadêmico da CAP para este item
+sob o mesmo regime da BOAS. Após seu ok, guardar os brutos somente
+em `dados-locais/`, fora do Git, e apagá-los após uso. Versionar apenas
+código, documentação e agregados. Nenhum sinal, rótulo por época ou
+hipnograma individual entra no repositório. O LGPD-03 permanece 🔴 para
+os demais usos. A permissão dos autores do ResSleepNet solicitada em
+02/12 segue pendente. Em caso de negativa, retirar o resultado do TCC.
+[Licença e identificação da CAP](https://physionet.org/content/capslpdb/1.0.0/#license)
+
+A PR 2, após autorização, acrescenta neste documento somente o
+resultado e o alcance do desfecho. Incluir script local em `ml/`
+no ambiente isolado da fase 1, fora do CI, com testes de rótulos,
+relógio e regra, figura agregada, diário e backlog.
