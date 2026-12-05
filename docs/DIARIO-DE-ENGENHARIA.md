@@ -15746,6 +15746,111 @@ dado bruto novo ou artefato individual foi criado nesta etapa.
 
 ---
 
+# 2026-12-04 (xi) | EXP-07, execução na PSG-Audio
+
+**O problema, como foi entendido no início.** Após o merge da #368, o
+autor liberou a execução. A etapa de cabeçalhos precede a leitura de
+qualquer amostra. O funil completo e a regra antecedem a inferência.
+
+**Hipótese.** A regra de 25% fixada na BOAS separa as noites na
+PSG-Audio conforme H2. H1 mede o desempenho nas aceitas.
+
+**O que foi testado.** Antes de abrir o primeiro cabeçalho, conferi
+por leitura `casar_segmentos` em `ml/psg_audio.py`. O EXP-03 usou
+igualdade exata entre as durações de cada par EDF e RML (**0 s** de
+tolerância). O EXP-07 herda esse critério como instruído pelo autor e
+usa desvio de início de até 1 s, conforme a emenda. Cada época de
+30 s precisa caber por inteiro na cobertura contínua dos EDFs.
+No Windows, seis testes sintéticos passaram no ambiente isolado de ML.
+Quatro controles positivos fizeram falhar, separadamente, os testes
+de canal, relógio, limiar e mapeamento. Agregação e bootstrap foram
+conferidos com matrizes sintéticas de resultado conhecido. A suíte
+existente de ML passou com 374 testes. Contra `develop`, os testes
+novos pararam na coleta pela ausência do carregador da PSG-Audio.
+O sétimo teste conferiu o descarte de um arquivo com MD5 inválido
+e a recuperação pela origem. Os sete passaram no Windows.
+Nos 194 RMLs, conferi 194 códigos numéricos distintos no prefixo dos
+nomes, todos na faixa de numeração por pessoa publicada no artigo.
+O campo `PatientID` também tem 194 valores distintos. Isso confirma
+uma noite por pessoa para o bootstrap na interseção.
+
+**Resultado medido.** A etapa de cabeçalhos verificou o MD5 dos 339 EDFs de 64 noites. Tórax inequívoco em 64 noites, duas cintas em 64 e 0 exclusões por canal.
+
+| Canal | Hz | Dimensão física | Faixa física | Segmentos |
+| --- | ---: | --- | --- | ---: |
+| Effort ABD | 100 | vazia | -100 a 100 | 339 |
+| Effort THO | 100 | vazia | -100 a 100 | 339 |
+
+O funil de relógio excluiu 0 noites entre as que passaram pelo canal. Ficaram 64 elegíveis, das quais 25 pertencem à amostra de áudio do EXP-03.
+
+Antes de iniciar a inferência, a regra de 25% classificou 53 noites como aceitas e 11 como rejeitadas. Cobertura de 82,8%.
+
+O funil foi registrado às 01h06 de 05/12 e a cobertura às 05h39,
+no horário de São Paulo. Os maiores desvios de início e duração
+foram 0 s. As 64 entradas foram preparadas sem erro. A inferência
+rodou no contêiner da fase 1 e cobriu as 36.273 épocas pontuadas.
+H1 passou com κ 0,4373 e sensibilidade REM de 67,3% nas aceitas.
+H2 não passou. A diferença de κ foi 0,0196, IC95% de −0,1185 a
+0,1802, com 10.000 réplicas e nenhuma indefinida. Sem rejeição,
+κ foi 0,4342. A sensibilidade REM foi 40,6% nas rejeitadas e 63,5%
+em todas. Recalculei o κ com scikit-learn e a sensibilidade REM
+diretamente das matrizes agregadas. Os resultados coincidiram.
+
+**Adaptação.** A execução ganhou etapas separadas de cabeçalho, relógio,
+qualidade e inferência. Os EDFs de cada participante são apagados
+ao concluir a etapa que os usa. A inferência usa o contêiner da fase 1.
+
+**O que deu errado no caminho.** A primeira transferência foi pausada
+para separar a auditoria global de cabeçalhos do relógio. Os arquivos
+já recebidos foram reaproveitados com conferência por MD5. A revisão
+automática bloqueou uma tentativa de diagnóstico de velocidade por faixa
+além do cabeçalho. A transferência normal prosseguiu. O contêiner
+Python 3.8 não interpreta a anotação de tipos do leitor RML existente.
+Os testes do carregador rodaram no ambiente de ML do Windows e o
+contêiner permanece reservado ao executor de inferência da fase 1.
+A primeira tentativa de iniciar o observador encontrou o executável
+da venv e o processo filho. O observador passou a acompanhar o filho.
+A ScienceDB respondeu HTTP 429 após oito noites auditadas. As noites
+seguintes passaram ao espelho fixado por commit, com verificação pelo
+MD5 do catálogo original. A retomada encontrou 23 noites auditadas e
+preservou esse registro sem transferi-las novamente para a triagem.
+Após a 27ª noite, a transferência retomou pelo mesmo espelho com até
+oito EDFs em paralelo dentro da mesma noite. A sequência das etapas
+foi vinculada ao novo processo de auditoria.
+A transferência da 31ª noite ficou mais lenta, com atividade em disco
+confirmada. Após fechá-la, o cliente nativo do mesmo espelho transferiu
+o primeiro EDF completo em 58,7 s, com MD5 conferido no catálogo
+original. Um EDF posterior excedeu o tempo limite do cliente nativo.
+A execução voltou ao transporte HTTP do mesmo espelho, mantendo o
+MD5 do catálogo original.
+Após a 35ª noite, a transferência retomou com até dois EDFs por vez
+pelo cliente nativo. Se um arquivo falhar, só ele volta ao transporte
+HTTP do mesmo espelho. Cada EDF completo passa pelo MD5 original.
+Na 54ª noite, o espelho declarou os tamanhos esperados, mas entregou
+arquivos com MD5 divergente nos dois transportes. A rodada descartou
+os EDFs daquela noite e preservou as 53 auditorias anteriores. A
+ScienceDB respondeu HTTP 206 para os seis arquivos da V3. O catálogo
+da V2 apresentou os mesmos seis MD5. A retomada usou a ScienceDB e
+manteve o MD5 da V3 como condição de aceitação. Os seis arquivos
+recuperados na V3 passaram na conferência e a noite entrou na auditoria.
+A geração automática da figura encontrou um Python sem NumPy.
+A figura foi refeita a partir do agregado no Python 3.13 instalado,
+sem repetir a inferência.
+
+**Risco em aberto.** A regra de 25% ficou sem confirmação como
+separador por κ na PSG-Audio. H2 deixa o achado da BOAS como hipótese.
+A permissão de uso do ResSleepNet continua pendente.
+
+**Procedência.** Base `develop` `77f1aef`. O registro da tolerância foi
+escrito antes da primeira consulta a um cabeçalho nesta execução.
+Ficaram quatro agregados em `dados-locais/exp-07/psg-audio/` e a figura
+no repositório. A pasta de brutos ficou vazia. Foram apagados os 64
+arquivos de entrada da inferência e os três registros individuais de
+retomada. A pasta de brutos e a de entradas foram conferidas sem
+junctions. [Resultado](EXP-07-QUALIDADE-DO-SINAL.md#execução-da-emenda-1--psg-audio).
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
