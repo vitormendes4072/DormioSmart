@@ -496,6 +496,7 @@ def figura(resultado, destino):
     import matplotlib
     matplotlib.use("Agg")
     from matplotlib import pyplot as plt
+    from matplotlib.ticker import FuncFormatter
 
     grupos = [resultado["3"][nome] for nome in ("aceitas", "rejeitadas", "todas")]
     fig, ax = plt.subplots(figsize=(7.5, 4.2), layout="constrained")
@@ -513,6 +514,7 @@ def figura(resultado, destino):
     ax.set(xticks=range(3), xticklabels=rotulos, ylabel="κ agregado de Cohen (3 classes)",
            title=f"Regra de qualidade das cintas na PSG-Audio\nCobertura de {cobertura}")
     ax.axhline(0, color="#59616a", linewidth=0.8)
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda valor, _: f"{valor:.1f}".replace(".", ",")))
     ax.spines[["top", "right"]].set_visible(False)
     ax.grid(axis="y", alpha=0.2)
     ax.set_axisbelow(True)
