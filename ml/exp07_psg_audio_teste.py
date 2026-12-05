@@ -2,12 +2,13 @@
 
 from datetime import datetime, timedelta
 from decimal import Decimal
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 from unittest.mock import patch
 
-from exp07_psg_audio import Cabecalho, Canal, ROTULOS, Transferencia, aceita, alinhar, cintas, ler_cabecalho
+from exp07_psg_audio import Cabecalho, Canal, ROTULOS, Transferencia, aceita, alinhar, cintas, figura, ler_cabecalho
 from psg_audio import Estudo, Segmento
 
 
@@ -102,6 +103,31 @@ class Experimento(TestCase):
             with patch("exp07_psg_audio.transferir", side_effect=transferir) as mock:
                 self.assertEqual(transferencia.baixar(linha, pasta), destino)
             self.assertEqual([c.kwargs["via_espelho"] for c in mock.call_args_list], [True, False])
+
+
+class Figura(TestCase):
+    def test_eixo_vertical_com_virgula(self):
+        from matplotlib.figure import Figure
+
+        resultado = {
+            "cobertura": 0.828125,
+            "3": {
+                "aceitas": {"kappa": 0.4373, "noites": 53},
+                "rejeitadas": {"kappa": 0.4177, "noites": 11},
+                "todas": {"kappa": 0.4342, "noites": 64},
+            },
+        }
+        with BytesIO() as destino, patch.object(
+            Figure, "savefig", autospec=True, side_effect=Figure.savefig,
+        ) as salvar:
+            figura(resultado, destino)
+
+        fig = salvar.call_args.args[0]
+        ax = fig.axes[0]
+        self.assertEqual([rotulo.get_text() for rotulo in ax.get_yticklabels()][:5],
+                         ["0,0", "0,1", "0,2", "0,3", "0,4"])
+        self.assertEqual([rotulo.get_text() for rotulo in ax.texts],
+                         ["0,437", "0,418", "0,434"])
 
 
 if __name__ == "__main__":

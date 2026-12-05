@@ -15851,6 +15851,43 @@ junctions. [Resultado](EXP-07-QUALIDADE-DO-SINAL.md#execução-da-emenda-1--psg-
 
 ---
 
+# 2026-12-05 | EXP-07, vírgula decimal na Figura 13
+
+**O problema.** O eixo vertical da figura da PSG-Audio usava ponto
+decimal, enquanto o TCC e as anotações das barras usavam vírgula.
+
+**Hipótese.** Aplicar o formato de uma casa decimal com vírgula ao
+eixo vertical corrige a figura sem deslocar os demais elementos.
+
+**O que foi testado.** No Windows com Python 3.13.5 e Matplotlib
+3.10.3, renderizei a figura a partir de `resultado-agregado.json`.
+Comparei os pixels com o PNG versionado e executei os 15 testes
+locais do EXP-07. Como controle positivo, executei o teste novo
+com o código de `develop` antes de aplicar o formatador.
+
+**Resultado medido.** Os 15 testes passaram com a correção.
+O teste novo falhou no controle positivo ao encontrar `0.0` a
+`0.4`. O PNG manteve 1350 × 756 pixels, com 80 pixels alterados,
+todos dentro das caixas dos rótulos do eixo vertical. As barras
+continuam rotuladas 0,437, 0,418 e 0,434.
+
+**Adaptação.** A função `figura` passou a formatar apenas o eixo
+vertical. A geração usou o agregado existente, sem download nem
+nova execução da análise.
+
+**O que deu errado no caminho.** O primeiro `git fetch` falhou
+por resolução de nome no ambiente restrito. A repetição com
+acesso à rede atualizou a referência.
+
+**Risco em aberto.** A substituição da Figura 13 no TCC fica com
+o Claude após o merge.
+
+**Procedência.** Base `develop` `f9b452b`. Agregado existente em
+`dados-locais/exp-07/psg-audio/resultado-agregado.json`, fora do
+Git. [Figura atualizada](img/exp-07/qualidade-psg-audio.png).
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
