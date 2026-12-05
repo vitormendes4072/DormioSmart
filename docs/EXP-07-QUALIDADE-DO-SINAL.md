@@ -402,3 +402,111 @@ da fase 1, fora do CI, e testes de canal, rótulos e relógio. Registrar
 o resultado agregado e seu alcance neste documento, a figura com
 os três κ e a cobertura, o diário e o backlog. A PR 2 segue esta
 emenda congelada.
+
+## Execução da Emenda 1 | PSG-Audio
+
+A execução começou em 04/12/2026. A auditoria dos cabeçalhos e do
+relógio terminou em 05/12. O [carregador local](../ml/exp07_psg_audio.py)
+divide a execução em cabeçalhos, relógio, qualidade e inferência. O
+[diário](DIARIO-DE-ENGENHARIA.md#2026-12-04-xi--exp-07-execução-na-psg-audio)
+registra cada etapa antes de a seguinte começar.
+
+### Funil confirmado antes da leitura dos sinais
+
+| Etapa | Noites |
+| --- | ---: |
+| Candidatas com pelo menos 20 épocas de REM no RML | 64 |
+| Com esforço torácico inequívoco | 64 |
+| Com esforço torácico e abdominal | 64 |
+| Excluídas por canal | 0 |
+| Excluídas por relógio | 0 |
+| Elegíveis finais | 64 |
+| Elegíveis da amostra de áudio do EXP-03 | 25 |
+
+Todos os 339 EDFs foram conferidos pelo MD5 do catálogo da ScienceDB
+antes da leitura de cabeçalho. `Effort THO` e `Effort ABD` aparecem em
+todos, a 100 Hz, com limites físicos de −100 a 100 e limites digitais
+de −32.768 a 32.767. O campo de dimensão física vem vazio. O artigo
+descreve essa faixa em unidades arbitrárias. A soma usa os valores
+calibrados pelos limites do EDF na escala comum das cintas.
+[Tabela 1 da PSG-Audio](https://www.nature.com/articles/s41597-021-00977-w.pdf#page=3)
+
+A comparação de duração do EXP-03 exigia igualdade exata. A execução
+manteve essa tolerância de 0 s e a tolerância de início de 1 s da emenda.
+Os maiores desvios observados de início e duração foram 0 s. Cada
+época pontuada coube inteira na cobertura contínua dos EDFs. Após
+fechar e registrar o funil, a execução passou à regra de 25% em todas
+as elegíveis, antes da inferência.
+
+### Cobertura registrada antes da inferência
+
+A regra torácica de 25% aceitou **53 de 64 noites (82,8%)** e rejeitou
+11. As 64 entradas foram preparadas sem erro. O diário recebeu esse
+resultado às 05h39 de 05/12, no horário de São Paulo, antes da primeira
+inferência. A análise principal usa a soma das cintas e a secundária
+usa só o tórax, com os mesmos grupos de qualidade.
+
+### Resultado principal em três classes
+
+| Grupo | Pessoas e noites | Épocas pontuadas | κ agregado | Sensibilidade REM | Épocas sem frequência |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Aceitas | 53 | 30.353 | 0,4373 | 67,3% (1.570/2.334) | 8,8% |
+| Rejeitadas | 11 | 5.920 | 0,4177 | 40,6% (157/387) | 40,8% |
+| Todas, sem aplicar a rejeição | 64 | 36.273 | 0,4342 | 63,5% (1.727/2.721) | 14,0% |
+
+**H1 passou.** O κ de 0,4373 e a sensibilidade REM de 67,3% nas
+aceitas atingiram os dois limiares pré-registrados.
+
+**H2 não passou.** A diferença de κ entre aceitas e rejeitadas foi
+0,0196, com IC95% de −0,1185 a 0,1802. O limite inferior ficou abaixo
+de zero. Foram 10.000 réplicas por pessoa, com semente `20261203`, e
+zero réplicas indefinidas. A sensibilidade REM foi descritivamente
+26,7 pontos percentuais maior nas aceitas. O critério de separação
+continua sendo a diferença de κ pré-registrada.
+
+![κ em três classes nas noites aceitas, rejeitadas e em todas as noites, com cobertura de 82,8%](img/exp-07/qualidade-psg-audio.png)
+
+Em cada grupo, a janela cobriu 100% das épocas pontuadas. Foram zero
+noites, zero épocas pontuadas e zero épocas REM na cauda além de
+1.200 épocas. Todos os κ por pessoa foram definidos.
+
+| Grupo | κ por pessoa (mín., P25, mediana, P75, máx.) | Fração sem frequência por pessoa (mín., P25, mediana, P75, máx.) |
+| --- | --- | --- |
+| Aceitas | 0,0623 · 0,2597 · 0,4642 · 0,5921 · 0,8012 | 0,0% · 4,9% · 7,5% · 13,8% · 21,8% |
+| Rejeitadas | −0,0270 · 0,3155 · 0,3787 · 0,4654 · 0,7057 | 26,6% · 31,1% · 36,7% · 48,0% · 84,5% |
+| Todas | −0,0270 · 0,2623 · 0,4493 · 0,5843 · 0,8012 | 0,0% · 5,2% · 9,6% · 17,3% · 84,5% |
+
+Nas matrizes de três classes, as linhas são a PSG e as colunas são o
+modelo, ambas na ordem vigília, NREM, REM.
+
+| Grupo | Matriz agregada |
+| --- | --- |
+| Aceitas | `[[2291,165,9], [4871,19462,1221], [136,628,1570]]` |
+| Rejeitadas | `[[597,89,0], [912,3778,157], [19,211,157]]` |
+| Todas | `[[2888,254,9], [5783,23240,1378], [155,839,1727]]` |
+
+### Análises descritivas
+
+| Grupo | Soma em 4 classes (κ / REM) | Tórax em 3 classes (κ / REM) | Tórax em 4 classes (κ / REM) |
+| --- | ---: | ---: | ---: |
+| Aceitas | 0,3931 / 67,3% | 0,4274 / 65,8% | 0,3763 / 65,9% |
+| Rejeitadas | 0,4021 / 40,6% | 0,4204 / 26,1% | 0,4024 / 26,4% |
+| Todas | 0,3946 / 63,5% | 0,4267 / 60,2% | 0,3806 / 60,3% |
+
+### Alcance
+
+**Sustenta.** As noites aceitas atingiram o critério do EXP-04 com
+cintas na PSG-Audio, com cobertura de 82,8%.
+
+**Não sustenta.** A regra de 25% ficou sem confirmação como separador
+de noites de maior e menor κ. O achado exploratório da BOAS permanece
+como hipótese. O experimento também deixa em aberto o estagiamento com
+travesseiro ou celular.
+
+O pré-processamento, a regra e os testes rodaram no ambiente pinado
+de ML no Windows. A inferência usou o contêiner isolado da fase 1,
+com os hashes dos pesos conferidos pelo executor. A figura foi gerada
+do resultado agregado. Foram apagados os EDFs e os arquivos temporários
+individuais produzidos nesta execução. Os registros locais do EXP-07
+na PSG-Audio retêm apenas os quatro resumos agregados.
+[Testes locais](../ml/exp07_psg_audio_teste.py)
