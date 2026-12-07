@@ -111,6 +111,8 @@ Preços unitários exibidos nas ofertas consultadas em 07/12/2026, nas moedas pu
 | Carga de referência | 1 pacote nominal de 1 kg, com massa total conferida em balança | NC para preço na página consultada. [Pacote de 1 kg](https://www.paodeacucar.com/produto/102639/especial) |
 | Bancada | ESP32 68c0, USB, balança, multímetro com capacitância e meios de medir a saída final. Para o portão senoidal, fonte de 0,20 Hz e capacitor de injeção, sugerido 1 nF C0G, com C medido | NC para compra de instrumentos. Usar os disponíveis e registrar os modelos e a faixa. [Hardware do projeto](HARDWARE.md) |
 
+Como referência de mercado, a Newark Brasil exibia o filme TE LDT0-028K a US$ 6,86 por unidade, com estoque no Reino Unido. O filme fica fora da lista de compra do ensaio. [Oferta Newark Brasil](https://www.newark.com/pt-BR/te-connectivity/ldt0-028k/piezoelectric-sensor-voltage/dp/27AC7261)
+
 Há resistor unitário de 100 MΩ ofertado para compra no Brasil. Se o componente ficar indisponível, **10 × 10 MΩ em série** somam os mesmos 100 MΩ nominais. Com elementos de ±5%, o pior caso da soma continua ±5%, pois todos podem desviar no mesmo sentido. Cada ilha intermediária cria um caminho adicional de fuga superficial e a distribuição de fuga muda em relação à peça única. Nesse caso, soldar e limpar a montagem e conferir o corte e o ruído pelo portão antes de congelar o circuito.
 
 ## Roteiro e entregas
