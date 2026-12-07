@@ -15908,6 +15908,26 @@ Git. [Figura atualizada](img/exp-07/qualidade-psg-audio.png).
 
 ---
 
+# 2026-12-07 (ii) | EXP-08, revisão do pré-registro antes da compra
+
+**O problema, como foi entendido no início.** A acomodação do ressalto sob o peso pode alongar o τ aparente. O autor também fez ajustes na compra, no início das sessões e no monitoramento da referência antes de montar.
+
+**Hipótese.** Comparar amplitudes de duas injeções elétricas na mesma cadeia permite verificar a perda na banda da respiração sem confundir o efeito elétrico com a acomodação da cápsula.
+
+**O que foi testado, e como.** No Windows local, calculei a resposta relativa nominal e os extremos de tolerância em Python. Conferi a declaração do DAC na versão 3.3.12 e consultei os catálogos, as políticas de entrega e a folha do diodo. Nenhum sketch foi gravado e nenhuma captura foi feita.
+
+**Resultado medido.** Nenhuma medição física. Para o polo de 0,10 Hz, a razão calculada é 0,935924 com filtros nominais e varia de 0,93165 a 0,94053 com as tolerâncias dos RCs. Para o circuito nominal de 0,0723 Hz, a razão calculada é 0,9817.
+
+**Adaptação.** O degrau seleciona ganho e dá τ descritivo. A aprovação usa três pares de trechos de 60 s a 0,20 e 1,0 Hz gerados no GPIO25, com limiar nominal fixo de 0,9359. O GPIO36 registra a referência em caráter descritivo. Cada sessão começa por marca do autor após 30 s de assentamento. A lista foi reduzida a dois pedidos e inclui adaptador SOT-23 para DIP.
+
+**O que deu errado no caminho.** Algumas páginas não exibiram preço ou prazo para o pedido brasileiro. Essas linhas ficaram com NC. Uma busca inicial pelo sketch na raiz falhou. O arquivo foi localizado em `firmware/sketch.ino`.
+
+**Risco em aberto.** Fuga real, ruído, deriva e margem do ADC dependem da montagem. O prazo até o endereço e o total entregue seguem NC. A PR 2 precisa confirmar fisicamente os GPIO25, GPIO34 e GPIO36 da 68c0.
+
+**Procedência.** Cinco correções solicitadas pelo autor antes da compra e de qualquer coleta. [Pré-registro revisado e fontes](EXP-08-BANCADA-PIEZO.md).
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
