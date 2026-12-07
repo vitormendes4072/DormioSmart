@@ -15888,6 +15888,46 @@ Git. [Figura atualizada](img/exp-07/qualidade-psg-audio.png).
 
 ---
 
+# 2026-12-07 | EXP-08, pré-registro do disco piezoelétrico
+
+**O problema, como foi entendido no início.** O produto precisa de evidência direta de que um disco piezoelétrico genérico de 27 mm capta a respiração guiada em pelo menos uma de duas posições da cama.
+
+**Hipótese.** Pelo menos uma posição atende aos critérios fixados de frequência, margem sobre o vazio e falso positivo do vazio, depois de aprovar a resposta da cadeia elétrica completa.
+
+**O que foi testado, e como.** No Windows local, conferi os cálculos de RC, cascata e polarização com Python e li o analisador do EXP-04 e o mapa de pinos do sketch. As referências e ofertas foram lidas nas fontes vinculadas no pré-registro. Nesta PR não houve ensaio físico nem gravação em placa.
+
+**Resultado medido.** Nenhuma medição física. O cálculo dá τ de 2,20 s e corte de 0,0723 Hz com 100 MΩ e 22 nF. Com ambos os componentes no limite inferior de ±5%, dá 0,0802 Hz. A amplitude respiratória do disco genérico segue **NÃO CONFERIDA**.
+
+**Adaptação.** O segundo canal do MCP6002 recebe o ganho em DC com referência a 1,30 V. A seleção usa apenas o degrau de 1 kg, com pelo menos 32 LSB e margem contra saturação. O portão lê no GPIO34 e mede a resposta a 0,20 Hz se houver mais de um polo passa-altas ou se um único exponencial não descrever o decaimento. Placa perfurada e cabo curto blindado são condições de medição. A aquisição fixa 16 conversões por amostra a 50 Hz.
+
+**O que deu errado no caminho.** Algumas ofertas não exibiram preço verificável e ficaram com NC. A primeira consulta Git pelo sandbox não reconheceu a árvore de trabalho dedicada. A consulta autorizada confirmou a árvore. Uma primeira asserção local para dois polos usava arredondamento incorreto. O recálculo deu 0,1124 Hz.
+
+**Risco em aberto.** Acoplamento mecânico, ruído, fuga da placa e faixa efetiva no ADC dependem da montagem. A compra e a montagem precedem a PR 2. Nela serão conferidos o GPIO34 livre na 68c0, a preservação byte a byte e a restauração com HTTP 200 antes das sessões.
+
+**Procedência.** Pré-registro solicitado e ajustes aprovados pelo autor em 07/12. Nenhum dado bruto foi criado nesta etapa. [Protocolo, fontes e lista de compras](EXP-08-BANCADA-PIEZO.md).
+
+---
+
+# 2026-12-07 (ii) | EXP-08, revisão do pré-registro antes da compra
+
+**O problema, como foi entendido no início.** A acomodação do ressalto sob o peso pode alongar o τ aparente. O autor também fez ajustes na compra, no início das sessões e no monitoramento da referência antes de montar.
+
+**Hipótese.** Comparar amplitudes de duas injeções elétricas na mesma cadeia permite verificar a perda na banda da respiração sem confundir o efeito elétrico com a acomodação da cápsula.
+
+**O que foi testado, e como.** No Windows local, calculei a resposta relativa nominal e os extremos de tolerância em Python. Conferi a declaração do DAC na versão 3.3.12 e consultei os catálogos, as políticas de entrega e a folha do diodo. Nenhum sketch foi gravado e nenhuma captura foi feita.
+
+**Resultado medido.** Nenhuma medição física. Para o polo de 0,10 Hz, a razão calculada é 0,935924 com filtros nominais e varia de 0,93165 a 0,94053 com as tolerâncias dos RCs. Para o circuito nominal de 0,0723 Hz, a razão calculada é 0,9817.
+
+**Adaptação.** O degrau seleciona ganho e dá τ descritivo. A aprovação usa três pares de trechos de 60 s a 0,20 e 1,0 Hz gerados no GPIO25, com limiar nominal fixo de 0,9359. O GPIO36 registra a referência em caráter descritivo. Cada sessão começa por marca do autor após 30 s de assentamento. A lista foi reduzida a dois pedidos e inclui adaptador SOT-23 para DIP.
+
+**O que deu errado no caminho.** Algumas páginas não exibiram preço ou prazo para o pedido brasileiro. Essas linhas ficaram com NC. Uma busca inicial pelo sketch na raiz falhou. O arquivo foi localizado em `firmware/sketch.ino`.
+
+**Risco em aberto.** Fuga real, ruído, deriva e margem do ADC dependem da montagem. O prazo até o endereço e o total entregue seguem NC. A PR 2 precisa confirmar fisicamente os GPIO25, GPIO34 e GPIO36 da 68c0.
+
+**Procedência.** Cinco correções solicitadas pelo autor antes da compra e de qualquer coleta. [Pré-registro revisado e fontes](EXP-08-BANCADA-PIEZO.md).
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
