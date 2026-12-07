@@ -225,9 +225,9 @@ describe("janela paginada do Histórico", () => {
     });
     vi.stubGlobal("fetch", fetchSimulado);
     const progresso = vi.fn();
-    const buscar = () => buscarJanelaDoHistorico(
+    const buscar = (suficiente?: Parameters<typeof buscarJanelaDoHistorico>[3]) => buscarJanelaDoHistorico(
       { desde: "2026-10-13", ate: "2026-11-12", dispositivo: "teste" },
-      new AbortController().signal, progresso,
+      new AbortController().signal, progresso, suficiente,
     );
     return { dados, fetchSimulado, progresso, buscar };
   }
@@ -246,6 +246,14 @@ describe("janela paginada do Histórico", () => {
     const confirmacao = new URL(fetchSimulado.mock.calls[16][0], "https://exemplo.test");
     expect(confirmacao.searchParams.get("limite")).toBe("1");
     expect(confirmacao.searchParams.get("cursor_id")).toBe("31999");
+  });
+
+  it("interrompe a busca no cursor da página que completou a referência", async () => {
+    const { dados, buscar, fetchSimulado } = simular(6700);
+    const suficiente = vi.fn<(leituras: unknown[], borda: number) => boolean>((leituras) => leituras.length >= 4000);
+    expect(await buscar(suficiente)).toEqual({ leituras: dados.slice(0, 4000), truncada: true });
+    expect(fetchSimulado).toHaveBeenCalledTimes(2);
+    expect(suficiente.mock.calls[1][1]).toBe(Date.parse(dados[3999].created_at));
   });
 
   it("rejeita a janela inteira se a segunda página falha", async () => {

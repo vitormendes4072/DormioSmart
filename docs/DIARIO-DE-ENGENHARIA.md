@@ -14882,6 +14882,1072 @@ O APK assinado foi gerado na preparação original da #348, commit `0c1ea2a`.
 
 ---
 
+# 2026-12-02 — EXP-03 — checagem de alinhamento da base Tao 2025
+
+**O problema, como foi entendido no início.** A viabilidade de inferir estágios
+do sono com o envelope acústico exige parear o áudio com o hipnograma de PSG
+em janelas de 30 s. Em 02/12, o autor aprovou o uso local da base Tao 2025
+para este estudo. O `LGPD-03` continua 🔴 para os demais usos.
+
+**Hipótese.** Os arquivos publicados podem oferecer uma referência verificável
+para situar a primeira amostra do WAV do celular no relógio do PSG.
+
+**O que foi testado.** No Windows, foram baixados somente os três arquivos
+autorizados do primeiro par da V5. Foram conferidos os MD5, a cadência e a virada
+do dia no CSV, a linha final sem rótulo, a grafia `evnet_start`, a diferença
+entre os tempos do PSG e os blocos do RIFF. Um MD5 trocado foi recusado.
+
+**Resultado medido.** MD5 3/3. O WAV tem 22.257,92 s e seu único campo
+informativo identifica o software. O hipnograma tem 1.174 linhas, com 30 s
+entre elas e a última sem rótulo. O início do hipnograma fica 6.120 s após o
+`record_start` do PSG. Nenhum dos três arquivos verificou a origem temporal
+da primeira amostra do WAV.
+
+**Adaptação.** O estudo parou na checagem prevista. Um par inspecionado foi
+excluído por alinhamento não confirmado e 49 ficaram sem inspeção. Nenhuma época
+foi avaliada. Os critérios congelados, a comparação com e sem as duas bandas
+sensíveis e a fração a medir por classe estão no
+[relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md).
+
+**O que deu errado no caminho.** A primeira consulta de rede falhou por DNS na
+sandbox. O acesso à fonte pública foi retomado por comando autorizado. Uma
+checagem inicial presumiu igualdade entre o início do PSG e a primeira época
+e falhou. A medição direta confirmou a diferença de 6.120 s. A primeira
+tentativa de escrita na worktree nova recebeu acesso negado e foi refeita com
+a permissão para editar a worktree isolada.
+
+**Risco em aberto.** O EXP-03 aguarda uma referência reproduzível para o início
+do WAV publicado no relógio do PSG. A eventual candidatura das bandas 2–8 Hz e
+8–25 Hz ao app exige análise de privacidade e alteração de política antes.
+
+**Procedência.** Decisão do autor em 02/12, base de código `develop` `9782591`,
+[artigo de Tao et al.](https://doi.org/10.1038/s41597-025-05583-8) e
+[ScienceDB V5](https://doi.org/10.57760/sciencedb.19070). Verificação dos três
+arquivos feita no Windows, em pasta de dados locais fora do Git.
+
+---
+
+# 2026-12-02 (ii) — EXP-03 — encerramento na base Tao V5
+
+**O problema, como foi entendido no início.** Faltava verificar a posição da
+primeira amostra do WAV no relógio do PSG do primeiro par.
+
+**Hipótese.** O script da base, os WAVs auxiliares ou os eventos respiratórios
+poderiam fornecer uma referência verificável.
+
+**O que foi testado.** No Windows, leitura estática do script com MD5 conferido,
+leitura de blocos RIFF dos três WAVs e varredura de −7.200 a +21.600 s em passos
+de 1 s. Foram feitas 999 permutações com repetição da busca, controle de
+deslocamento sintético e controle sem eventos associados ao envelope.
+
+**Resultado medido.** O script presume zero no início do PSG e não documenta
+a origem temporal do WAV exportado. Os gravadores duram 11.781,568 s e
+15.844,160 s, ambos sem horário. A margem do pico por eventos foi de 0,140 dB
+com p = 0,080. O controle positivo recuperou +41 s. Os dois testes locais
+passaram e, na base sem o módulo, houve um erro de importação na coleta.
+
+**Adaptação.** Encerrar o EXP-03 nesta versão da base por falta de alinhamento.
+Um par excluído, 49 sem inspeção. A viabilidade das características acústicas
+para estagiar o sono permanece sem medição.
+
+**O que deu errado no caminho.** O Python local emitiu um aviso de limpeza de
+console de `pyreadline3` após o resumo do pytest. Os dois testes retornaram
+código zero.
+
+**Risco em aberto.** Uma nova avaliação depende de uma base com âncora temporal
+verificável entre as amostras publicadas de áudio e a PSG.
+
+**Procedência.** [Relatório e método reproduzível](EXP-03-ESTAGIAMENTO-ACUSTICO.md),
+[ScienceDB V5](https://doi.org/10.57760/sciencedb.19070) e autorização do autor em
+02/12, registrada na #350. Os arquivos da base usados na checagem ficaram na
+pasta local fora do Git.
+
+---
+
+# 2026-12-02 (iii) — EXP-03 — estagiamento acústico na PSG-Audio V3
+
+**O problema, como foi entendido no início.** A tentativa com Tao V5 parou
+no alinhamento. O autor aprovou a PSG-Audio V3 para medir se a representação
+acústica do app oferece informação suficiente para distinguir estágios
+contra a polissonografia.
+
+**Hipótese.** As características do envelope poderiam superar as três
+referências e chegar ao κ e à sensibilidade de REM fixados para três
+classes, mesmo sem guardar áudio.
+
+**O que foi testado.** No Windows, os 194 RMLs da V3, com o mesmo MD5
+catalogado na V2, passaram na conferência de integridade. Foram encontradas
+64 pessoas elegíveis, das quais 25 foram sorteadas pelo PCG64 com
+semente 20261202. O código de sincronização de terceiros foi lido sem
+execução. O relógio do EDF e do RML coincidiu nas 25 pessoas e os 130 EDFs
+conferiram com os MD5 oficiais. O áudio ambiente foi processado com o
+núcleo congelado, compilado em GCC 13.5.0 no Docker. A mesma amostra foi
+avaliada nas cinco partições por pessoa para as sete representações e
+referências, com 10.000 reamostragens pareadas de pessoas.
+
+**Resultado medido.** Foram excluídas 143 épocas por zero digital exato e
+contínuo, entre zero e 134 por pessoa. Restaram 13.721 épocas. Em três classes,
+κ foi −0,001 sem as bandas sensíveis, 0,032 com as bandas e 0,086 para a
+melhor referência, tempo. A sensibilidade de REM foi 0,5% e 0,6% nas duas
+variantes do envelope. Mel obteve κ = 0,118. A fração respiratória detectada
+foi 0/1.048 na vigília, 1.487/11.572 no NREM e 66/1.101 em REM. A suíte de ML
+passou com 338 testes, incluindo os quatro testes sintéticos da nova etapa.
+Na base sem o módulo, a coleta do arquivo falhou no import. O controle da
+pasta vazia falhou isoladamente na versão com o leitor anterior.
+
+**Adaptação.** A checagem do primeiro sorteado determinou que `Mic` é o rótulo
+EDF do canal ambiente descrito como `Microphone` no artigo. A leitura exige
+um canal ambiente unívoco a 48 kHz. Os EDFs de cada pessoa foram removidos
+depois da tabela local, com um participante bruto por vez. O EXP-03 foi
+concluído nesta base. Os critérios de três classes ficaram sem atendimento
+nas duas variantes do envelope.
+
+**O que deu errado no caminho.** O ScienceDB respondeu HTTP 429 em
+transferências de EDF. O lote foi retomado pelo espelho público da V3, com
+verificação contra o MD5 do ScienceDB. O catálogo do quarto sorteado tinha
+a pasta vazia `BYE` junto dos segmentos. A listagem foi ajustada para aceitar
+apenas os EDFs assinados e o mesmo participante foi retomado. A consulta
+local ao WSL sem permissão falhou, e o GCC do Docker foi usado no processamento.
+
+**Risco em aberto.** O resultado é de um microfone de medição a cerca de 1 m
+em hospital, na parte diagnóstica da noite, em amostra selecionada por REM
+e oriunda de uma coorte com predomínio de apneia grave. O desempenho com
+o celular em quartos domésticos continua sem medição. Qualquer uso futuro
+das bandas sensíveis no produto exige análise de privacidade e adaptação
+da política antes. O `LGPD-03` continua 🔴 para os demais usos.
+
+**Procedência.** Aprovação do autor em 02/12, base de código `develop`
+`29f384b`, catálogo oficial [PSG-Audio](https://doi.org/10.11922/sciencedb.00345)
+e [artigo da base](https://doi.org/10.1038/s41597-021-00977-w).
+Método e agregados no [relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md).
+Dados e contagens por pessoa mantidos localmente em `dados-locais/psg-audio/`,
+fora do Git.
+
+---
+
+# 2026-12-02 (iv) — EXP-03 — controle positivo e análise exploratória
+
+**O problema, como foi entendido no início.** O controle positivo com Mel
+falhou na rodada congelada. O treino sem pesos concentrou as predições
+em NREM, classe de 84% das épocas avaliadas.
+
+**Hipótese.** Balancear as classes no treino pode recuperar parte da
+sensibilidade de REM nas mesmas partições por pessoa.
+
+**O que foi testado.** No Windows, a rodada original e a exploratória
+usaram as mesmas 13.721 épocas em cinco partições por pessoa, com o
+scikit-learn 1.7.2 do ambiente pinado. A exploratória aplicou pesos
+balanceados somente nos seis modelos ajustados, calculados no treino.
+
+**Resultado medido.** A reexecução original reproduziu todos os
+agregados. Em três classes, Mel passou de κ = 0,118 e REM de 0,3% para
+κ = 0,130 e REM de 15,5%. Os dois envelopes passaram a κ = 0,031 e 0,054
+e REM de 28,2% e 26,3%, respectivamente sem e com as bandas sensíveis.
+A maior variação de sensibilidade entre todas as células de modelo e
+classe foi em vigília para estado e frequência, de 0% a 100% nas duas
+tarefas, com queda de sensibilidade na classe majoritária.
+
+**Adaptação.** A limitação do controle positivo passou ao relatório e ao
+texto de limitações do TCC. A reponderação foi registrada separadamente
+como análise posterior aos resultados. O veredito congelado ficou reprovado.
+
+**O que deu errado no caminho.** Nada nesta etapa da execução. A falha
+do controle positivo pertence ao experimento original e limita a
+interpretação do resultado científico.
+
+**Risco em aberto.** O estudo é inconclusivo sobre quanta informação de
+estágio o envelope carrega. O ganho de sensibilidade com o balanceamento
+não estabelece que o ganho venha das características acústicas.
+
+**Procedência.** Revisão do autor da #352 e resultados agregados no
+[relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md).
+[Hong et al. (2022)](https://pmc.ncbi.nlm.nih.gov/articles/PMC9241996/) e
+[scikit-learn 1.7](https://scikit-learn.org/1.7/modules/generated/sklearn.ensemble.HistGradientBoostingClassifier.html).
+
+---
+
+# 2026-12-02 (v) | EXP-03, frequência respiratória de referência na BOAS
+
+**O problema, como foi entendido no início.** A análise anterior do
+envelope ficou abaixo do critério e não isolou a contribuição da
+frequência respiratória ao estagiamento.
+
+**Hipótese.** Uma estimativa de rpm extraída da cinta torácica acrescenta
+informação à hora da noite. Variabilidade e potência em bandas podem
+aumentar esse ganho.
+
+**O que foi testado.** No Windows, o piloto confirmou início no segundo
+zero e 915 épocas de 30 s para 27.459 s de EDF, com 9 s de cauda.
+A extração verificou SHA-256 e relógio em todas as 39 noites. A avaliação
+usou cinco partições por pessoa, pesos balanceados no treino e 10.000
+réplicas pareadas por pessoa com semente 20261203. As frequências
+sintéticas foram verificadas antes de abrir o primeiro EDF.
+
+**Resultado medido.** Entre 36.541 épocas, R e R+ tiveram κ de 0,2096 e
+0,2521, diante de 0,1538 para o tempo. Os ganhos foram 0,0558 (IC95%
+0,0275 a 0,0869) e 0,0983 (0,0533 a 0,1466), ambos abaixo do mínimo de
+0,10. A maior diferença individual foi +0,4249 para R+ em três classes.
+Em 27,8% das épocas não houve rpm estimável. A suíte de ML passou com
+360 testes. Os dois arquivos novos falharam na coleta sem os módulos da
+BOAS. Ignorar os índices de amostra foi acusado por um teste e dobrar a
+conversão de rpm foi acusado por 16 casos sintéticos.
+
+**Adaptação.** A BOAS substituiu o Challenge 2018 após a documentação
+oficial não confirmar o transdutor de `CHEST` e `ABD`. Todas as 39
+pessoas elegíveis entraram. Os EDFs foram apagados após a extração e
+as tabelas ficaram em `dados-locais/boas/`, fora do Git, sem junction
+para `ml/dados/bruto`. O estagiamento fica como trabalho futuro.
+
+**O que deu errado no caminho.** No sintético inicial, a borda do filtro
+derrubou um caso de 9 rpm. A extensão refletida e a precisão decimal
+foram fixadas antes de qualquer sinal real. A tentativa de importar Ruff
+pelo ambiente de ML falhou, e o binário instalado passou. O sandbox
+bloqueou a escrita de `ORIG_HEAD`; a tentativa autorizada confirmou a base
+atualizada. Na retomada, o identificador anterior da sessão de extração
+estava indisponível. As 39 tabelas completas e a pasta de brutos vazia
+permitiram continuar da avaliação.
+
+**Risco em aberto.** A cinta e o detector oferecem um teto operacional
+na amostra selecionada por REM. Continua sem medição pareada o erro da
+estimativa acústica contra a cinta no uso domiciliar. A prevalência de
+apneia na BOAS não pôde ser conferida.
+
+**Procedência.** O autor aprovou em 02/12 o uso local da BOAS só para
+esta etapa, com os dados brutos fora do Git e apagados após o uso e
+apenas agregados no repositório. O `LGPD-03` segue 🔴 para os demais
+usos. Base de código `develop` `d90f29d`. [BOAS v1.1.3](https://doi.org/10.18112/openneuro.ds005555.v1.1.3)
+· [Relatório do EXP-03](EXP-03-ESTAGIAMENTO-ACUSTICO.md)
+
+---
+
+# 2026-12-02 (vi) | EXP-04, caminhos para o estagiamento
+
+**O problema, como foi entendido no início.** Os resultados do EXP-03
+deixaram em aberto o que um modelo temporal extrai da cinta, o que o
+acelerômetro capta no colchão e como verificar estágios com o celular
+contra uma PSG simultânea.
+
+**Hipótese.** Uma avaliação externa do ResSleepNet e uma bancada
+mecânica testam hipóteses independentes. Combinar movimento e respiração
+no mesmo registro pode melhorar o resultado sobre hora da noite.
+
+**O que foi testado.** Em Windows, foram conferidos código e metadados
+públicos, incluindo o manifesto de canais de 128 noites da BOAS v1.1.3,
+código Android em `develop` e fontes primárias de resultados e acesso.
+A busca de registros de colchão com PSG examinou artigos e catálogos.
+Nenhum experimento de estagiamento foi executado nesta rodada.
+
+**Resultado medido.** A contagem documental dos 256 TSVs deu 30 noites
+de 20 pessoas com os três eixos da faixa de cabeça e cinta torácica. O
+código do Android solicita 50 Hz e salva agregados de 30 s. O artigo
+do ResSleepNet confirma 34,13 Hz, normalização e soma de duas cintas.
+Nenhuma base aberta de aceleração de colchão com hipnograma PSG foi
+confirmada na busca.
+
+**Adaptação.** O plano fixa sucesso do ResSleepNet em três e quatro
+classes e a comparação pareada com R+. A fase de bancada exige coletor
+local aprovado à parte, com posição na altura do peito fixada antes da
+coleta. A fase de fusão tem a BOAS e a DREAMT como controles em outras
+posições e uma rota separada para PSG com celular.
+
+**O que deu errado no caminho.** Uma leitura de código usou expansão de
+chaves incompatível com PowerShell; os caminhos explícitos resolveram.
+O NSRR apresentou prazos distintos na página indexada do pedido MESA
+e no template atual. Alguns acessos diretos falharam; o código público
+confirmou o fluxo de representante institucional. O Git no sandbox
+precisou de leitura autorizada dos metadados da worktree nova. O
+Windows recusou um comando longo de edição; as alterações menores
+rodaram separadamente. O primeiro push ficou aguardando o gerenciador
+de credenciais; a publicação usou a credencial do GitHub CLI.
+
+**Risco em aberto.** O uso de pesos e demos do ResSleepNet espera
+esclarecimento da licença; as versões publicadas de SciPy e Python
+divergem. O relógio entre os EDFs da BOAS ainda precisa de conferência.
+O escopo do TCC, o CEP e o contato com laboratório dependem do autor e
+do orientador. Cada fase aguarda autorização própria.
+
+**Procedência.** Investigação documental aprovada pelo autor em 02/12,
+base `develop` `7e9a7dd`. [Plano de estagiamento](ESTAGIAMENTO-CAMINHOS.md)
+· [BOAS v1.1.3](https://doi.org/10.18112/openneuro.ds005555.v1.1.3)
+· [Artigo do ResSleepNet](https://pmc.ncbi.nlm.nih.gov/articles/PMC12546746/)
+
+---
+
+# 2026-12-02 (vii) | EXP-04, ResSleepNet na BOAS
+
+**O problema, como foi entendido no início.** Na BOAS, R+ ficou
+abaixo do critério do EXP-03. A fase 1 verificou se um modelo
+pré-treinado que recebe a curva de respiração e o contexto da noite
+se transfere para a mesma coorte.
+
+**Hipótese.** O ResSleepNet congelado aproveita mais informação
+da cinta que R+. O critério foi fixado separadamente para três e
+quatro classes.
+
+**O que foi testado.** No Windows, o Git LFS verificou o checkpoint.
+Em contêiner Linux com Python 3.8.20 e TensorFlow CPU 2.9.0, quatro
+demos rodaram duas vezes antes da BOAS. Foram processadas as 39 noites
+do EXP-03, uma por vez, com soma de cintas na análise principal e
+tórax na adaptação. O bootstrap pareado usou 10.000 réplicas e semente
+20261203. A suíte de ML passou com 363 testes. O carregador antigo
+reprovou o caso de escala física e a remoção da conferência de relógio
+foi acusada pelo teste de deslocamento.
+
+**Resultado medido.** Em 36.541 épocas, a soma passou em três classes
+com κ 0,5863 e REM de 54,4%. Δκ pareado contra R+ foi 0,3342
+(IC95% 0,2734 a 0,3931), com variação individual de −0,0194 a +0,6280.
+Em quatro classes, κ 0,4719 ficou abaixo do limiar. Tórax isolado
+obteve κ 0,5318 e 0,4121, respectivamente. A conferência independente
+reproduziu a matriz histórica de R+ e verificou as seis matrizes,
+κ e sensibilidades. Nenhum EDF da BOAS ficou na pasta de execução.
+
+**Adaptação.** O código upstream fixa a grade, mas não publica a
+construção da cauda observada nos exemplos. Foi fixado preenchimento à
+direita com zeros antes da normalização. O ambiente local usou SciPy
+1.10.1 compatível com Python 3.8 e inferência float32 em CPU. Os
+artefatos ficam em `dados-locais/ressleepnet/` sem junction; só os
+agregados entram no relatório. O plano da fase 2 está pronto para revisão.
+
+**O que deu errado no caminho.** A primeira tentativa de criar a
+imagem usou redirecionamento incompatível com PowerShell. Uma inspeção
+inicial supôs máscara com extensão em todos os exemplos e uma única
+chave MAT. Cada arquivo passou a ser lido por suas chaves e máscara.
+A primeira execução da demo foi solicitada enquanto a imagem ainda
+era exportada. A conferência final precisou de UTF-8 para imprimir κ
+no terminal. Os controles foram concluídos antes de aceitar os seus
+resultados.
+
+**Risco em aberto.** O pedido de permissão aos autores permanece
+pendente. Se houver negativa, retirar o resultado do relatório e do TCC
+e registrar no diário. O desempenho de estágio do Moto E7 depende de
+PSG simultânea. A bancada da fase 2 aguarda aprovação própria.
+
+**Procedência.** Fase 1 aprovada pelo autor em 02/12, base `develop`
+`c65ca01`. [Relatório do EXP-04](ESTAGIAMENTO-CAMINHOS.md)
+· [BOAS v1.1.3](https://doi.org/10.18112/openneuro.ds005555.v1.1.3)
+· [Artigo do ResSleepNet](https://pmc.ncbi.nlm.nih.gov/articles/PMC12546746/)
+
+---
+
+# 2026-12-02 (viii) | EXP-04, bancada de aceleração e plano da demonstração
+
+**O problema, como foi entendido no início.** O resultado da BOAS
+sustenta três classes com cinta. A série salva pelo app atual agrega
+30 s e não fornece a curva necessária para medir respiração no colchão.
+
+**Hipótese.** O acelerômetro do Moto E7 capta a respiração guiada na
+posição fixada, acima do controle de colchão vazio.
+
+**O que foi testado.** No Windows, foram compilados os APKs debug e
+release com JDK 21. No emulador, a bancada abriu, exibiu o metrônomo,
+gravou cinco minutos e exportou por ADB. Uma sessão adicional foi
+interrompida ao bloquear a tela. A análise do critério e o gráfico
+foram executados com aceleração e EDF sintéticos.
+
+**Resultado medido.** A sessão completa registrou 15.000 leituras e
+terminou com o último carimbo em 299,988272 s. A sessão interrompida
+salvou 329 amostras até 6,563368 s. Passaram 57 testes JVM e 365 de ML.
+Os testes novos ficaram sem a classe JVM e o módulo Python na base.
+A remoção do limite reprovou 1 de 2 testes JVM novos. Os dois APKs
+passaram no verificador e a cópia sabotada reprovou nos sete pontos.
+O gráfico comparativo real aguarda os seis CSVs do Moto E7.
+
+**Adaptação.** Os CSVs ficam no armazenamento privado da bancada e
+saem por USB. No repouso, a comparação com a contagem de um minuto
+é apenas descritiva. As curvas filtradas ficam fora do Git. O gráfico
+compara visualmente médias centradas em picos, com duração e escala
+iguais. A fase 2b ganhou protocolo local, estimativa e limites de uso.
+
+**O que deu errado no caminho.** O ADB não estava no PATH; foi usado
+o executável do SDK. O controle sintético aleatório cruzou a margem
+em 4/10 janelas e passou a exercitar explicitamente a rejeição. Uma
+leitura inicial do nome do CSV foi tratada como caractere pelo
+PowerShell e foi corrigida. A tentativa do mutante JVM com Java 17
+falhou pela versão e rodou corretamente em 21. A cópia Windows da
+sabotagem requereu ajuste para CRLF e excedeu o limite de caminho do
+CMake ao incluir a biblioteca. As três bibliotecas do debug foram
+inseridas na cópia de controle para verificar o APK; o CI mantém o
+build completo da sabotagem.
+
+**Risco em aberto.** O Moto E7 não apareceu no ADB durante a
+conferência. O resultado físico e a figura dependem das sessões que
+o autor fará. A fase 2b depende do critério físico, da resposta dos
+autores do ResSleepNet e de aprovação própria. O hipnograma seria
+uma demonstração sem validação de estágios.
+
+**Procedência.** Fase 2 aprovada pelo autor, base `develop` `5e9eaf2`.
+Permissão para ResSleepNet solicitada em 02/12 pelo autor, que
+identificou o orientador, e aguarda resposta. [Relatório do EXP-04](ESTAGIAMENTO-CAMINHOS.md)
+· [Roteiro do Moto E7](BANCADA-ACELEROMETRO-EXP-04.md)
+
+---
+
+# 2026-12-03 | EXP-04, resultado da montagem 1 e pré-registro da montagem 2
+
+**O problema, como foi entendido no início.** Medir se a respiração
+guiada é detectável com o Moto E7 sob o lençol, sobre o colchão, a
+20 cm à direita do peito.
+
+**Hipótese.** Nessa posição, a respiração guiada produz sinal
+suficiente para atingir o critério de frequência e margem de 6 dB
+contra o controle de colchão vazio.
+
+**O que foi testado.** O autor coletou, no Moto E7, quatro sessões
+guiadas (12a, 15a, 15b e 12b), uma de repouso e uma de colchão vazio.
+No Windows, foram conferidos os agregados do JSON e calculados os
+desvios-padrão a partir das curvas filtradas da montagem 1.
+
+**Resultado medido.** Aquisição válida, com taxa perto de 50,5 Hz,
+maior lacuna de 0,021 s e cobertura de cerca de 99,9% nas janelas
+avaliadas. Guiadas com 2/10, 0/10, 0/10 e 1/10 janelas aceitas.
+O colchão vazio teve 3/10 falsos positivos. A montagem reprovou
+nos dois limites (≥ 8/10 por guiada e ≤ 1/10 no vazio).
+As frequências estimadas se espalharam de cerca de 7 a 28 rpm nas
+guiadas e de 8 a 30 rpm no vazio, com DP típico perto do controle.
+
+**Adaptação.** A montagem 2 põe o celular sob as costas na altura
+do peito e usa metrônomo em outro aparelho. O protocolo foi
+fixado em 02/12, antes de qualquer sessão da montagem 2, com as
+mesmas sessões, o mesmo analisador e o mesmo critério.
+
+**O que deu errado no caminho.** A contagem de respirações do
+minuto marcado no repouso da montagem 1 não foi informada. O
+JSON gravou zero no campo `contagem_autor`. O repouso é
+descritivo e fica fora do critério. Um pico isolado em `12a`
+elevou o DP da sessão inteira a 9,9 mm/s². A primeira tentativa
+de atualização do Git falhou no ambiente restrito e passou
+na repetição com acesso ao GitHub.
+
+**Risco em aberto.** O EXP-04 aguarda as seis sessões da montagem 2.
+A reprovação encerra a fase 2 nesta rodada. A fase 2b depende de
+aprovação na bancada, da resposta à solicitação de licença de 02/12
+e de aprovação própria.
+
+**Procedência.** Registro sobre `develop` `69fb671`. O JSON, os CSVs
+e as curvas da montagem 1 ficam em
+`dados-locais/exp-04/montagem-1-lado-do-peito/`, fora do Git.
+[Resultado e critério](ESTAGIAMENTO-CAMINHOS.md#resultado-da-montagem-1--celular-ao-lado-do-peito)
+· [Protocolo da montagem 2](PROTOCOLO-MONTAGEM-2.md)
+
+---
+
+# 2026-12-03 (ii) | EXP-04, resultado da montagem 2 e encerramento da fase 2
+
+**O problema, como foi entendido no início.** A montagem ao lado
+do peito reprovou. A segunda montagem testa o Moto E7 sob as costas
+na altura do peito, conforme o protocolo fixado em 02/12.
+
+**Hipótese.** A posição sob as costas permite atingir ≥ 8/10
+janelas aceitas em cada sessão guiada, com margem de 6 dB e
+até 1/10 falso positivo no colchão vazio.
+
+**O que foi testado.** O autor coletou seis sessões completas no
+Moto E7. No Windows, o script local de cópia selecionou a última
+sessão completa de cada tipo. Os seis arquivos de 03/12 foram
+conferidos por SHA-256 contra os respectivos arquivos no celular.
+O analisador versionado rodou sem alteração, com `python -I` e
+`--contagem-repouso 18`. Os dois testes sintéticos existentes
+do analisador também passaram no Windows.
+
+**Resultado medido.** As guiadas tiveram 12a 0/10, 15a 0/10, 15b 1/10
+e 12b 3/10. O vazio teve 1/10 falso positivo e dez janelas válidas.
+Taxas medianas de 50,21 a 50,46 Hz, maior lacuna de 20,736 ms e
+cobertura mínima de 99,88%. No repouso, o autor contou 18 a 19
+respirações e a estimativa foi 14,5 rpm. O repouso é descritivo.
+O resultado reproduziu a conferência independente e reprovou
+pelo limite das guiadas.
+
+**Adaptação.** O autor usou o cronômetro de outro celular como
+referência de ritmo. Foram 2 s inspirando e 3 s expirando a 12 rpm
+e 2 s inspirando e 2 s expirando a 15 rpm. A fase 2 foi encerrada
+nesta rodada, conforme o protocolo.
+
+**O que deu errado no caminho.** Houve uma tentativa parcial de 12a
+às 12:22 e uma de repouso às 12:40. O repouso completo de 12:46 foi
+gravado fora de ordem e substituído pelo de 14:08. Uma tentativa de
+15a parou na contagem inicial, sem arquivo salvo. Os parciais e o
+repouso fora de ordem ficaram fora da análise. A primeira consulta
+de estado do Git no checkout principal falhou no ambiente restrito.
+A conferência e a execução seguiram com o acesso necessário.
+
+**Risco em aberto.** O pedido de permissão do ResSleepNet de 02/12
+segue pendente no EXP-04. A comparação de estágios no celular
+continua dependendo de PSG simultânea.
+
+**Procedência.** Base `develop` `6ba5a0d`, que integra a PR #357
+do pré-registro. Os seis CSVs, o JSON e as curvas filtradas ficam
+em `dados-locais/exp-04/montagem-2-sob-as-costas/`, fora do Git
+e sem junctions. [Resultado e critério](ESTAGIAMENTO-CAMINHOS.md#montagem-2--celular-sob-as-costas)
+· [Protocolo fixado](PROTOCOLO-MONTAGEM-2.md)
+
+---
+
+---
+
+# 2026-12-03 (iii) | EXP-05, trilha A interrompida no Portão 0
+
+**O problema.** A faixa da BOAS registra aceleração na cabeça enquanto a PSG fornece referência para avaliar estágios. A comparação depende de confirmar o relógio entre os dois registros.
+
+**Hipótese.** Artefatos de movimento visíveis nos dois registros permitem confirmar deslocamento inicial ≤ 1 s e deriva ≤ 1 s/h antes de avaliar estágios.
+
+**O que foi testado.** Triagem dos catálogos e de `stage_hum` da BOAS v1.1.3 e teste temporal no primeiro par do piloto. Foram conferidos os cabeçalhos, as amostras e os envelopes de movimento da faixa, da cinta e do EMG de queixo. Os controles em Windows 11 e Python 3.13 exercitaram deslocamento, deriva, pico ambíguo, época sem rótulo e eixo ausente.
+
+**Resultado medido.** A triagem selecionou 20 pessoas. No primeiro par, os cabeçalhos coincidiram. No primeiro terço, a cinta teve pico 0,146 e margem 0,028. O EMG teve pico 0,393 e margem 0,040, abaixo da margem mínima de 0,05. O deslocamento e a deriva ficaram sem estimativa válida. O portão reprovou e nenhuma época foi avaliada para estagiamento. Os 28 testes direcionados passaram.
+
+**Adaptação.** O plano aprovado previu o EMG de queixo como segunda âncora. Seu uso preservou os mesmos limites de aceitação da cinta.
+
+**O que deu errado no caminho.** A rede e a escrita na worktree foram bloqueadas na execução padrão e funcionaram com acesso autorizado. A primeira execução sinalizou âncora inconclusiva. A repetição do mesmo par gravou os picos e as margens com o critério original. O controle sintético inicial de deriva perdia a correlação antes de testar a tolerância de deriva. A suavização do envelope sintético permitiu testar o limite pretendido. Uma tentativa de inserir a entrada deste diário falhou na montagem do comando e foi refeita.
+
+**Risco em aberto.** O alinhamento entre faixa e PSG segue inconclusivo no piloto. O desempenho em três ou quatro classes ficou sem avaliação. A permissão do ResSleepNet foi solicitada em 02/12 e aguarda resposta.
+
+**Procedência.** Base `develop` `111c922`. O autor aprovou em 03/12 o uso local da BOAS v1.1.3 neste estudo e o `LGPD-03` permanece 🔴 para os demais usos. Os EDFs do EXP-05 foram apagados após uso. A pasta `dados-locais/exp-05-a/` conserva dois resumos agregados, sem junctions. [Protocolo e resultado](EXP-05-ESTAGIAMENTO-CABECA.md) · [Fonte da BOAS v1.1.3](https://openneuro.org/datasets/ds005555/versions/1.1.3)
+
+
+---
+
+# 2026-12-04 | EXP-05, pré-registro da âncora pelo EEG da faixa
+
+**O problema.** As duas âncoras de movimento do primeiro piloto não confirmaram o relógio entre os EDFs, embora os cabeçalhos coincidissem.
+
+**Hipótese.** A atividade ocular captada pela faixa frontal e pela PSG permite medir deslocamento e deriva usando uma âncora fisiológica comum.
+
+**O que foi testado.** A descrição dos canais da BOAS foi conferida na fonte e as verificações documentais foram executadas em Windows. Nenhum EDF foi baixado ou aberto nesta etapa.
+
+**Resultado medido.** A emenda ainda não tem medição. O resultado de 03/12 está registrado na PR #359.
+
+**Adaptação.** O autor aprovou o EEG frontal da faixa como âncora principal, com passa-banda de 0,5 a 10 Hz e envelopes de 125 ms. Os limiares permanecem os do primeiro piloto.
+
+**O que deu errado no caminho.** O primeiro comando de edição falhou na montagem do texto e foi refeito antes de publicar.
+
+**Risco em aberto.** O relógio comum entre faixa e PSG continua sem verificação conclusiva. Uma falha nas três primeiras noites encerra a trilha A.
+
+**Procedência.** Base develop a9ee391. Autorização local da BOAS no EXP-05 registrada em 03/12. [Emenda e protocolo](EXP-05-ESTAGIAMENTO-CABECA.md) · [Documentação da BOAS v1.1.3](https://raw.githubusercontent.com/OpenNeuroDatasets/ds005555/1.1.3/README)
+
+
+---
+
+# 2026-12-04 (ii) | EXP-05, resultado da âncora EEG do Portão 0
+
+**O problema.** O relógio entre faixa e PSG ficou sem confirmação com as âncoras de movimento de 03/12.
+
+**Hipótese.** A energia do EEG frontal da faixa e do EEG frontal e EOG da PSG permite estimar três atrasos válidos nas três primeiras noites da BOAS selecionadas para o piloto.
+
+**O que foi testado.** Após o merge da PR #360 com CI verde, o piloto foi executado em Windows e Python 3.13. Foram avaliados os três terços de cada noite aberta, com EEG e EOG como âncora principal e cinta e EMG de queixo para relato. Os 31 testes direcionados passaram.
+
+**Resultado medido.** A primeira noite passou, com deslocamento, deriva e resíduo de zero na grade de 125 ms. Na segunda, os dois primeiros picos ficaram em 0,789 e 0,873, com atrasos candidatos de zero. O terceiro apresentou pico −0,106 e margem 0,021. O ajuste temporal da segunda noite ficou indisponível. A maior diferença entre os picos das duas noites ocorreu no terceiro terço, 0,320. A trilha A encerrou antes da terceira noite, sem avaliação de estágios.
+
+**Adaptação.** O alinhamento passou a usar a âncora ocular da emenda integrada, com filtro e combinação pré-registrados. A cinta e o EMG permaneceram descritivos.
+
+**O que deu errado no caminho.** O primeiro agendamento de execução encontrou a PR documental em CI, saiu sem baixar EDFs e foi retomado após a confirmação do merge.
+
+**Risco em aberto.** O alinhamento durante toda a segunda noite ficou inconclusivo e a capacidade de separar estágios com aceleração da cabeça ficou sem avaliação.
+
+**Procedência.** Base `develop` `77df63b`, merge da PR #360. Os quatro EDFs temporários passaram na verificação de tamanho e SHA-256 e foram apagados. O resumo local ficou em `dados-locais/exp-05-a/emenda-eeg/`, sem junctions. [Relatório do EXP-05](EXP-05-ESTAGIAMENTO-CABECA.md) · [BOAS v1.1.3](https://openneuro.org/datasets/ds005555/versions/1.1.3)
+
+---
+
+# 2026-12-04 (iii) | EXP-05, pré-registro da bancada do travesseiro
+
+**O problema.** O Moto E7 reprovou nas duas montagens do EXP-04. A captação da respiração pelo MPU no ponto de produção do travesseiro ficou sem teste.
+
+**Hipótese.** A aceleração a ±2 g e 50 Hz sob a cabeça permite detectar respiração guiada acima do vazio em pelo menos uma das duas posições fixadas.
+
+**O que foi testado.** Em Windows, foram feitas as conferências documentais, a leitura do layout de flash do repositório e a enumeração passiva das portas seriais. A placa não foi regravada. Nenhum teste de captura ou sessão ocorreu.
+
+**Resultado medido.** Ainda sem resultado de bancada. Ficam pré-registrados o filtro de 5 Hz para os dois chips, o eixo pela gravidade e o critério original do EXP-04.
+
+**Adaptação.** O autor aprovou três PRs. O código e os testes ficam congelados antes da coleta. O roteiro prevê gravar apenas a aplicação e verificar a NVS, a tabela e a fila.
+
+**O que deu errado no caminho.** A consulta CIM às portas foi bloqueada no ambiente restrito. A enumeração serial alternativa não identificou porta disponível para a placa. A confirmação física ficou para o teste curto.
+
+**Risco em aberto.** Conferir identidade da placa, configuração por leitura dos registradores, cadência, preservação da flash e restauração antes de liberar as sessões. A trilha C depende do resultado da B, da licença e do sim do autor.
+
+**Procedência.** Base `develop` `beb7cde`, merge da PR #361. [Roteiro e protocolo](BANCADA-TRAVESSEIRO-EXP-05.md) · [Layout de flash](../firmware/partitions.csv)
+
+# 2026-12-04 (iv) | EXP-06, alternativas de estagiamento para a banca
+
+**O problema, como foi entendido no início.** A cinta com PSG sustenta três classes em base pública. Falta sinal próprio compatível para uma demonstração do conceito e referência simultânea para validar a configuração.
+
+**Hipótese.** Uma demonstração em base pública é a entrega de menor dependência. A cinta fornece a primeira alternativa de aquisição própria. Pressão ou filme sob o colchão preservam o uso sem vestir sensor.
+
+**O que foi testado.** Pesquisa documental no Windows. Revisão dos resultados EXP-03 a EXP-05, comparação de artigos originais com PSG, consulta de patentes, documentação técnica, bases, repositórios e vitrines brasileiras. Nenhuma medição física ou nova inferência foi executada.
+
+**Resultado medido.** O mapa registra 18 ofertas ou famílias comerciais e 13 linhas de aquisição e análise, com critérios propostos para as três primeiras opções. O resultado anterior na BOAS foi κ 0,5863 e sensibilidade REM de 54,4% em três classes. O valor procede do EXP-04.
+
+**Adaptação.** Usar EEG com YASA como opção de apresentação em base pública caso a licença do modelo respiratório impeça sua reprodução. Prazos ao CEP e preços sem valor visível ficaram como NÃO CONFERIDO.
+
+**O que deu errado no caminho.** A primeira leitura procurou os documentos na pasta do projeto, um nível acima do repositório. A primeira consulta de rede do Git falhou no ambiente restrito. A referência remota foi atualizada com o acesso necessário. A worktree exigiu acesso de execução antes de criar a branch. O verificador de documentos detectou o relatório ainda fora do índice. A conferência final usa os três documentos preparados para commit.
+
+**Risco em aberto.** Data de corte, autorização dos pesos, disponibilidade de laboratório e curva respiratória própria. A escolha do autor e do orientador define o próximo ensaio. A indicação de estágios no app segue condicionada ao ML-10.
+
+**Procedência.** Base local `develop` `96aa93f`. [Mapa e fontes primárias](ESTAGIAMENTO-ALTERNATIVAS.md) · [Experimento BOAS](ESTAGIAMENTO-CAMINHOS.md#resultados-na-boas)
+
+---
+
+# 2026-12-04 (v) | EXP-06, regra de seleção para as figuras da BOAS
+
+**O problema, como foi entendido no início.** A fase 1 do EXP-04 tem
+resultado agregado. A banca precisa ver a comparação temporal com a PSG e
+a dispersão entre noites da mesma execução.
+
+**Hipótese.** O cache congelado e a grade do EXP-04 reproduzem κ 0,5863
+em três classes e κ 0,4719 em quatro. Se houver divergência, a entrega
+de figuras para a banca para.
+
+**O que foi testado.** Inventário local no Windows. Há 39 arquivos de
+probabilidades e o JSON agregado da fase 1. Nenhum hipnograma foi aberto.
+
+**Resultado medido.** O agregado de origem guarda cinco estatísticas
+da distribuição por pessoa. Os κ individuais serão recuperados das
+mesmas probabilidades e etiquetas, com conferência pela fórmula da fase 1.
+
+**Adaptação.** Regra fixada antes das figuras. Em três classes com soma das
+cintas, calcular P25, mediana e P75 com interpolação linear e, para cada
+alvo, selecionar a noite de κ mais próximo. Empate exato favorece o menor
+identificador numérico de gravação. Usar as mesmas três noites nas duas
+granularidades. A prancha inclui as 39 noites em ordem crescente de κ.
+
+**O que deu errado no caminho.** O Python padrão do Windows não tinha
+todas as dependências da fase 1. O acesso ao contêiner foi conferido no
+ambiente de execução autorizado.
+
+**Risco em aberto.** A autorização dos autores do ResSleepNet de 02/12
+segue pendente. Em caso de negativa, retirar as figuras e os números
+do TCC e da apresentação. O LGPD-03 permanece 🔴 para os demais usos.
+
+**Procedência.** Base `develop` `fdd895a`. [Fase 1 do EXP-04](ESTAGIAMENTO-CAMINHOS.md#resultados-na-boas).
+
+---
+
+# 2026-12-04 (vi) | EXP-06, reprodução e figuras da BOAS
+
+**O problema, como foi entendido no início.** Preparar a demonstração
+da banca com os mesmos estágios, previsões e regras da fase 1 do EXP-04.
+
+**Hipótese.** As 39 noites arquivadas reproduzem as duas granularidades
+e a distribuição de κ. Alterar uma previsão deve bloquear a exportação.
+
+**O que foi testado.** Leitura do cache sem nova inferência. No Windows,
+com o ambiente pinado da fase 1, foi reexecutada a pontuação original
+para conferir κ de três classes por pessoa. No contêiner da fase 1 sem
+rede, rodaram cinco testes locais e a exportação. A Tabela 2 de Lee et
+al. e os conflitos declarados foram reconferidos no JMIR.
+
+**Resultado medido.** 39 noites, 36.541 épocas pontuadas e 64 sem rótulo.
+Com a soma das cintas, κ 0,5863 em três classes e 0,4719 em quatro.
+Com só tórax, 0,5318 e 0,4121. A maior diferença entre as duas rotinas
+de κ individual foi zero. Os três κ selecionados em três classes
+foram 0,3168, 0,6584 e 0,8024. Uma previsão alterada em memória
+reprovou antes da exportação. Foram gerados 36 arquivos locais e
+16 agregados em PNG e SVG.
+
+**Adaptação.** Os painéis usam apenas épocas com referência humana e
+preservam as lacunas no eixo. A faixa opcional de respiração foi omitida
+para usar somente os artefatos arquivados. O IC95% pareado contra R+
+vem da fase 1, sem novo ajuste ou bootstrap.
+
+**O que deu errado no caminho.** A primeira impressão de κ falhou no
+terminal com codificação CP1252. A saída de console passou a escrever
+`kappa`. O símbolo continua nas figuras. O `git diff --check` acusou
+espaços finais emitidos pelo Matplotlib nos SVGs. A exportação passou
+a removê-los na origem.
+
+**Risco em aberto.** A permissão de 02/12 segue pendente. Em caso de
+negativa, retirar números e figuras do TCC e da apresentação. A
+configuração do produto segue sem avaliação contra PSG nesta etapa.
+
+**Procedência.** Regra registrada em `d0cb32d`, base `develop` `fdd895a`.
+Hipnogramas e pranchas em `dados-locais/exp-06/figuras/`, sem junction.
+As pastas de brutos da fase 1 estavam vazias. [Figuras e legendas](ESTAGIAMENTO-ALTERNATIVAS.md#caminho-1-escolhido--figuras-para-a-banca) · [Lee et al.](https://mhealth.jmir.org/2023/1/e50983/)
+
+---
+
+# 2026-12-04 (vii) | EXP-06, rótulos das figuras e grupos de κ na BOAS
+
+**O problema, como foi entendido no início.** A marca de 0,40 na
+distribuição parecia um critério por pessoa. O subtítulo comercial
+misturava o artigo de Lee et al. e o resultado do EXP-04. O autor também
+pediu uma descrição dos dois grupos visíveis na distribuição.
+
+**Hipótese.** Os grupos podem diferir na frequência estimável ou na
+amplitude das cintas, no perfil das pessoas ou na composição das noites.
+A comparação depois de observar o resultado só gera hipóteses.
+
+**O que foi testado.** Na máquina Windows, o contêiner isolado da fase 1
+rodou os cinco testes locais e conferiu as previsões congeladas antes
+de exportar B2 e C. No ambiente pinado do host, cruzamos as mesmas
+39 noites com o cadastro BOAS v1.1.3 e o detector torácico do EXP-03.
+A leitura de amplitude usou os EDFs do snapshot após verificação de
+tamanho e SHA-256. A prévia das duas figuras foi inspecionada em A4 e
+16:9.
+
+**Resultado medido.** O grupo de κ abaixo de 0,40 tem 12 pessoas e o
+outro tem 27. As medianas de épocas sem frequência estimável foram
+63,5% e 3,1%. As amplitudes medianas da soma foram 47,6 e 512,0 µV.
+Os dois contrastes tiveram sobreposição nas faixas individuais.
+As medianas de sensibilidade REM por noite foram 0,0% e 83,1%.
+Nenhuma noite ultrapassou 1.200 épocas completas. A figura B2 identifica
+o critério de κ agregado e afasta os dois rótulos das linhas. A figura
+C identifica separadamente o artigo e o resultado da BOAS.
+
+**Adaptação.** Manter os grupos definidos somente para esta descrição.
+O cadastro tem uma idade ausente no primeiro grupo e um IMC ausente
+no segundo. Cada variável usa os valores disponíveis. Coorte, épocas,
+critérios e pesos seguem os da fase 1.
+
+**O que deu errado no caminho.** A primeira leitura tentou converter
+`n/a` em número. A extração passou a registrar os campos ausentes.
+A tentativa sequencial foi interrompida por lentidão e o arquivo
+parcial foi removido antes de retomar com até quatro leituras em
+paralelo.
+
+**Risco em aberto.** A falta de frequência estimável pode resultar da
+qualidade do sinal ou da fisiologia. O contraste é exploratório e a
+permissão solicitada aos autores do ResSleepNet continua pendente.
+
+**Procedência.** Base `develop` `1b8b9b9`. Resumo agregado local em
+`dados-locais/exp-06/grupos/`. Os 39 EDFs foram removidos após a
+leitura. O cadastro permaneceu em memória. [Tabela exploratória](ESTAGIAMENTO-ALTERNATIVAS.md#comparação-exploratória-dos-grupos-de-κ).
+
+---
+
+# 2026-12-04 (viii) | EXP-07, pré-registro do teste na CAP
+
+**O problema, como foi entendido no início.** A falta de frequência
+torácica distinguiu medianas dos grupos de κ na BOAS em uma comparação
+pós-hoc. É preciso testar o limiar em uma coorte independente.
+
+**Hipótese.** Na CAP, as noites aceitas por uma fração sem frequência
+de até 25% cumprem o critério original e têm κ agregado superior ao
+das rejeitadas, pelos critérios H1 e H2 do pré-registro.
+
+**O que foi testado.** No Windows, foram conferidos o artigo do
+ResSleepNet, o catálogo da PhysioNet e os metadados dos 108 cabeçalhos
+em memória por respostas HTTP 206 limitadas ao cabeçalho. Nenhum
+arquivo, sinal ou anotação da CAP foi baixado. Nenhuma inferência
+foi executada.
+
+**Resultado medido.** O artigo não inclui a CAP entre as bases
+declaradas de treino, ajuste ou teste. Dos 108 registros catalogados
+com EDF e TXT, 34 são candidatos com esforço torácico identificado.
+Destes, 30 têm as duas cintas. A elegibilidade definitiva depende do
+hipnograma de noite inteira, do relógio e do mínimo de REM.
+
+**Adaptação.** Fixar a regra de 25%, as tolerâncias de relógio, a
+adaptação para 256 Hz e o bootstrap antes de abrir sinais. A regra
+usa a noite inteira. A inferência conserva a janela do checkpoint
+e relata a cobertura da cauda, quando houver.
+
+**O que deu errado no caminho.** A primeira leitura não reconheceu
+os links relativos da listagem. A conferência seguinte chegou a 107
+cabeçalhos antes de um HTTP 502. A primeira tentativa de repetição
+teve um erro de citação no comando. Com a citação corrigida e
+retentativas de rede, os 108 cabeçalhos foram conferidos.
+
+**Risco em aberto.** A CAP exige confirmar relógio, contagem de REM e
+pelo menos 20 noites elegíveis. A permissão acadêmica dos autores
+do modelo segue pendente. A execução fica parada após o merge até
+o ok explícito do autor.
+
+**Procedência.** Base `develop` `dd559d3`.
+[Pré-registro e referências](EXP-07-QUALIDADE-DO-SINAL.md)
+
+---
+
+
+# 2026-12-04 (ix) | EXP-07, parada no funil da CAP
+
+**O problema, como foi entendido no início.** O autor autorizou o
+teste na CAP após a PR #366. Primeiro vinha a triagem de relógio e REM,
+seguida da regra de 25% e das métricas apenas se o funil passasse.
+
+**Hipótese.** A regra poderia separar as noites de maior e menor κ se
+a CAP fornecesse pelo menos 20 noites elegíveis com relógio confirmado.
+
+**O que foi testado.** No Windows, foram lidos em memória 108
+cabeçalhos EDF e os 34 relatórios REMlogic pertinentes. O relógio
+foi conferido sem interpretar valores de estágio e só se contou REM
+nos alinhados. Sete testes sintéticos rodaram no contêiner isolado
+da fase 1. Três controles positivos no Windows, com alteração em
+memória de rótulo, limiar e grade, causaram uma falha cada.
+
+**Resultado medido.** 108 pares no catálogo, 34 com tórax inequívoco,
+26 com alinhamento inconclusivo e oito com relógio confirmado e
+pelo menos 20 REM. Os maiores desvios absolutos foram 19.200 s
+na borda inicial, 13.950 s na final e 33.150 s na extensão.
+A execução parou abaixo do piso de 20. Não houve cálculo de
+cobertura, H1, H2 ou κ.
+
+**Adaptação.** Nenhuma tolerância foi alterada. O leitor aceita ponto
+ou dois-pontos como separador de horário REMlogic. As noites de
+10 e 16 Hz passaram pelo mesmo funil de relógio.
+
+**O que deu errado no caminho.** A primeira leitura interrompeu a
+contagem quando encontrou extensão de EDF incompatível, antes de
+verificar a presença de tórax. A versão final restringiu essa
+verificação à elegibilidade do candidato. O primeiro leitor de
+horários só reconhecia dois-pontos e foi corrigido para ler a
+segunda grafia encontrada nos relatórios. O Ruff do primeiro CI
+acusou um import sem uso, removido na mesma PR.
+
+**Risco em aberto.** A parada deixa aberta a pergunta sobre a
+transferência da regra para outra coorte. A licença do ResSleepNet
+segue pendente.
+
+**Procedência.** Base `develop` `99165ed`. Só ficou o resumo
+`dados-locais/exp-07/funil-agregado.json`. Cabeçalhos e anotações
+foram descartados da memória, sem arquivos brutos persistidos.
+[Pré-registro e funil](EXP-07-QUALIDADE-DO-SINAL.md#execução--parada-no-funil-de-relógio).
+
+---
+
+# 2026-12-04 (x) | EXP-07, emenda para a PSG-Audio
+
+**O problema, como foi entendido no início.** A CAP parou com oito
+noites com relógio e mínimo de REM confirmados, abaixo do piso de 20.
+O autor autorizou uma emenda única para testar a mesma pergunta na
+PSG-Audio. Ainda não havia predições ou métricas do EXP-07.
+
+**Hipótese.** A regra de 25% fixada na BOAS pode separar noites de
+maior e menor κ na PSG-Audio, com H1 e H2 conforme o pré-registro.
+
+**O que foi testado.** No Windows, conferi os MD5 dos 194 RMLs locais
+contra o manifesto original, contei REM com o leitor do EXP-03 e
+reproduzi o sorteio das 25 noites de áudio. Li os artigos das duas
+equipes e conferi o README e as referências no código público do
+ResSleepNet no commit congelado. A confirmação documental das cintas
+veio da Tabela 1 da PSG-Audio.
+
+**Resultado medido.** Dos 194 RMLs, 130 têm menos de 20 épocas REM
+pontuadas e 64 passam esse portão. As 25 noites de áudio estão entre
+as 64. O artigo lista `Effort THO` e `Effort ABD` a 100 Hz, com faixa
+física de −100 a 100 em unidades arbitrárias. Canais, dimensão física
+e relógio por EDF ainda precisam de conferência. A coorte de Atenas
+fica fora das bases publicadas de treino, ajuste e avaliação do modelo.
+
+**Adaptação.** A PSG-Audio substitui a CAP somente no novo teste.
+A emenda fixa o uso dos segmentos RML, a tolerância de 1 s na origem,
+a cobertura integral das épocas de 30 s e o mapeamento de `UserStaging`.
+Os limiares da CAP, a regra da BOAS e H1 e H2 continuam registrados.
+
+**O que deu errado no caminho.** A revisão automática bloqueou a
+consulta remota ao cabeçalho EDF antes do merge da emenda. Nenhum
+cabeçalho ou sinal EDF foi baixado nesta etapa. A leitura direta fica
+para a PR de execução, depois do ok explícito do autor.
+
+**Risco em aberto.** O total elegível e a sobreposição final com as
+25 noites dependem dos cabeçalhos. Abaixo de 20 elegíveis, encerrar sem
+nova emenda. A permissão dos autores do ResSleepNet continua pendente.
+
+**Procedência.** Base `develop` `b89aeca`. RMLs e manifesto já
+existiam fora do Git em `Dormio-TCC/dados-locais/psg-audio/`. Nenhum
+dado bruto novo ou artefato individual foi criado nesta etapa.
+[Emenda e fontes](EXP-07-QUALIDADE-DO-SINAL.md#emenda-1-psg-audio).
+
+---
+
+# 2026-12-04 (xi) | EXP-07, execução na PSG-Audio
+
+**O problema, como foi entendido no início.** Após o merge da #368, o
+autor liberou a execução. A etapa de cabeçalhos precede a leitura de
+qualquer amostra. O funil completo e a regra antecedem a inferência.
+
+**Hipótese.** A regra de 25% fixada na BOAS separa as noites na
+PSG-Audio conforme H2. H1 mede o desempenho nas aceitas.
+
+**O que foi testado.** Antes de abrir o primeiro cabeçalho, conferi
+por leitura `casar_segmentos` em `ml/psg_audio.py`. O EXP-03 usou
+igualdade exata entre as durações de cada par EDF e RML (**0 s** de
+tolerância). O EXP-07 herda esse critério como instruído pelo autor e
+usa desvio de início de até 1 s, conforme a emenda. Cada época de
+30 s precisa caber por inteiro na cobertura contínua dos EDFs.
+No Windows, seis testes sintéticos passaram no ambiente isolado de ML.
+Quatro controles positivos fizeram falhar, separadamente, os testes
+de canal, relógio, limiar e mapeamento. Agregação e bootstrap foram
+conferidos com matrizes sintéticas de resultado conhecido. A suíte
+existente de ML passou com 374 testes. Contra `develop`, os testes
+novos pararam na coleta pela ausência do carregador da PSG-Audio.
+O sétimo teste conferiu o descarte de um arquivo com MD5 inválido
+e a recuperação pela origem. Os sete passaram no Windows.
+Nos 194 RMLs, conferi 194 códigos numéricos distintos no prefixo dos
+nomes, todos na faixa de numeração por pessoa publicada no artigo.
+O campo `PatientID` também tem 194 valores distintos. Isso confirma
+uma noite por pessoa para o bootstrap na interseção.
+
+**Resultado medido.** A etapa de cabeçalhos verificou o MD5 dos 339 EDFs de 64 noites. Tórax inequívoco em 64 noites, duas cintas em 64 e 0 exclusões por canal.
+
+| Canal | Hz | Dimensão física | Faixa física | Segmentos |
+| --- | ---: | --- | --- | ---: |
+| Effort ABD | 100 | vazia | -100 a 100 | 339 |
+| Effort THO | 100 | vazia | -100 a 100 | 339 |
+
+O funil de relógio excluiu 0 noites entre as que passaram pelo canal. Ficaram 64 elegíveis, das quais 25 pertencem à amostra de áudio do EXP-03.
+
+Antes de iniciar a inferência, a regra de 25% classificou 53 noites como aceitas e 11 como rejeitadas. Cobertura de 82,8%.
+
+O funil foi registrado às 01h06 de 05/12 e a cobertura às 05h39,
+no horário de São Paulo. Os maiores desvios de início e duração
+foram 0 s. As 64 entradas foram preparadas sem erro. A inferência
+rodou no contêiner da fase 1 e cobriu as 36.273 épocas pontuadas.
+H1 passou com κ 0,4373 e sensibilidade REM de 67,3% nas aceitas.
+H2 não passou. A diferença de κ foi 0,0196, IC95% de −0,1185 a
+0,1802, com 10.000 réplicas e nenhuma indefinida. Sem rejeição,
+κ foi 0,4342. A sensibilidade REM foi 40,6% nas rejeitadas e 63,5%
+em todas. Recalculei o κ com scikit-learn e a sensibilidade REM
+diretamente das matrizes agregadas. Os resultados coincidiram.
+
+**Adaptação.** A execução ganhou etapas separadas de cabeçalho, relógio,
+qualidade e inferência. Os EDFs de cada participante são apagados
+ao concluir a etapa que os usa. A inferência usa o contêiner da fase 1.
+
+**O que deu errado no caminho.** A primeira transferência foi pausada
+para separar a auditoria global de cabeçalhos do relógio. Os arquivos
+já recebidos foram reaproveitados com conferência por MD5. A revisão
+automática bloqueou uma tentativa de diagnóstico de velocidade por faixa
+além do cabeçalho. A transferência normal prosseguiu. O contêiner
+Python 3.8 não interpreta a anotação de tipos do leitor RML existente.
+Os testes do carregador rodaram no ambiente de ML do Windows e o
+contêiner permanece reservado ao executor de inferência da fase 1.
+A primeira tentativa de iniciar o observador encontrou o executável
+da venv e o processo filho. O observador passou a acompanhar o filho.
+A ScienceDB respondeu HTTP 429 após oito noites auditadas. As noites
+seguintes passaram ao espelho fixado por commit, com verificação pelo
+MD5 do catálogo original. A retomada encontrou 23 noites auditadas e
+preservou esse registro sem transferi-las novamente para a triagem.
+Após a 27ª noite, a transferência retomou pelo mesmo espelho com até
+oito EDFs em paralelo dentro da mesma noite. A sequência das etapas
+foi vinculada ao novo processo de auditoria.
+A transferência da 31ª noite ficou mais lenta, com atividade em disco
+confirmada. Após fechá-la, o cliente nativo do mesmo espelho transferiu
+o primeiro EDF completo em 58,7 s, com MD5 conferido no catálogo
+original. Um EDF posterior excedeu o tempo limite do cliente nativo.
+A execução voltou ao transporte HTTP do mesmo espelho, mantendo o
+MD5 do catálogo original.
+Após a 35ª noite, a transferência retomou com até dois EDFs por vez
+pelo cliente nativo. Se um arquivo falhar, só ele volta ao transporte
+HTTP do mesmo espelho. Cada EDF completo passa pelo MD5 original.
+Na 54ª noite, o espelho declarou os tamanhos esperados, mas entregou
+arquivos com MD5 divergente nos dois transportes. A rodada descartou
+os EDFs daquela noite e preservou as 53 auditorias anteriores. A
+ScienceDB respondeu HTTP 206 para os seis arquivos da V3. O catálogo
+da V2 apresentou os mesmos seis MD5. A retomada usou a ScienceDB e
+manteve o MD5 da V3 como condição de aceitação. Os seis arquivos
+recuperados na V3 passaram na conferência e a noite entrou na auditoria.
+A geração automática da figura encontrou um Python sem NumPy.
+A figura foi refeita a partir do agregado no Python 3.13 instalado,
+sem repetir a inferência.
+
+**Risco em aberto.** A regra de 25% ficou sem confirmação como
+separador por κ na PSG-Audio. H2 deixa o achado da BOAS como hipótese.
+A permissão de uso do ResSleepNet continua pendente.
+
+**Procedência.** Base `develop` `77f1aef`. O registro da tolerância foi
+escrito antes da primeira consulta a um cabeçalho nesta execução.
+Ficaram quatro agregados em `dados-locais/exp-07/psg-audio/` e a figura
+no repositório. A pasta de brutos ficou vazia. Foram apagados os 64
+arquivos de entrada da inferência e os três registros individuais de
+retomada. A pasta de brutos e a de entradas foram conferidas sem
+junctions. [Resultado](EXP-07-QUALIDADE-DO-SINAL.md#execução-da-emenda-1--psg-audio).
+
+---
+
+# 2026-12-05 | EXP-07, vírgula decimal na Figura 13
+
+**O problema.** O eixo vertical da figura da PSG-Audio usava ponto
+decimal, enquanto o TCC e as anotações das barras usavam vírgula.
+
+**Hipótese.** Aplicar o formato de uma casa decimal com vírgula ao
+eixo vertical corrige a figura sem deslocar os demais elementos.
+
+**O que foi testado.** No Windows com Python 3.13.5 e Matplotlib
+3.10.3, renderizei a figura a partir de `resultado-agregado.json`.
+Comparei os pixels com o PNG versionado e executei os 15 testes
+locais do EXP-07. Como controle positivo, executei o teste novo
+com o código de `develop` antes de aplicar o formatador.
+
+**Resultado medido.** Os 15 testes passaram com a correção.
+O teste novo falhou no controle positivo ao encontrar `0.0` a
+`0.4`. O PNG manteve 1350 × 756 pixels, com 80 pixels alterados,
+todos dentro das caixas dos rótulos do eixo vertical. As barras
+continuam rotuladas 0,437, 0,418 e 0,434.
+
+**Adaptação.** A função `figura` passou a formatar apenas o eixo
+vertical. A geração usou o agregado existente, sem download nem
+nova execução da análise.
+
+**O que deu errado no caminho.** O primeiro `git fetch` falhou
+por resolução de nome no ambiente restrito. A repetição com
+acesso à rede atualizou a referência.
+
+**Risco em aberto.** A substituição da Figura 13 no TCC fica com
+o Claude após o merge.
+
+**Procedência.** Base `develop` `f9b452b`. Agregado existente em
+`dados-locais/exp-07/psg-audio/resultado-agregado.json`, fora do
+Git. [Figura atualizada](img/exp-07/qualidade-psg-audio.png).
+
+---
+
+# 2026-12-07 | EXP-08, pré-registro do disco piezoelétrico
+
+**O problema, como foi entendido no início.** O produto precisa de evidência direta de que um disco piezoelétrico genérico de 27 mm capta a respiração guiada em pelo menos uma de duas posições da cama.
+
+**Hipótese.** Pelo menos uma posição atende aos critérios fixados de frequência, margem sobre o vazio e falso positivo do vazio, depois de aprovar a resposta da cadeia elétrica completa.
+
+**O que foi testado, e como.** No Windows local, conferi os cálculos de RC, cascata e polarização com Python e li o analisador do EXP-04 e o mapa de pinos do sketch. As referências e ofertas foram lidas nas fontes vinculadas no pré-registro. Nesta PR não houve ensaio físico nem gravação em placa.
+
+**Resultado medido.** Nenhuma medição física. O cálculo dá τ de 2,20 s e corte de 0,0723 Hz com 100 MΩ e 22 nF. Com ambos os componentes no limite inferior de ±5%, dá 0,0802 Hz. A amplitude respiratória do disco genérico segue **NÃO CONFERIDA**.
+
+**Adaptação.** O segundo canal do MCP6002 recebe o ganho em DC com referência a 1,30 V. A seleção usa apenas o degrau de 1 kg, com pelo menos 32 LSB e margem contra saturação. O portão lê no GPIO34 e mede a resposta a 0,20 Hz se houver mais de um polo passa-altas ou se um único exponencial não descrever o decaimento. Placa perfurada e cabo curto blindado são condições de medição. A aquisição fixa 16 conversões por amostra a 50 Hz.
+
+**O que deu errado no caminho.** Algumas ofertas não exibiram preço verificável e ficaram com NC. A primeira consulta Git pelo sandbox não reconheceu a árvore de trabalho dedicada. A consulta autorizada confirmou a árvore. Uma primeira asserção local para dois polos usava arredondamento incorreto. O recálculo deu 0,1124 Hz.
+
+**Risco em aberto.** Acoplamento mecânico, ruído, fuga da placa e faixa efetiva no ADC dependem da montagem. A compra e a montagem precedem a PR 2. Nela serão conferidos o GPIO34 livre na 68c0, a preservação byte a byte e a restauração com HTTP 200 antes das sessões.
+
+**Procedência.** Pré-registro solicitado e ajustes aprovados pelo autor em 07/12. Nenhum dado bruto foi criado nesta etapa. [Protocolo, fontes e lista de compras](EXP-08-BANCADA-PIEZO.md).
+
+---
+
+# 2026-12-07 (ii) | EXP-08, revisão do pré-registro antes da compra
+
+**O problema, como foi entendido no início.** A acomodação do ressalto sob o peso pode alongar o τ aparente. O autor também fez ajustes na compra, no início das sessões e no monitoramento da referência antes de montar.
+
+**Hipótese.** Comparar amplitudes de duas injeções elétricas na mesma cadeia permite verificar a perda na banda da respiração sem confundir o efeito elétrico com a acomodação da cápsula.
+
+**O que foi testado, e como.** No Windows local, calculei a resposta relativa nominal e os extremos de tolerância em Python. Conferi a declaração do DAC na versão 3.3.12 e consultei os catálogos, as políticas de entrega e a folha do diodo. Nenhum sketch foi gravado e nenhuma captura foi feita.
+
+**Resultado medido.** Nenhuma medição física. Para o polo de 0,10 Hz, a razão calculada é 0,935924 com filtros nominais e varia de 0,93165 a 0,94053 com as tolerâncias dos RCs. Para o circuito nominal de 0,0723 Hz, a razão calculada é 0,9817.
+
+**Adaptação.** O degrau seleciona ganho e dá τ descritivo. A aprovação usa três pares de trechos de 60 s a 0,20 e 1,0 Hz gerados no GPIO25, com limiar nominal fixo de 0,9359. O GPIO36 registra a referência em caráter descritivo. Cada sessão começa por marca do autor após 30 s de assentamento. A lista foi reduzida a dois pedidos e inclui adaptador SOT-23 para DIP.
+
+**O que deu errado no caminho.** Algumas páginas não exibiram preço ou prazo para o pedido brasileiro. Essas linhas ficaram com NC. Uma busca inicial pelo sketch na raiz falhou. O arquivo foi localizado em `firmware/sketch.ino`.
+
+**Risco em aberto.** Fuga real, ruído, deriva e margem do ADC dependem da montagem. O prazo até o endereço e o total entregue seguem NC. A PR 2 precisa confirmar fisicamente os GPIO25, GPIO34 e GPIO36 da 68c0.
+
+**Procedência.** Cinco correções solicitadas pelo autor antes da compra e de qualquer coleta. [Pré-registro revisado e fontes](EXP-08-BANCADA-PIEZO.md).
+
+---
+
+# 2026-12-07 (iii) | UI-64, resumo pessoal da noite
+
+**O problema, como foi entendido no início.** A tela mostra uso do aparelho. O autor pediu uma medida da noite registrada que possa ser comparada com o próprio histórico no mesmo instrumento. O contador anterior soma épocas marcadas e não identifica gestos individuais.
+
+**Hipótese.** Os minutos registrados com movimento por hora medida podem informar a diferença em relação ao histórico da pessoa sem equiparar os aparelhos ou fazer uma avaliação do sono.
+
+**O que foi testado, e como.** No Windows, rodei o cálculo do frontend sobre as exportações do autor em dados locais. Conferi o SHA-256 do CSV com o valor enviado pelo autor. Cruzei os quatro pares de sessões com os históricos que têm identificadores. As noites de 10/11 e 11/11 do celular, de 17/11 do travesseiro e de 01/12 do celular tiveram aparelho atribuído pelo inventário. O travesseiro de 26/11 teve 17 linhas adicionais no CSV dentro da sessão identificada. Usei épocas de 30 s, confirmadas nas exportações com duração e no protocolo em vigor. Não foi usada conta demo.
+
+**Resultado medido.** Com a medida nova, só 2 das 12 sessões tinham cinco noites anteriores elegíveis. A comparação descritiva P25 a P75 daria 2 acima e 0 abaixo. P10 a P90 dá 1 acima e 0 abaixo, com a outra dentro da faixa. O teste sintético deu 6 min de movimento por hora medida, contra 3 pela janela de relógio. As quatro mutações do denominador, do filtro de aparelho, da faixa e do mínimo foram acusadas pelos testes e restauradas.
+
+**Adaptação.** A função usa `fracaoEmMovimento × 60`. A regra fixada é a mediana e P10 a P90 inclusivos, com interpolação linear, sobre até 14 noites anteriores válidas do mesmo `device_id`. Sessões com menos de 3 h medidas e registros de bancada não entram. Se houver duas sessões válidas na mesma data local, conta a de maior tempo medido. A consulta usa o cursor existente, descarta bordas incompletas e para quando a referência está completa ou o histórico termina. O resumo aparece na Noite e junto à meta no Início. A meta fica onde estava. Posição, respiração e horários ficam fora, conforme a revisão das seções 7.3 e 7.10 do TCC e do contrato de horários.
+
+**O que deu errado no caminho.** Na preparação do plano, a revisão automática bloqueou a tentativa de consultar produção com credencial administrativa e a tentativa não foi repetida. A primeira rodada do frontend detectou um nome duplicado no Início e uma mensagem web alterada. Corrigi a colisão e restaurei a mensagem coberta pelo teste.
+
+**Risco em aberto.** O VIA-02 compara instrumentos com sensibilidades diferentes e a régua do celular mudou após as primeiras sessões. A faixa é descritiva e depende dos registros anteriores por aparelho. O teto da consulta pode produzir histórico parcial, explicitado na tela.
+
+**Procedência.** Plano e revisão aprovados pelo autor. Base `develop` `68a6b8e`. As exportações ficaram em dados locais, fora do Git.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.

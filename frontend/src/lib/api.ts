@@ -264,6 +264,7 @@ export async function buscarJanelaDoHistorico(
   filtro: Omit<FiltroDeHistorico, "limite">,
   signal: AbortSignal,
   aoPedirPagina: (numero: number) => void,
+  suficiente?: (leituras: LeituraSono[], limiteDeChegada: number) => boolean,
 ): Promise<{ leituras: LeituraSono[]; truncada: boolean }> {
   const leituras: LeituraSono[] = [];
   let cursor: CursorHistorico | null = null;
@@ -273,6 +274,7 @@ export async function buscarJanelaDoHistorico(
     leituras.push(...pagina);
     if (pagina.length < LIMITE_DO_PAINEL) return { leituras, truncada: false };
     cursor = proximoCursor(pagina, cursor);
+    if (suficiente?.(leituras, Date.parse(cursor.created_at))) return { leituras, truncada: true };
   }
 
   const confirmacao = await paginaDoHistorico({ ...filtro, limite: 1 }, cursor, signal);

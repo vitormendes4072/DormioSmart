@@ -14,6 +14,7 @@ import { ResumoDeDispositivos } from "../components/ResumoDeDispositivos";
 import { ResumoDaSessao } from "../components/ResumoDaSessao";
 import { AvisoDeMistura, SeletorDeDispositivo } from "../components/SeletorDeDispositivo";
 import { useDispositivos } from "../hooks/useDispositivos";
+import { ResumoDaNoite } from "../components/ResumoDaNoite";
 import { useAuth } from "../contexts/AuthContext";
 import { usePerfil } from "../contexts/PerfilContext";
 import { useHistorico } from "../hooks/useHistorico";
@@ -250,13 +251,23 @@ export function Dashboard() {
     />
   );
   const aparelhosDaMeta = dispositivos.filter((d) => estaAtivo(d) && (dispositivo === null || d.id === dispositivo));
+  const aparelhoDaNoite = dispositivos.find(({ id }) => id === (dispositivo
+    ?? semBancada(recentesDaConta.leituras).find((l) => l.device_id)?.device_id));
+  const juntoDaMeta = !demo && diaSelecionado === null && presencaNaConta === "com-registro" && aparelhoDaNoite && (
+    <div className="mt-3 space-y-2">
+      <ResumoDaNoite key={JSON.stringify([conta, aparelhoDaNoite.id])} aparelho={aparelhoDaNoite.id} nome={aparelhoDaNoite.nome} />
+      <Link to={{ pathname: "/noite", search: new URLSearchParams({ aparelho: aparelhoDaNoite.id }).toString() }}
+        className={LINK_DO_CARTAO}>Abrir tela Noite</Link>
+    </div>
+  );
   const calendario = (
     <CalendarioDoSono dispositivo={dispositivo} demo={demo} selecionado={diaSelecionado} aoSelecionarDia={selecionarDia}
       ancora={ancoraDoCalendario} aoNavegar={setAncoraDoCalendario} destinoDoGrafico={telaLarga ? vagaDoGrafico : null}
       contaSemRegistro={contaSemRegistro}
       meta={minutosDaMeta(perfil?.meta_diaria_min)}
       dicaDaMeta={aparelhosDaMeta.some((d) => d.tipo === "travesseiro") ? "travesseiro"
-        : noiteNativaDisponivel() || aparelhosDaMeta.some((d) => d.tipo === "celular") ? "app" : undefined} />
+        : noiteNativaDisponivel() || aparelhosDaMeta.some((d) => d.tipo === "celular") ? "app" : undefined}
+      juntoDaMeta={juntoDaMeta} />
   );
   // Onde o gráfico entra em tela larga. Esticado (`*:flex-1`), ele acompanha a altura do que está
   // ao lado.
