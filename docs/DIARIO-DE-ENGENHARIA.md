@@ -15928,6 +15928,26 @@ Git. [Figura atualizada](img/exp-07/qualidade-psg-audio.png).
 
 ---
 
+# 2026-12-07 (iii) | UI-64, resumo pessoal da noite
+
+**O problema, como foi entendido no início.** A tela mostra uso do aparelho. O autor pediu uma medida da noite registrada que possa ser comparada com o próprio histórico no mesmo instrumento. O contador anterior soma épocas marcadas e não identifica gestos individuais.
+
+**Hipótese.** Os minutos registrados com movimento por hora medida podem informar a diferença em relação ao histórico da pessoa sem equiparar os aparelhos ou fazer uma avaliação do sono.
+
+**O que foi testado, e como.** No Windows, rodei o cálculo do frontend sobre as exportações do autor em dados locais. Conferi o SHA-256 do CSV com o valor enviado pelo autor. Cruzei os quatro pares de sessões com os históricos que têm identificadores. As noites de 10/11 e 11/11 do celular, de 17/11 do travesseiro e de 01/12 do celular tiveram aparelho atribuído pelo inventário. O travesseiro de 26/11 teve 17 linhas adicionais no CSV dentro da sessão identificada. Usei épocas de 30 s, confirmadas nas exportações com duração e no protocolo em vigor. Não foi usada conta demo.
+
+**Resultado medido.** Com a medida nova, só 2 das 12 sessões tinham cinco noites anteriores elegíveis. A comparação descritiva P25 a P75 daria 2 acima e 0 abaixo. P10 a P90 dá 1 acima e 0 abaixo, com a outra dentro da faixa. O teste sintético deu 6 min de movimento por hora medida, contra 3 pela janela de relógio. As quatro mutações do denominador, do filtro de aparelho, da faixa e do mínimo foram acusadas pelos testes e restauradas.
+
+**Adaptação.** A função usa `fracaoEmMovimento × 60`. A regra fixada é a mediana e P10 a P90 inclusivos, com interpolação linear, sobre até 14 noites anteriores válidas do mesmo `device_id`. Sessões com menos de 3 h medidas e registros de bancada não entram. Se houver duas sessões válidas na mesma data local, conta a de maior tempo medido. A consulta usa o cursor existente, descarta bordas incompletas e para quando a referência está completa ou o histórico termina. O resumo aparece na Noite e junto à meta no Início. A meta fica onde estava. Posição, respiração e horários ficam fora, conforme a revisão das seções 7.3 e 7.10 do TCC e do contrato de horários.
+
+**O que deu errado no caminho.** Na preparação do plano, a revisão automática bloqueou a tentativa de consultar produção com credencial administrativa e a tentativa não foi repetida. A primeira rodada do frontend detectou um nome duplicado no Início e uma mensagem web alterada. Corrigi a colisão e restaurei a mensagem coberta pelo teste.
+
+**Risco em aberto.** O VIA-02 compara instrumentos com sensibilidades diferentes e a régua do celular mudou após as primeiras sessões. A faixa é descritiva e depende dos registros anteriores por aparelho. O teto da consulta pode produzir histórico parcial, explicitado na tela.
+
+**Procedência.** Plano e revisão aprovados pelo autor. Base `develop` `68a6b8e`. As exportações ficaram em dados locais, fora do Git.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
