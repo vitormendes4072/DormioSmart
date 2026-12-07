@@ -44,7 +44,7 @@ function diasEmSequencia(total: number, podeSerMaior = false) {
 
 export function CalendarioDoSono({
   dispositivo, demo, selecionado, aoSelecionarDia, ancora, aoNavegar, destinoDoGrafico = null,
-  contaSemRegistro = false, meta, dicaDaMeta,
+  contaSemRegistro = false, meta, dicaDaMeta, juntoDaMeta,
 }: {
   dispositivo: string | null;
   demo: boolean;
@@ -57,6 +57,7 @@ export function CalendarioDoSono({
   contaSemRegistro?: boolean;
   meta?: number | null;
   dicaDaMeta?: "travesseiro" | "app";
+  juntoDaMeta?: React.ReactNode;
 }) {
   const hoje = somarDias(new Date(), 0);
   const [aberto, setAberto] = useState(false);
@@ -136,10 +137,13 @@ export function CalendarioDoSono({
   }
 
   const grafico = (
-    <GraficoDeTempoPorDia registros={registros} referencia={data} hoje={hoje} selecionado={selecionado}
-      aoSelecionarDia={selecionarDia} carregando={carregando} falhou={dados === null}
-      parcial={dados?.truncada ?? false} recarregar={recarregar} contaSemRegistro={contaSemRegistro}
-      meta={meta} dicaDaMeta={dicaDaMeta} />
+    <>
+      <GraficoDeTempoPorDia registros={registros} referencia={data} hoje={hoje} selecionado={selecionado}
+        aoSelecionarDia={selecionarDia} carregando={carregando} falhou={dados === null}
+        parcial={dados?.truncada ?? false} recarregar={recarregar} contaSemRegistro={contaSemRegistro}
+        meta={meta} dicaDaMeta={dicaDaMeta} />
+      {juntoDaMeta}
+    </>
   );
 
   const grade = (

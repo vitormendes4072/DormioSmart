@@ -179,3 +179,20 @@ describe("as telas não falam a língua do desenvolvedor (UI-39)", () => {
     }
   });
 });
+
+it("UI-64: o resumo usa comparação pessoal e a frase de escopo aprovada", () => {
+  const arquivos = alcancados();
+  const nomes = ["components/ResumoDaNoite.tsx", "lib/resumoDaNoite.ts"];
+  const textosDoResumo = nomes.flatMap((nome) => {
+    const fonte = arquivos.find((arquivo) => relativo(arquivo) === nome);
+    expect(fonte).toBeDefined();
+    return textos(nome, readFileSync(fonte!, "utf8")).map(({ texto }) => texto);
+  });
+  const escopo = "Compara esta noite só com as suas noites anteriores neste aparelho. Não é uma avaliação do sono.";
+  expect(textosDoResumo).toContain(escopo);
+  expect(textosDoResumo).toEqual(expect.arrayContaining([
+    "Menos que o seu habitual", "Dentro do seu habitual", "Mais que o seu habitual",
+  ]));
+  const proibido = /(?<![\p{L}])(?:melhor(?:es)?|pior(?:es)?|bom|boa|ruim|saudável|normalidade|estágio|pontuação|duração do sono)(?![\p{L}])/iu;
+  expect(textosDoResumo.filter((texto) => proibido.test(texto))).toEqual([]);
+});
