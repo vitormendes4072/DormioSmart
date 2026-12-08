@@ -35,11 +35,15 @@ No modelo da cabeça, a condição de Robin liga a área de contato a um reserva
 
 A cada ciclo de 600 s, a potência de repouso é reduzida pela energia dos pulsos já contada na média de 9, 31, 45 ou 50,1 mW. O perfil de referência é de 0,33 W por 2 s, média de 1,10 mW. O pior perfil é de 0,79 W por 8 s, média de 10,53 mW, e fica fora da série de 9 mW. Para os dois perfis, modelam-se as perdas na célula a partir do caso de 4,5 mW por \(I^2R\) no pico de 300 mA. No perfil de referência, a perda é reescalada pelo quadrado da razão das potências dos dois pulsos, com tensão e resistência interna fixas. A divisão de repouso usa 1,65 mW para o sensor (500 µA × 3,3 V) e uma contribuição \(I^2R\) da célula arredondada a 0,005 mW. O passo termina em cada transição. [Estudo de energia, §7](ESTUDO-ENERGIA.md#7-aquecimento) · [Cálculos do TCC, §Z.4.2](CALCULOS-TCC.md)
 
-O controle é buscado na face de contato, na mesma cota de superfície dos dois termopares e com margem de 5 mm em relação ao contorno da elipse. A distância planar é medida da parede projetada mais próxima, considerando as duas caixas e o sensor. À resolução de amostragem de 1 mm, o afastamento informado é o menor candidato além de todos os pontos da área de busca que chegam a 0,05 °C de contribuição do dispositivo no ciclo final. Se essa distância não couber, o cenário fica sem controle adequado para estimar o ΔT atribuível. Na borda, o ponto quente pode ficar fora da área de contato, e o valor bruto inclui o gradiente térmico da cabeça. A parcela do dispositivo é então a diferença após subtrair a linha de base nos mesmos dois pontos.
+O termopar da face é selecionado pelo máximo da contribuição do dispositivo após 8 h, dentro da projeção das caixas. A contribuição é o campo com a fonte menos o campo de fundo. O mesmo ponto é usado para os três quartos. O máximo da temperatura absoluta pode estar em outro ponto por causa do calor da cabeça.
+
+O controle é buscado na área de contato, no plano da face e com margem de 5 mm em relação ao contorno da elipse. A distância em planta é medida até a parede projetada mais próxima. À resolução de 1 mm, o afastamento informado é o menor candidato além dos pontos da busca que chegam a 0,05 °C de contribuição do dispositivo no ciclo final. Se a área de contato não comportar esse afastamento, o cenário fica sem controle adequado pelo critério conservador. Nos cenários de borda, o termopar da face pode ficar fora da área de contato. As condições em cada ponto são mantidas entre a linha de base e a leitura às 8 h.
 
 ## Verificação numérica e reprodução
 
 Os testes pequenos comparam a solução com \(P/(4\pi k r)\) no exterior da fonte esférica e com \(P\,\mathrm{erfc}(r/(2\sqrt{\alpha t}))/(4\pi k r)\) para uma fonte pontual ligada em \(t=0\). As tolerâncias pré-fixadas são 5% na solução analítica, 1% no balanço estacionário, 2% na convergência da métrica em refinamentos independentes e 5% nas razões dos controles positivos de potência e condutividade. O teste verifica ainda que um ponto frio fora da área da cabeça não pode ser usado como controle. No pulso, o balanço integra perda pelos contornos e variação da energia armazenada no último ciclo.
+
+No cenário de referência do teste do RD-12 (centro coberto, 50,1 mW, pior pulso, malha local de 8 mm), a tolerância da variação entre os quartos a 20, 25 e 30 °C foi fixada em 10⁻⁹ °C antes da execução. O teste exige as mesmas coordenadas e compara o ΔT corrigido com o máximo local da fonte menos sua contribuição no controle. Repor o máximo da temperatura absoluta fez o teste falhar, com variação de 0,0881 °C.
 
 ### Execução
 
@@ -55,77 +59,79 @@ Para rodar o teste do CI e reproduzir as séries completas localmente, usar Pyth
 
 Simulador da rodada local em Windows no commit `8253ffb`, Python 3.13.5, NumPy 2.3.1, SciPy 1.17.0 e Matplotlib 3.10.3. Verificação adicional do ponto físico fixo em `7fc3440`. Refinamentos da borda coberta e do fundo térmico, além das figuras anotadas, reproduzíveis no commit `eac5a4e`. Na rodada local, os cenários foram também distribuídos por geometria, com os mesmos parâmetros listados nos comandos. Os seis ciclos finais usam os passos nominais. Os ciclos iniciais usam até quatro vezes esses passos e continuam alinhados às transições. No refinamento temporal, os limites dos dois trechos são reduzidos pela metade.
 
+As tabelas corrigidas foram recalculadas em Windows no commit fe7188f, com os comandos de cenários e de fundo acima. As figuras e verificações do campo térmico usam os mesmos campos da rodada original.
+
 Verificações pequenas locais com erro de 0,63% em regime e 2,68% no transiente analítico, e variação de 0,56% na malha e 0,069% no tempo da caixa de teste. As razões de controle foram 2,00 para dobrar P e 0,50 para dobrar k, como esperado. As cópias locais com cada alteração neutralizada falharam com as razões 1,00 no respectivo teste.
 
 Como checagem cruzada opcional, no SolidWorks Simulation térmico, reconstruir o bloco e os cases, atribuir as mesmas capacidades e condutividades, converter as resistências superficiais em coeficientes \(1/R''\) com os mesmos reservatórios, estabilizar o fundo e então simular 8 h. Usar os mesmos pontos de observação e a mesma fase do pulso. A checagem fica fora do ensaio confirmatório. [Procedimento do SolidWorks](https://help.solidworks.com/2021/english/SolidWorks/cworks/t_Performing_Thermal_Analysis.htm)
 
 ## Resultados em 8 h
 
-O **ΔT atribuível ao dispositivo** é o resultado principal. A coluna **ΔT corrigido** aplica a fórmula do RD-12 aos mesmos pontos em cada cenário. Os valores acima de **1 °C** aparecem em negrito na coluna corrigida. Nas colunas com três valores, a ordem é quarto a 20, 25 e 30 °C. O **ΔT local máximo** é a maior elevação por causa da fonte sobre as caixas, medida em relação ao campo sem geração no próprio ponto. O **ΔT bruto** é apenas informativo. O asterisco indica que o ponto quente na borda fica fora do contato da cabeça, enquanto o controle continua sob ela. Placa e célula são médias do volume na leitura de 8 h.
+O **ΔT atribuível ao dispositivo** é a medida principal. A coluna **ΔT corrigido** tem um valor por cenário porque a solução linear com propriedades e resistências fixas dá a mesma contribuição nos três quartos. Nas colunas com três valores, a ordem é 20, 25 e 30 °C. **ΔT local máximo** é a elevação da fonte no termopar da face. A diferença para o ΔT corrigido é a contribuição da fonte no controle, de até 0,041 °C na leitura de 8 h. Os valores corrigidos acima de 1 °C estão em negrito. O bruto é informativo. O asterisco indica que a face está fora da área de contato da cabeça, com o controle sob ela. Placa e célula são médias do volume na leitura de 8 h.
 
 ### Centro
 
 | mW | Perfil | ΔT corrigido (°C) | ΔT local máximo (°C) | ΔT bruto (°C) | Placa (°C) | Célula (°C) | Ondulação placa / face (°C) | Controle (mm) |
 |---:|---|---|---:|---|---|---|---|---:|
-| 9,0 | constante | 0,029 / 0,029 / 0,034 | 0,076 | 0,04 / 0,04 / 0,03 | 29,9 / 32,2 / 34,4 | 28,9 / 31,3 / 33,7 | 0,0000 / 0,0000 | 4,0 |
-| 9,0 | referência | 0,029 / 0,029 / 0,034 | 0,077 | 0,04 / 0,04 / 0,03 | 29,9 / 32,2 / 34,4 | 28,9 / 31,3 / 33,7 | 0,0256 / 0,0001 | 4,0 |
-| 31,0 | constante | 0,125 / 0,125 / 0,215 | 0,239 | 0,26 / 0,22 / 0,20 | 31,5 / 33,7 / 36,0 | 28,9 / 31,3 / 33,7 | 0,0001 / 0,0000 | 34,0 |
-| 31,0 | referência | 0,125 / 0,125 / 0,215 | 0,239 | 0,26 / 0,22 / 0,20 | 31,5 / 33,7 / 36,0 | 28,9 / 31,3 / 33,7 | 0,0256 / 0,0001 | 34,0 |
-| 31,0 | pior | 0,125 / 0,125 / 0,216 | 0,240 | 0,27 / 0,23 / 0,20 | 31,4 / 33,7 / 35,9 | 28,9 / 31,3 / 33,7 | 0,2420 / 0,0014 | 35,0 |
-| 45,0 | constante | 0,187 / 0,259 / 0,324 | 0,342 | 0,64 / 0,52 / 0,43 | 32,5 / 34,7 / 37,0 | 28,9 / 31,3 / 33,7 | 0,0001 / 0,0001 | 49,0 |
-| 45,0 | referência | 0,187 / 0,259 / 0,324 | 0,342 | 0,64 / 0,52 / 0,43 | 32,5 / 34,7 / 37,0 | 28,9 / 31,3 / 33,7 | 0,0256 / 0,0001 | 49,0 |
-| 45,0 | pior | 0,187 / 0,259 / 0,325 | 0,343 | 0,64 / 0,52 / 0,43 | 32,4 / 34,7 / 36,9 | 28,9 / 31,3 / 33,8 | 0,2420 / 0,0014 | 49,0 |
-| 50,1 | constante | 0,195 / 0,313 / 0,346 | 0,380 | 0,73 / 0,59 / 0,49 | 32,8 / 35,1 / 37,4 | 29,0 / 31,4 / 33,8 | 0,0001 / 0,0001 | 50,7 |
-| 50,1 | referência | 0,195 / 0,313 / 0,347 | 0,380 | 0,73 / 0,59 / 0,49 | 32,8 / 35,1 / 37,4 | 29,0 / 31,4 / 33,8 | 0,0255 / 0,0001 | 50,7 |
-| 50,1 | pior | 0,234 / 0,314 / 0,347 | 0,381 | 0,73 / 0,59 / 0,49 | 32,8 / 35,0 / 37,3 | 29,0 / 31,4 / 33,8 | 0,2420 / 0,0014 | 50,7 |
+| 9,0 | constante | 0,068 | 0,076 | -0,14 / -0,08 / -0,02 | 29,9 / 32,2 / 34,4 | 28,9 / 31,3 / 33,7 | 0,0000 / 0,0000 | 4,0 |
+| 9,0 | referência | 0,068 | 0,077 | -0,14 / -0,08 / -0,02 | 29,9 / 32,2 / 34,4 | 28,9 / 31,3 / 33,7 | 0,0256 / 0,0001 | 4,0 |
+| 31,0 | constante | 0,222 | 0,239 | 0,15 / 0,17 / 0,19 | 31,5 / 33,7 / 36,0 | 28,9 / 31,3 / 33,7 | 0,0001 / 0,0000 | 34,0 |
+| 31,0 | referência | 0,222 | 0,239 | 0,15 / 0,17 / 0,19 | 31,5 / 33,7 / 36,0 | 28,9 / 31,3 / 33,7 | 0,0256 / 0,0001 | 34,0 |
+| 31,0 | pior | 0,223 | 0,240 | 0,16 / 0,18 / 0,20 | 31,4 / 33,7 / 35,9 | 28,9 / 31,3 / 33,7 | 0,2420 / 0,0014 | 35,0 |
+| 45,0 | constante | 0,324 | 0,342 | 0,57 / 0,50 / 0,43 | 32,5 / 34,7 / 37,0 | 28,9 / 31,3 / 33,7 | 0,0001 / 0,0001 | 49,0 |
+| 45,0 | referência | 0,324 | 0,342 | 0,57 / 0,50 / 0,43 | 32,5 / 34,7 / 37,0 | 28,9 / 31,3 / 33,7 | 0,0256 / 0,0001 | 49,0 |
+| 45,0 | pior | 0,325 | 0,343 | 0,57 / 0,50 / 0,43 | 32,4 / 34,7 / 36,9 | 28,9 / 31,3 / 33,8 | 0,2420 / 0,0014 | 49,0 |
+| 50,1 | constante | 0,347 | 0,380 | 0,68 / 0,58 / 0,48 | 32,8 / 35,1 / 37,4 | 29,0 / 31,4 / 33,8 | 0,0001 / 0,0001 | 50,7 |
+| 50,1 | referência | 0,347 | 0,380 | 0,68 / 0,58 / 0,48 | 32,8 / 35,1 / 37,4 | 29,0 / 31,4 / 33,8 | 0,0255 / 0,0001 | 50,7 |
+| 50,1 | pior | 0,348 | 0,381 | 0,68 / 0,58 / 0,48 | 32,8 / 35,0 / 37,3 | 29,0 / 31,4 / 33,8 | 0,2420 / 0,0014 | 50,7 |
 
 ### Centro coberto
 
 | mW | Perfil | ΔT corrigido (°C) | ΔT local máximo (°C) | ΔT bruto (°C) | Placa (°C) | Célula (°C) | Ondulação placa / face (°C) | Controle (mm) |
 |---:|---|---|---:|---|---|---|---|---:|
-| 9,0 | constante | 0,029 / 0,029 / 0,034 | 0,077 | 0,04 / 0,03 / 0,03 | 30,1 / 32,3 / 34,5 | 29,3 / 31,6 / 33,8 | 0,0000 / 0,0000 | 4,0 |
-| 9,0 | referência | 0,029 / 0,029 / 0,034 | 0,077 | 0,04 / 0,03 / 0,03 | 30,1 / 32,3 / 34,5 | 29,3 / 31,6 / 33,8 | 0,0256 / 0,0001 | 4,0 |
-| 31,0 | constante | 0,127 / 0,127 / 0,217 | 0,239 | 0,34 / 0,28 / 0,23 | 31,7 / 33,9 / 36,1 | 29,3 / 31,6 / 33,9 | 0,0001 / 0,0001 | 42,0 |
-| 31,0 | referência | 0,127 / 0,127 / 0,217 | 0,239 | 0,34 / 0,28 / 0,23 | 31,7 / 33,9 / 36,1 | 29,3 / 31,6 / 33,9 | 0,0256 / 0,0001 | 42,0 |
-| 31,0 | pior | 0,127 / 0,127 / 0,218 | 0,240 | 0,36 / 0,29 / 0,24 | 31,6 / 33,8 / 36,0 | 29,3 / 31,6 / 33,9 | 0,2420 / 0,0014 | 43,0 |
-| 45,0 | constante | 0,174 / 0,247 / 0,312 | 0,343 | 0,62 / 0,50 / 0,42 | 32,7 / 34,9 / 37,1 | 29,4 / 31,7 / 33,9 | 0,0001 / 0,0001 | 50,7 |
-| 45,0 | referência | 0,174 / 0,247 / 0,312 | 0,343 | 0,62 / 0,50 / 0,42 | 32,7 / 34,9 / 37,1 | 29,4 / 31,7 / 33,9 | 0,0255 / 0,0001 | 50,7 |
-| 45,0 | pior | 0,187 / 0,259 / 0,325 | 0,344 | 0,64 / 0,52 / 0,43 | 32,7 / 34,9 / 37,1 | 29,4 / 31,7 / 33,9 | 0,2420 / 0,0014 | 51,0 |
-| 50,1 | constante | 0,226 / 0,306 / 0,340 | 0,380 | 1,11 / 0,85 / 0,64 | 33,1 / 35,3 / 37,5 | 29,4 / 31,7 / 33,9 | 0,0001 / 0,0001 | 57,7 |
-| 50,1 | referência | 0,226 / 0,306 / 0,340 | 0,381 | 1,11 / 0,85 / 0,64 | 33,1 / 35,3 / 37,5 | 29,4 / 31,7 / 33,9 | 0,0255 / 0,0001 | 57,7 |
-| 50,1 | pior | 0,226 / 0,307 / 0,341 | 0,382 | 1,11 / 0,85 / 0,64 | 33,0 / 35,2 / 37,4 | 29,4 / 31,7 / 33,9 | 0,2420 / 0,0013 | 57,7 |
+| 9,0 | constante | 0,068 | 0,077 | -0,14 / -0,08 / -0,02 | 30,1 / 32,3 / 34,5 | 29,3 / 31,6 / 33,8 | 0,0000 / 0,0000 | 4,0 |
+| 9,0 | referência | 0,069 | 0,077 | -0,14 / -0,08 / -0,02 | 30,1 / 32,3 / 34,5 | 29,3 / 31,6 / 33,8 | 0,0256 / 0,0001 | 4,0 |
+| 31,0 | constante | 0,224 | 0,239 | 0,24 / 0,24 / 0,23 | 31,7 / 33,9 / 36,1 | 29,3 / 31,6 / 33,9 | 0,0001 / 0,0001 | 42,0 |
+| 31,0 | referência | 0,224 | 0,239 | 0,24 / 0,24 / 0,23 | 31,7 / 33,9 / 36,1 | 29,3 / 31,6 / 33,9 | 0,0256 / 0,0001 | 42,0 |
+| 31,0 | pior | 0,225 | 0,240 | 0,26 / 0,25 / 0,24 | 31,6 / 33,8 / 36,0 | 29,3 / 31,6 / 33,9 | 0,2420 / 0,0014 | 43,0 |
+| 45,0 | constante | 0,312 | 0,343 | 0,56 / 0,49 / 0,41 | 32,7 / 34,9 / 37,1 | 29,4 / 31,7 / 33,9 | 0,0001 / 0,0001 | 50,7 |
+| 45,0 | referência | 0,312 | 0,343 | 0,56 / 0,49 / 0,41 | 32,7 / 34,9 / 37,1 | 29,4 / 31,7 / 33,9 | 0,0255 / 0,0001 | 50,7 |
+| 45,0 | pior | 0,325 | 0,344 | 0,58 / 0,51 / 0,43 | 32,7 / 34,9 / 37,1 | 29,4 / 31,7 / 33,9 | 0,2420 / 0,0014 | 51,0 |
+| 50,1 | constante | 0,340 | 0,380 | 1,06 / 0,85 / 0,64 | 33,1 / 35,3 / 37,5 | 29,4 / 31,7 / 33,9 | 0,0001 / 0,0001 | 57,7 |
+| 50,1 | referência | 0,340 | 0,381 | 1,06 / 0,85 / 0,64 | 33,1 / 35,3 / 37,5 | 29,4 / 31,7 / 33,9 | 0,0255 / 0,0001 | 57,7 |
+| 50,1 | pior | 0,341 | 0,382 | 1,06 / 0,85 / 0,64 | 33,0 / 35,2 / 37,4 | 29,4 / 31,7 / 33,9 | 0,2420 / 0,0013 | 57,7 |
 
 ### Borda
 
 | mW | Perfil | ΔT corrigido (°C) | ΔT local máximo (°C) | ΔT bruto (°C) | Placa (°C) | Célula (°C) | Ondulação placa / face (°C) | Controle (mm) |
 |---:|---|---|---:|---|---|---|---|---:|
-| 9,0 | constante | 0,204 / 0,206 / 0,206 | 0,207 | -14,51* / -10,18* / -5,85* | 20,7 / 25,7 / 30,6 | 20,1 / 25,1 / 30,0 | 0,0000 / 0,0000 | 133,7 |
-| 9,0 | referência | 0,205 / 0,207 / 0,207 | 0,208 | -14,51* / -10,18* / -5,85* | 20,7 / 25,7 / 30,6 | 20,1 / 25,1 / 30,0 | 0,0256 / 0,0003 | 133,7 |
-| 31,0 | constante | 0,644 / 0,645 / 0,645 | 0,648 | -14,07* / -9,74* / -5,41* | 22,3 / 27,2 / 32,2 | 20,1 / 25,1 / 30,1 | 0,0001 / 0,0001 | 133,7 |
-| 31,0 | referência | 0,645 / 0,645 / 0,645 | 0,648 | -14,07* / -9,74* / -5,41* | 22,3 / 27,2 / 32,2 | 20,1 / 25,1 / 30,1 | 0,0256 / 0,0003 | 133,7 |
-| 31,0 | pior | 0,648 / 0,648 / 0,648 | 0,652 | -14,07* / -9,74* / -5,41* | 22,2 / 27,2 / 32,1 | 20,1 / 25,1 / 30,1 | 0,2421 / 0,0030 | 133,7 |
-| 45,0 | constante | 0,923 / 0,923 / 0,923 | 0,928 | -13,79* / -9,46* / -5,14* | 23,3 / 28,2 / 33,2 | 20,1 / 25,1 / 30,1 | 0,0001 / 0,0001 | 133,7 |
-| 45,0 | referência | 0,924 / 0,924 / 0,924 | 0,929 | -13,79* / -9,46* / -5,13* | 23,2 / 28,2 / 33,2 | 20,1 / 25,1 / 30,1 | 0,0256 / 0,0003 | 133,7 |
-| 45,0 | pior | 0,927 / 0,927 / 0,927 | 0,932 | -13,79* / -9,46* / -5,13* | 23,2 / 28,2 / 33,1 | 20,2 / 25,1 / 30,1 | 0,2420 / 0,0030 | 133,7 |
-| 50,1 | constante | **1,025** / **1,025** / **1,025** | 1,031 | -13,69* / -9,36* / -5,03* | 23,6 / 28,6 / 33,6 | 20,2 / 25,1 / 30,1 | 0,0001 / 0,0001 | 133,7 |
-| 50,1 | referência | **1,025** / **1,025** / **1,025** | 1,031 | -13,69* / -9,36* / -5,03* | 23,6 / 28,6 / 33,6 | 20,2 / 25,1 / 30,1 | 0,0256 / 0,0003 | 133,7 |
-| 50,1 | pior | **1,029** / **1,029** / **1,029** | 1,034 | -13,69* / -9,36* / -5,03* | 23,6 / 28,5 / 33,5 | 20,2 / 25,2 / 30,1 | 0,2420 / 0,0030 | 133,7 |
+| 9,0 | constante | 0,206 | 0,207 | -14,51* / -10,18* / -5,85* | 20,7 / 25,7 / 30,6 | 20,1 / 25,1 / 30,0 | 0,0000 / 0,0000 | 133,7 |
+| 9,0 | referência | 0,207 | 0,208 | -14,51* / -10,18* / -5,85* | 20,7 / 25,7 / 30,6 | 20,1 / 25,1 / 30,0 | 0,0256 / 0,0003 | 133,7 |
+| 31,0 | constante | 0,645 | 0,648 | -14,07* / -9,74* / -5,41* | 22,3 / 27,2 / 32,2 | 20,1 / 25,1 / 30,1 | 0,0001 / 0,0001 | 133,7 |
+| 31,0 | referência | 0,645 | 0,648 | -14,07* / -9,74* / -5,41* | 22,3 / 27,2 / 32,2 | 20,1 / 25,1 / 30,1 | 0,0256 / 0,0003 | 133,7 |
+| 31,0 | pior | 0,648 | 0,652 | -14,07* / -9,74* / -5,41* | 22,2 / 27,2 / 32,1 | 20,1 / 25,1 / 30,1 | 0,2421 / 0,0030 | 133,7 |
+| 45,0 | constante | 0,923 | 0,928 | -13,79* / -9,46* / -5,14* | 23,3 / 28,2 / 33,2 | 20,1 / 25,1 / 30,1 | 0,0001 / 0,0001 | 133,7 |
+| 45,0 | referência | 0,924 | 0,929 | -13,79* / -9,46* / -5,13* | 23,2 / 28,2 / 33,2 | 20,1 / 25,1 / 30,1 | 0,0256 / 0,0003 | 133,7 |
+| 45,0 | pior | 0,927 | 0,932 | -13,79* / -9,46* / -5,13* | 23,2 / 28,2 / 33,1 | 20,2 / 25,1 / 30,1 | 0,2420 / 0,0030 | 133,7 |
+| 50,1 | constante | **1,025** | 1,031 | -13,69* / -9,36* / -5,03* | 23,6 / 28,6 / 33,6 | 20,2 / 25,1 / 30,1 | 0,0001 / 0,0001 | 133,7 |
+| 50,1 | referência | **1,025** | 1,031 | -13,69* / -9,36* / -5,03* | 23,6 / 28,6 / 33,6 | 20,2 / 25,1 / 30,1 | 0,0256 / 0,0003 | 133,7 |
+| 50,1 | pior | **1,029** | 1,034 | -13,69* / -9,36* / -5,03* | 23,6 / 28,5 / 33,5 | 20,2 / 25,2 / 30,1 | 0,2420 / 0,0030 | 133,7 |
 
 ### Borda coberta
 
 | mW | Perfil | ΔT corrigido (°C) | ΔT local máximo (°C) | ΔT bruto (°C) | Placa (°C) | Célula (°C) | Ondulação placa / face (°C) | Controle (mm) |
 |---:|---|---|---:|---|---|---|---|---:|
-| 9,0 | constante | 0,335 / 0,335 / 0,335 | 0,338 | -14,63* / -10,23* / -5,83* | 20,8 / 25,8 / 30,7 | 20,1 / 25,1 / 30,1 | 0,0000 / 0,0000 | 133,7 |
-| 9,0 | referência | 0,335 / 0,335 / 0,335 | 0,339 | -14,63* / -10,23* / -5,83* | 20,8 / 25,7 / 30,7 | 20,1 / 25,1 / 30,1 | 0,0256 / 0,0004 | 133,7 |
-| 31,0 | constante | **1,054** / **1,054** / **1,054** | 1,063 | -13,91* / -9,51* / -5,11* | 22,4 / 27,4 / 32,4 | 20,2 / 25,2 / 30,1 | 0,0001 / 0,0002 | 133,7 |
-| 31,0 | referência | **1,055** / **1,055** / **1,055** | 1,064 | -13,91* / -9,51* / -5,11* | 22,4 / 27,4 / 32,3 | 20,2 / 25,2 / 30,1 | 0,0255 / 0,0004 | 133,7 |
-| 31,0 | pior | **1,060** / **1,060** / **1,060** | 1,070 | -13,91* / -9,50* / -5,10* | 22,4 / 27,3 / 32,3 | 20,2 / 25,2 / 30,1 | 0,2419 / 0,0040 | 133,7 |
-| 45,0 | constante | **1,512** / **1,512** / **1,513** | 1,525 | -13,45* / -9,05* / -4,65* | 23,5 / 28,4 / 33,4 | 20,2 / 25,2 / 30,2 | 0,0002 / 0,0002 | 133,7 |
-| 45,0 | referência | **1,513** / **1,513** / **1,513** | 1,526 | -13,45* / -9,05* / -4,65* | 23,5 / 28,4 / 33,4 | 20,2 / 25,2 / 30,2 | 0,0255 / 0,0004 | 133,7 |
-| 45,0 | pior | **1,518** / **1,518** / **1,519** | 1,531 | -13,45* / -9,05* / -4,64* | 23,4 / 28,4 / 33,3 | 20,2 / 25,2 / 30,2 | 0,2419 / 0,0040 | 133,7 |
-| 50,1 | constante | **1,679** / **1,679** / **1,679** | 1,693 | -13,29* / -8,89* / -4,48* | 23,9 / 28,8 / 33,8 | 20,2 / 25,2 / 30,2 | 0,0002 / 0,0003 | 133,7 |
-| 50,1 | referência | **1,679** / **1,679** / **1,680** | 1,694 | -13,29* / -8,89* / -4,48* | 23,9 / 28,8 / 33,8 | 20,3 / 25,2 / 30,2 | 0,0255 / 0,0004 | 133,7 |
-| 50,1 | pior | **1,685** / **1,685** / **1,686** | 1,700 | -13,28* / -8,88* / -4,48* | 23,8 / 28,8 / 33,7 | 20,3 / 25,2 / 30,2 | 0,2418 / 0,0040 | 133,7 |
+| 9,0 | constante | 0,336 | 0,338 | -14,64* / -10,23* / -5,83* | 20,8 / 25,8 / 30,7 | 20,1 / 25,1 / 30,1 | 0,0000 / 0,0000 | 133,7 |
+| 9,0 | referência | 0,337 | 0,339 | -14,64* / -10,23* / -5,83* | 20,8 / 25,7 / 30,7 | 20,1 / 25,1 / 30,1 | 0,0256 / 0,0004 | 133,7 |
+| 31,0 | constante | **1,057** | 1,063 | -13,92* / -9,51* / -5,11* | 22,4 / 27,4 / 32,4 | 20,2 / 25,2 / 30,1 | 0,0001 / 0,0002 | 133,7 |
+| 31,0 | referência | **1,057** | 1,064 | -13,92* / -9,51* / -5,11* | 22,4 / 27,4 / 32,3 | 20,2 / 25,2 / 30,1 | 0,0255 / 0,0004 | 133,7 |
+| 31,0 | pior | **1,063** | 1,070 | -13,91* / -9,51* / -5,10* | 22,4 / 27,3 / 32,3 | 20,2 / 25,2 / 30,1 | 0,2419 / 0,0040 | 133,7 |
+| 45,0 | constante | **1,515** | 1,525 | -13,46* / -9,05* / -4,65* | 23,5 / 28,4 / 33,4 | 20,2 / 25,2 / 30,2 | 0,0002 / 0,0002 | 133,7 |
+| 45,0 | referência | **1,516** | 1,526 | -13,46* / -9,05* / -4,65* | 23,5 / 28,4 / 33,4 | 20,2 / 25,2 / 30,2 | 0,0255 / 0,0004 | 133,7 |
+| 45,0 | pior | **1,521** | 1,531 | -13,45* / -9,05* / -4,64* | 23,4 / 28,4 / 33,3 | 20,2 / 25,2 / 30,2 | 0,2419 / 0,0040 | 133,7 |
+| 50,1 | constante | **1,682** | 1,693 | -13,29* / -8,89* / -4,48* | 23,9 / 28,8 / 33,8 | 20,2 / 25,2 / 30,2 | 0,0002 / 0,0003 | 133,7 |
+| 50,1 | referência | **1,683** | 1,694 | -13,29* / -8,89* / -4,48* | 23,9 / 28,8 / 33,8 | 20,3 / 25,2 / 30,2 | 0,0255 / 0,0004 | 133,7 |
+| 50,1 | pior | **1,688** | 1,700 | -13,29* / -8,88* / -4,48* | 23,8 / 28,8 / 33,7 | 20,3 / 25,2 / 30,2 | 0,2418 / 0,0040 | 133,7 |
 
 ### Refinamentos, balanço e tempo de aquecimento
 
@@ -133,9 +139,9 @@ O **ΔT atribuível ao dispositivo** é o resultado principal. A coluna **ΔT co
 - **Coberto**. ΔT da fonte de 0,38403, 0,38166 e 0,38076 °C. Variações de 0,62% na malha e 0,24% no passo. Ondulação de face de 0,00135 °C no passo adotado e 0,00143 °C no refinado.
 - **Borda coberta**. ΔT da fonte de 1,72581, 1,69956 e 1,69559 °C. Variações de 1,54% na malha e 0,23% no passo. Ondulação de face de 0,00396 °C no passo adotado e 0,00385 °C no refinado.
 
-Dos 66 comparativos com os dois pontos sob a cabeça, três tiveram diferença bruta acima de 1 °C. Todos ocorreram no centro coberto, a 20 °C e 50,1 mW. Em nenhum deles o dispositivo causou a ultrapassagem. O ΔT corrigido ficou em cerca de 0,23 °C nos três perfis. A 25 °C, no mesmo cenário, com o pior pulso, aumentar de 45 para 50,1 mW elevou a diferença bruta de 0,52 para 0,85 °C, enquanto a diferença corrigida passou de 0,26 para 0,31 °C. O afastamento do controle mudou de 51,0 para 57,7 mm e deslocou a leitura para outra parte do gradiente térmico da cabeça. A maior alteração absoluta pelo refinamento do campo de fundo nesses 66 comparativos foi de 0,014 °C.
+Os mesmos três dos 66 comparativos com os dois pontos sob a cabeça da PR 379 superam 1 °C no bruto, um por perfil no centro coberto a 20 °C e 50,1 mW. No ponto de maior contribuição, a diferença bruta fica entre 1,058 e 1,059 °C e o ΔT corrigido entre **0,340 e 0,341 °C**. A ultrapassagem bruta vem do campo térmico da cabeça. Em todos os comparativos desse grupo, o ΔT corrigido fica abaixo de 1 °C.
 
-**Borda coberta.** O ΔT corrigido supera 1 °C já em **31 mW**, com 1,054 a 1,060 °C entre os perfis, e chega a 1,686 °C a 50,1 mW. Na borda livre, a ultrapassagem aparece em 50,1 mW. A posição da cabeça e as condições de cobertura fazem parte da descrição do cenário a reproduzir no ensaio.
+**Borda coberta.** O ΔT corrigido ultrapassa 1 °C já em **31 mW**, entre 1,057 e 1,063 °C nos três perfis, e chega a 1,688 °C a 50,1 mW. Na borda livre, a ultrapassagem aparece em 50,1 mW. A posição da cabeça e a cobertura fazem parte da descrição do cenário a reproduzir no ensaio.
 
 Em todos os quartos e cenários, as médias da placa em 8 h ficaram entre 20,7 e 37,5 °C. Na célula, ficaram entre 20,1 e 33,9 °C.
 
@@ -150,9 +156,9 @@ Os percentuais acima de 100% comparam o fim do ciclo com o regime de potência c
 
 ### Caso para dimensionar a bancada e cenário ilustrativo de falha
 
-No centro, para 50,1 mW, pulso pior e quarto a 25 °C, o controle estimado fica a pelo menos **50,7 mm** da caixa mais próxima, arredondado para cima a **51 mm no roteiro**. O ponto calculado tem coordenadas (x, y) de 34,3 e 31,5 cm a partir do canto, e o ponto quente, de 32,6 e 24,9 cm. A contribuição no controle no último ciclo é de 0,0334 °C. A diferença bruta em 8 h é de 0,590 °C e a parcela do dispositivo nos mesmos pontos, de 0,314 °C.
+No centro livre, com 50,1 mW, pior pulso e quarto a 25 °C, o ΔT corrigido é de 0,348 °C, o máximo local é de 0,381 °C e o bruto é de 0,581 °C. A contribuição no controle no último ciclo é de 0,0334 °C. O controle fica a 50,7 mm da caixa mais próxima, arredondados para pelo menos 51 mm no roteiro.
 
-Para o perfil de referência de 31 mW a 25 °C, o ΔT corrigido é de 0,125 °C e o bruto, de 0,220 °C. O controle desse cenário fica a 34,0 mm da caixa mais próxima.
+Para o perfil de referência de 31 mW a 25 °C, o ΔT corrigido é de 0,222 °C e o bruto, de 0,170 °C. O controle desse cenário fica a 34,0 mm da caixa mais próxima.
 
 | Fonte contínua em 8 h | 1 °C | 2 °C | 3 °C |
 |---|---:|---:|---:|
@@ -175,7 +181,7 @@ Nos extremos de menor área de contato, maior resistência de cabelo ou maior re
 
 ## Limites de interpretação
 
-Mesmo com os dois termopares na área de contato, o gradiente da cabeça pode fazer o valor bruto passar pelo limiar de 1 °C. A verificação adicional no centro livre com quarto a 25 °C repetiu um controle físico (x = 32,5 cm, y = 17,9 cm, afastamento de 55 mm). Antes do refinamento separado da cabeça, nesse ponto a diferença bruta variou de 1,87 °C a 2,39 °C, enquanto a parcela do dispositivo ficou entre 0,310 °C e 0,305 °C. Para evitar atribuir à fonte um erro do campo de fundo, a etapa fundo resolve o problema estacionário da cabeça com planos adicionais na região do contato, a cada 5 e 3,5 mm, e interpola nos mesmos pontos físicos. O relatório soma a estimativa da fonte transiente ao fundo da malha mais fina. A incerteza do comparativo bruto inclui a geometria e a resistência de contato reais e justifica medir a linha de base.
+O campo de fundo da cabeça é calculado em regime estacionário com planos adicionais na região de contato, a cada 5 e 3,5 mm, e interpolado nos mesmos pontos físicos. O fundo da malha mais fina entra na diferença bruta. Sua contribuição desaparece na subtração entre ligado e desligado quando os contornos permanecem iguais. Na bancada, preservar a carga térmica e os dois pontos entre as etapas é parte da medição do RD-12.
 
 - A Espressif especifica **temperatura ambiente de operação de −40 a 85 °C** para o módulo ESP32-WROOM-32. A temperatura do bloco equivalente da placa permite uma comparação de escala. O ar junto ao módulo exigiria uma região de ar resolvida e a temperatura de junção exigiria um modelo do encapsulamento e do chip. A corrente de referência a 25 °C continua sendo uma hipótese do orçamento energético, com magnitude do erro **NÃO CONFERIDA** enquanto faltar a medida de corrente nas temperaturas internas do ensaio. [Espressif, datasheet ESP32-WROOM-32, §1](https://documentation.espressif.com/esp32-wroom-32_datasheet_en.pdf)
 - O limite de descarga da Rontek exata está **NÃO CONFERIDO**. A ficha de segurança localizada identifica uma IFR 18650 de 3,2 V e 2 000 mAh, sem faixa de temperatura de descarga que permita comparar a unidade do projeto. As propriedades de transferência de calor de Drake et al. descrevem uma célula de referência. [Ficha de segurança Rontek](https://asset.eezybridge.com/036e8776-ae5a-43ac-ae6b-dc8bc075bfab/11243892) · [Drake et al.](https://mentis.uta.edu/dashboard/file/download/id/140499#page=6)
@@ -184,8 +190,13 @@ Mesmo com os dois termopares na área de contato, o gradiente da cabeça pode fa
 
 ## Roteiro para o ensaio com dois termopares
 
+**Reservar pelo menos 14 h de registro**, com 6 h de linha de base e 8 h de operação, além do tempo de montagem e conferência dos canais. Se a linha de base ainda estiver variando, prolongar a etapa com o dispositivo desligado.
+
 1. Definir e registrar a geometria real, a posição das duas caixas, a profundidade, o enchimento, a condição de apoio e a área de contato. Para repetir uma condição controlada, usar uma carga térmica estável e reproduzível com o mesmo contato nos dois pontos. Manter o carregador fora do travesseiro.
-2. Fixar o primeiro termopar na face diretamente acima do ponto quente previsto, rente ao tecido. Fixar o segundo no mesmo plano do tecido, com a mesma fixação e sob a mesma área de contato. Medir o afastamento em planta até a borda da caixa mais próxima. Para a montagem central livre provisória, usar pelo menos 51 mm para o pior perfil. Se a distância mínima simulada não couber sob a cabeça, registrar a limitação e rever o arranjo do ensaio antes da comparação.
+2. **Fixar o termopar de face no ponto de maior contribuição do dispositivo após 8 h.** Deixar a ponta rente ao tecido, na projeção das caixas. Para a montagem central, tomar como origem, em planta, o canto do case da ESP32 oposto à bateria e do lado contrário ao controle. Medir x ao longo do case em direção à bateria e y transversalmente em direção ao lado do controle. A posição de face é **x = 26,4 mm e y = 14,5 mm** para os perfis simulados de 31 e 50,1 mW, no centro livre e no centro coberto. No centro livre, a 50,1 mW e no pior pulso, o controle simulado fica em x = 58,0 mm e y = 81,0 mm, sob a cabeça e no mesmo plano do tecido. Na montagem, usar pelo menos 51 mm de distância até a caixa mais próxima nesse cenário e repetir o cálculo se a geometria mudar. O ponto mais quente da face pode cair em outro lugar por causa do calor da cabeça. Se a distância de controle não couber na área de contato, registrar a limitação e rever o arranjo antes da comparação.
 3. **Registrar a linha de base obrigatória.** Antes da montagem, conferir o desvio entre canais com as duas pontas lado a lado em condições térmicas semelhantes às do ensaio. Com as pontas fixas nos dois pontos e o dispositivo desligado, manter a mesma carga térmica, posição, compressão e cobertura previstas para a fase ligada. Aguardar no mínimo **6 h** após aplicar a carga. Esse mínimo arredonda cinco constantes de tempo estimadas de 1,05 a 1,14 h, o que deixa cerca de 0,7% de um transiente de primeira ordem. A constante foi estimada para o aquecimento do dispositivo e serve de referência inicial para a estabilização da montagem. Verificar a estabilidade observada antes de energizar. Na última hora, as médias de duas janelas consecutivas de 30 min de (face − controle) devem diferir em no máximo **0,05 °C**. Prolongar a linha de base até atender a esse critério. Usar a média dos 30 min finais como valor de base e registrar também a temperatura do quarto.
+
+   Uma linha de base de 4 h ainda não está validada para U ≤ 0,05 °C. Com uma aproximação de primeira ordem e τ = 1,14 h, restam cerca de 3% do transiente após 4 h. O teste de duas janelas só mede a variação recente. No limite de 0,05 °C entre janelas, essa aproximação admite cerca de 0,09 °C de diferença entre a média da última janela e o equilíbrio. Qualquer redução do tempo exige demonstrar na montagem real que o resíduo da linha de base cabe no orçamento combinado de incerteza.
+
 4. **Operar por 8 h** no perfil escolhido. Manter a carga térmica e os dois termopares exatamente nos mesmos pontos. Registrar os dois canais, a temperatura do quarto, a potência média, a duração e a cadência dos envios, e a fase do pulso na leitura de 8 h.
 5. **Decidir pelo ΔT corrigido.** Subtrair a diferença da linha de base de (face − controle) às 8 h. Adotar como meta incerteza expandida total **U ≤ 0,05 °C** no ΔT corrigido, com contribuição residual entre canais de **até 0,03 °C** após a correção pela linha de base. Verificar a contribuição entre canais com as pontas lado a lado antes e depois do ensaio, na faixa de temperatura usada. Um desvio fixo se cancela na subtração. Incluir a deriva dos canais, a repetibilidade da leitura e a estabilidade da carga térmica em U. Atende se ΔT corrigido + U ≤ 1 °C. Excede se ΔT corrigido − U > 1 °C. Nos outros casos, o ensaio é inconclusivo. Com U = 0,05 °C, a decisão fica determinada para leituras até **0,95 °C** ou acima de **1,05 °C**. Registrar também a diferença bruta para diagnóstico.

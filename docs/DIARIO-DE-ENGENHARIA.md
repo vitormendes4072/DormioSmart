@@ -16088,6 +16088,26 @@ Git. [Figura atualizada](img/exp-07/qualidade-psg-audio.png).
 
 ---
 
+# 2026-12-08 (v) | CALC-05, ponto de face do RD-12
+
+**O problema, como foi entendido no início.** O ponto de face era escolhido pelo máximo da temperatura absoluta. O gradiente da cabeça movia o ponto entre temperaturas de quarto, alterando a estimativa corrigida.
+
+**Hipótese.** Selecionar o máximo da contribuição do dispositivo mantém o ponto físico e o ΔT corrigido entre os quartos, com propriedades e resistências fixas.
+
+**O que foi testado, e como.** Em Windows, rodei o verificador do simulador e refiz as 44 séries, a interpolação do campo de fundo e as 132 leituras a 20, 25 e 30 °C. Antes de rodar, fixei a tolerância de 10⁻⁹ °C para a variação do ΔT corrigido no caso de referência do teste. Sabotei o seletor com o máximo absoluto e rodei o mesmo verificador.
+
+**Resultado medido.** As tabelas corrigidas repetem os mesmos pontos físicos por cenário. A sabotagem fez o verificador registrar variação de 0,0881 °C. Os três casos históricos do centro coberto continuam abaixo de 1 °C no ΔT corrigido. A borda coberta continua acima do limite a 31 mW, com 1,057 a 1,063 °C conforme o perfil.
+
+**Adaptação.** O roteiro fixa o termopar de face no máximo da contribuição do dispositivo e indica sua posição em relação ao case da ESP32. A linha de base de 6 h com verificação de estabilidade e as 8 h ligadas exigem reservar pelo menos 14 h.
+
+**O que deu errado no caminho.** O seletor absoluto reproduziu a variação apontada na revisão e foi acusado pela sabotagem. As leituras e a tabela da revisão anterior usavam um ponto móvel.
+
+**Risco em aberto.** A estabilidade da carga térmica e a incerteza ainda precisam ser verificadas na bancada. Quatro horas de linha de base não foram validadas. RD-12 segue Proposto · a medir e CALC-05 continua 🟡.
+
+**Procedência.** Correção solicitada após a revisão da PR 379. [Estimativas por simulação e roteiro atualizados](SIMULACAO-TERMICA.md).
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
