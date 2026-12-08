@@ -16048,6 +16048,26 @@ Git. [Figura atualizada](img/exp-07/qualidade-psg-audio.png).
 
 ---
 
+# 2026-12-08 (iii) | CALC-05, parte 1
+
+**O problema, como foi entendido no início.** O RD-12 requer uma diferença de face em 8 h. As potências disponíveis vêm do cálculo de energia, e a montagem com duas caixas e célula LiFePO₄ ainda carece de caracterização térmica.
+
+**Hipótese.** A resposta transiente por condução permite estimar a parcela de calor do dispositivo e orientar a medição de face com dois termopares. A cabeça foi representada por uma resistência de contato finita e um reservatório térmico interno.
+
+**O que foi testado, e como.** Em Windows, a execução local comparou o regime e o transiente analíticos, fechou o balanço, refinou malha e tempo e repetiu a suíte com potência ou condutividade sabotada. A varredura de 8 h cobriu o centro e a borda, livres e cobertos, a 20, 25 e 30 °C, com cargas médias e perfis de rádio de referência e pior caso. O pior pulso ficou fora da média de 9 mW.
+
+**Resultado medido.** Na verificação numérica local, os erros analíticos em regime e transiente foram 0,63% e 2,68%. Os controles deram as razões 2,00 e 0,50. As duas cópias sabotadas falharam no teste correspondente. No centro, para quarto a 25 °C e 50,1 mW com o pior pulso, a estimativa por simulação deu 0,38 °C de elevação da fonte na face, média de 35,0 °C na placa e 31,4 °C na célula. A leitura física da parte 2 segue pendente.
+
+**Adaptação.** A busca do controle foi restrita à área de contato da cabeça, com contribuição abaixo de 0,05 °C no ciclo final. A diferença bruta inclui o campo de fundo, que mostrou sensibilidade à posição e à resolução perto da borda do contato. O relatório documenta também a parcela do dispositivo. A primeira rodada usava o mesmo refinamento a noite inteira. A rodada registrada refinou os seis ciclos finais e integrou os ciclos anteriores com passos maiores ainda alinhados aos pulsos, com nova verificação de convergência.
+
+**O que deu errado no caminho.** A primeira consulta de git foi feita acima da raiz do repositório e falhou. A rede e a escrita na worktree exigiram acesso fora da sandbox normal. A primeira publicação aguardou o gerenciador de credenciais e foi interrompida, com nova publicação pelo helper do GitHub CLI. A rodada inicial lenta foi interrompida. O refinamento mostrou que a comparação bruta isolada não sustenta uma previsão robusta do RD-12 para a geometria provisória.
+
+**Risco em aberto.** Geometria, área real de contato, enchimento, material e detalhes de impressão do case e propriedades da célula específica ficaram em faixas declaradas. O limite de descarga da célula segue NÃO CONFERIDO. A parte 2 precisa registrar a linha de base e a potência durante 8 h. RD-12 segue Proposto · a medir e CALC-05 segue 🟡.
+
+**Procedência.** Plano e ajustes aprovados pelo autor. Base de develop c3f5270. Comandos, critérios, configurações e resultados em [SIMULACAO-TERMICA.md](SIMULACAO-TERMICA.md).
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
