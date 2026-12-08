@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, replace
 from itertools import product
 import json
@@ -115,7 +115,7 @@ class Modelo:
     def _resolver(self, matriz, rhs, inicial=None, precond=None):
         diagonal = matriz.diagonal() if precond is None else precond
         operador = sparse.linalg.LinearOperator(matriz.shape, matvec=lambda x: x / diagonal)
-        solucao, erro = cg(matriz, rhs, x0=inicial, M=operador, rtol=2e-10)
+        solucao, erro = cg(matriz, rhs, x0=inicial, M=operador, rtol=2e-8)
         if erro:
             raise RuntimeError(f"CG não convergiu (status {erro})")
         return solucao
@@ -273,13 +273,18 @@ def evoluir(modelo, potencia, pulso, segundos=28800, passo_reposo=148, passo_pul
     saldo = 0.0
     for ciclo in range(segundos // 600):
         ultimo = ciclo == segundos // 600 - 1
+        # O refinamento temporal resolve os seis ciclos finais no detalhe.
+        # Durante o aquecimento inicial, usar passos maiores sem cruzar pulsos.
+        fino = ciclo >= segundos // 600 - 6
+        dt_radio = passo_pulso if fino else 4 * passo_pulso
+        dt_reposo = passo_reposo if fino else 4 * passo_reposo
         if ultimo:
             inicio_ciclo_final = estado
             face = modelo.superficie(estado)
             max_face, min_face = face.copy(), face.copy()
             placa_pico = placa_vale = float(placa @ estado)
-        for tamanho, limite, carga in ((duracao, passo_pulso, base + pico),
-                                       (600 - duracao, passo_reposo, base)):
+        for tamanho, limite, carga in ((duracao, dt_radio, base + pico),
+                                       (600 - duracao, dt_reposo, base)):
             for passo in range(int(np.ceil(tamanho / limite))):
                 dt = min(limite, tamanho - passo * limite)
                 estado = modelo.passo(estado, dt, carga)
@@ -589,13 +594,24 @@ def principal():
                 tarefas.append((f"sensibilidade {nome} {extremo}", replace(c, **alteracoes),
                                 critico, args.dx, dt, args.dt_radio))
     args.saida.mkdir(parents=True, exist_ok=True)
-    with ProcessPoolExecutor(max_workers=args.processos) as executor:
-        resultados, cortes, formas = {}, {}, {}
-        caminho = args.saida / f"{args.somente or 'completo'}.json"
-        for nome, resultado, corte, forma in executor.map(executar_lote, tarefas):
-            resultados[nome], cortes[nome], formas[nome] = resultado, corte, forma
-            caminho.write_text(json.dumps({"resultados": resultados, "malhas": formas},
-                                         indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+    resultados, cortes, formas = {}, {}, {}
+    caminho = args.saida / f"{args.somente or 'completo'}.json"
+
+    def registrar(lote):
+        nome, resultado, corte, forma = lote
+        resultados[nome], cortes[nome], formas[nome] = resultado, corte, forma
+        caminho.write_text(json.dumps({"resultados": resultados, "malhas": formas},
+                                     indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+
+    if args.processos == 1:
+        for tarefa in tarefas:
+            registrar(executar_lote(tarefa))
+    else:
+        with ProcessPoolExecutor(max_workers=args.processos) as executor:
+            # Escrever as malhas de verificação assim que saírem, inclusive em uma rodada longa.
+            fila = sorted(tarefas, key=lambda t: len(t[2]))
+            for pronto in as_completed([executor.submit(executar_lote, tarefa) for tarefa in fila]):
+                registrar(pronto.result())
     if args.somente in (None, "sensibilidade"):
         extremos = {nome: [resultados[f"sensibilidade {nome} {lado}"][0]["face"] for lado in (0, 1)]
                     for nome in faixas}
