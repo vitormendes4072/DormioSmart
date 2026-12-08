@@ -1,6 +1,6 @@
 import { SeletorSegmentado } from "../components/SeletorSegmentado";
 import { X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { BarraDoWorkspace } from "../components/BarraDoWorkspace";
@@ -19,15 +19,17 @@ import { useAuth } from "../contexts/AuthContext";
 import { usePerfil } from "../contexts/PerfilContext";
 import { useHistorico } from "../hooks/useHistorico";
 import { useAvisoDaPrimeiraSessao } from "../hooks/useAvisoDaPrimeiraSessao";
+import { useUltimaNoiteDoInicio } from "../hooks/useUltimaNoiteDoInicio";
 import { useHistoricoPaginado } from "../hooks/useHistoricoPaginado";
 import { usePresencaDeRegistros } from "../hooks/usePresencaDeRegistros";
 import { LIMITE_DO_PAINEL } from "../lib/api";
-import { origemDaTemperatura, descreverRecorte, estaAtivo } from "../lib/dispositivos";
+import { origemDaTemperatura, descreverRecorte, estaAtivo, type Dispositivo } from "../lib/dispositivos";
 import { consentimentoVigente } from "../lib/consentimento";
 import { noiteNativaDisponivel } from "../lib/noiteNativa";
 import { minutosDaMeta } from "../lib/metaDiaria";
 import { guardarContaComRegistro, guiaDispensado, lerJornada, salvarPreferenciaDoGuia, type Jornada } from "../lib/primeirosPassos";
-import { calcularCobertura } from "../lib/cobertura";
+import { comecoDaSessaoEmAberto } from "../lib/noiteDoInicio";
+import { calcularCobertura, type Sessao } from "../lib/cobertura";
 import { limitesDaConsulta, sessoesDoDia, somarDias } from "../lib/calendarioDoSono";
 import { estaEmModoDemo } from "../lib/demo";
 import { lerDiaDoEndereco, semDiaNoEndereco } from "../lib/diaNoEndereco";
@@ -154,6 +156,12 @@ export function Dashboard() {
   );
   const contaSemRegistro = presencaNaConta === "sem-registro";
   const demo = import.meta.env.DEV && estaEmModoDemo(search);
+  const recorteDoSite = !demo && import.meta.env.MODE !== "app";
+  const ultimaNoite = useUltimaNoiteDoInicio(recorteDoSite && dispositivo === null && diaSelecionado === null
+    && !recentesDaConta.carregando && !recentesDaConta.erro ? recentesDaConta.leituras : null);
+  const noite = verTudo ? null : ultimaNoite;
+  const sessaoDaNoite = noite?.exibidas[0];
+  const noiteComMaisAparelhos = (noite?.exibidas.length ?? 0) > 1;
   useEffect(() => {
     if (!demo && conta && presencaNaConta === "com-registro") guardarContaComRegistro(conta);
   }, [conta, demo, presencaNaConta]);
@@ -252,10 +260,12 @@ export function Dashboard() {
   );
   const aparelhosDaMeta = dispositivos.filter((d) => estaAtivo(d) && (dispositivo === null || d.id === dispositivo));
   const aparelhoDaNoite = dispositivos.find(({ id }) => id === (dispositivo
-    ?? semBancada(recentesDaConta.leituras).find((l) => l.device_id)?.device_id));
-  const juntoDaMeta = !demo && diaSelecionado === null && presencaNaConta === "com-registro" && aparelhoDaNoite && (
+    ?? sessaoDaNoite?.aparelho ?? semBancada(recentesDaConta.leituras).find((l) => l.device_id)?.device_id));
+  const juntoDaMeta = !noiteComMaisAparelhos && !noite?.carregando && !demo && diaSelecionado === null && presencaNaConta === "com-registro" && aparelhoDaNoite && (
     <div className="mt-3 space-y-2">
-      <ResumoDaNoite key={JSON.stringify([conta, aparelhoDaNoite.id])} aparelho={aparelhoDaNoite.id} nome={aparelhoDaNoite.nome} />
+      <ResumoDaNoite key={JSON.stringify([conta, aparelhoDaNoite.id])} aparelho={aparelhoDaNoite.id} nome={aparelhoDaNoite.nome}
+        sessaoDoInicio={sessaoDaNoite}
+        periodoIncompleto={sessaoDaNoite && comecoDaSessaoEmAberto(sessaoDaNoite, noite?.limiteDeChegada)} />
       <Link to={{ pathname: "/noite", search: new URLSearchParams({ aparelho: aparelhoDaNoite.id }).toString() }}
         className={LINK_DO_CARTAO}>Abrir tela Noite</Link>
     </div>
@@ -264,6 +274,7 @@ export function Dashboard() {
     <CalendarioDoSono dispositivo={dispositivo} demo={demo} selecionado={diaSelecionado} aoSelecionarDia={selecionarDia}
       ancora={ancoraDoCalendario} aoNavegar={setAncoraDoCalendario} destinoDoGrafico={telaLarga ? vagaDoGrafico : null}
       contaSemRegistro={contaSemRegistro}
+      rotularAparelhosCombinados={recorteDoSite && dispositivo === null}
       meta={minutosDaMeta(perfil?.meta_diaria_min)}
       dicaDaMeta={aparelhosDaMeta.some((d) => d.tipo === "travesseiro") ? "travesseiro"
         : noiteNativaDisponivel() || aparelhosDaMeta.some((d) => d.tipo === "celular") ? "app" : undefined}
@@ -294,7 +305,7 @@ export function Dashboard() {
 
   // O seletor aparece tambem nos tres estados iniciais: se o dispositivo
   // escolhido nao tem leitura, e preciso poder trocar sem sair da tela.
-  if (carregando) {
+  if (carregando || noite?.carregando) {
     return (
       <div ref={conteudo} className="space-y-6">
         <Cabecalho acao={seletor} calendario={calendario} instrumento={instrumento} titulo={tituloDoDia} telaLarga={telaLarga} />
@@ -365,11 +376,13 @@ export function Dashboard() {
   const sessoes = sessoesSelecionadas ?? sessoesDaMarca(recebidas, false);
   // UI-40: a última está no resumo; a lista é do que veio antes dela.
   const sessoesAnteriores = sessoes.slice(0, -1).slice(-3).reverse();
-  const ultima = sessoes.length > 0 ? sessoes[sessoes.length - 1] : null;
+  const ultima = sessaoDaNoite ?? sessoes.at(-1) ?? null;
   const leiturasVisiveis = verTudo || ultima === null ? leituras : ultima.leituras;
 
   const borda = diaSelecionado ? undefined : leituraNaBordaDoLimite(recebidas, LIMITE_DO_PAINEL);
-  const recorteParcial = borda !== undefined && leiturasVisiveis.includes(borda);
+  const recorteParcial = sessaoDaNoite
+    ? comecoDaSessaoEmAberto(sessaoDaNoite, noite?.limiteDeChegada)
+    : borda !== undefined && leiturasVisiveis.includes(borda);
   const m = calcularMetricas(leiturasVisiveis);
   const podeRecortar = !verTudo && ultima !== null && m.totalLeituras > 1;
   const meio = podeRecortar ? ultima.inicio + (ultima.fim - ultima.inicio) / 2 : null;
@@ -377,15 +390,7 @@ export function Dashboard() {
     ? undefined
     : periodo === "1ª metade" ? { fim: meio } : { inicio: meio };
   const serie = prepararSerie(leiturasVisiveis, m.cobertura, recorteDoGrafico);
-  const temLacuna = serie.some((p) => p.lacuna);
-  // Por TEMPO MEDIDO, e não por contagem de amostra (DASH-09). Com
-  // amostragem irregular, "9 eventos em 20 leituras = 45%" não significava
-  // nada: as 20 leituras podiam cobrir três minutos de uma janela de duas
-  // horas.
-  const pctMovimento = m.fracaoEmMovimento == null ? null : m.fracaoEmMovimento * 100;
   const cob = m.cobertura;
-  const pctCoberto =
-    cob.janelaMs > 0 ? (cob.tempoCobertoMs / cob.janelaMs) * 100 : null;
   // O aviso acompanha os pontos do gráfico, inclusive ao mostrar uma metade da sessão.
   const aparelhosDoGrafico = new Set<string>();
   for (const leitura of leiturasVisiveis) {
@@ -399,29 +404,85 @@ export function Dashboard() {
     }
   }
   const dispositivosDoGrafico = dispositivos.filter(({ id }) => aparelhosDoGrafico.has(id));
-  const leiturasFora = leituras.length - leiturasVisiveis.length;
+  const exibidas = new Set(leiturasVisiveis);
+  const leiturasFora = leituras.filter((leitura) => !exibidas.has(leitura)).length;
   const aparelhosVisiveis = new Set(leiturasVisiveis.map((l) => l.device_id));
   const aparelhoDaSessao = aparelhosVisiveis.size === 1
     ? dispositivos.find((item) => aparelhosVisiveis.has(item.id))
     : undefined;
   const aparelhoDoResumo = aparelhoDaSessao?.nome
     ?? (aparelhosVisiveis.size > 1 ? "Todos os dispositivos" : instrumento);
-  // A tabela promete "da mais recente para a mais antiga". A API devolve
-  // assim, mas o agrupamento reordena crescente para poder recortar — no
-  // modo padrão a tabela mostrava as MAIS ANTIGAS sob o rótulo contrário, e a
-  // ordem virava sozinha ao clicar "Ver todas" (DASH-11). Ordenar aqui deixa a
-  // promessa valer nos dois modos.
-  // Instante da MEDICAO, com fallback para o da chegada (DASH-12) — a mesma
-  // base do resto da tela. Com bases diferentes, a tabela podia listar numa
-  // ordem e o gráfico ao lado desenhar noutra.
-  const instanteDe = (l: LeituraSono) => {
-    const quando = instanteDaLeitura(l);
-    return quando === "" ? NaN : new Date(quando).getTime();
-  };
-  const maisRecentes = [...leiturasVisiveis]
-    .filter((l) => !Number.isNaN(instanteDe(l)))
-    .sort((a, b) => instanteDe(b) - instanteDe(a))
-    .slice(0, 8);
+  const listaDeSessoes = diaSelecionado ? (
+    <div id="sessoes-recentes">{linkHistorico}</div>
+  ) : (
+    <section aria-labelledby="sessoes-recentes" className={CARTAO}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="sessoes-recentes" className="text-base font-extrabold tracking-tight text-foreground">Sessões anteriores</h2>
+        {linkHistorico}
+      </div>
+      {sessoesAnteriores.length === 0 ? (
+        <p className="mt-2 text-sm text-muted-foreground">Nenhuma sessão anterior nos registros carregados.</p>
+      ) : (
+        <table className="mt-3 w-full text-left text-sm">
+          <thead className="border-b border-border text-xs text-muted-foreground">
+            <tr>
+              <th scope="col" className="pb-2 pr-3">Quando</th>
+              <th scope="col" className="pb-2">Registrado</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {sessoesAnteriores.map((sessao) => {
+              const resumo = calcularCobertura(sessao.leituras);
+              const registrado = resumo.janelaMs > 0
+                ? `${formatarDuracao(resumo.tempoCobertoMs)} de ${formatarDuracao(resumo.janelaMs)}`
+                : "—";
+              return (
+                <tr key={sessao.inicio}>
+                  <td className="py-3 pr-3">{descreverQuando(sessao.inicio, sessao.fim)}</td>
+                  <td className="py-3">
+                    {registrado}{borda !== undefined && sessao.leituras.includes(borda) ? " · Parcial" : ""}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+  function alternarSessoes() {
+    setVerTudo((valor) => !valor);
+    setPeriodo("Sessão toda");
+  }
+
+  if (noite && noiteComMaisAparelhos) {
+    return (
+      <div ref={conteudo} className="mx-auto max-w-[1540px] space-y-3.5">
+        <Cabecalho instrumento={instrumento} acao={seletor} calendario={calendario} telaLarga={telaLarga} />
+        {avisoDePausa}
+        {statusDaJornada}
+        <div className={telaLarga ? "grid " + COLUNAS_DO_INICIO + " items-start gap-3.5" : undefined}>
+          <div className={telaLarga ? "grid min-w-0 grid-cols-2 items-start gap-3.5" : "grid min-w-0 gap-3.5"}>
+            {noite.exibidas.map((sessao) => (
+              <RegistrosDoAparelho key={JSON.stringify([conta, sessao.aparelho, sessao.inicio])} sessao={sessao}
+                nome={dispositivos.find(({ id }) => id === sessao.aparelho)?.nome ?? "Aparelho " + sessao.aparelho.slice(0, 8)}
+                parcial={comecoDaSessaoEmAberto(sessao, noite.limiteDeChegada)} dispositivos={dispositivos} />
+            ))}
+          </div>
+          {espacoDoGrafico}
+        </div>
+        {noite.fora > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {noite.fora === 1 ? "Mais 1 aparelho desta noite aparece" : "Mais " + noite.fora + " aparelhos desta noite aparecem"} pelo seletor.
+          </p>
+        )}
+        {sessoes.length > 1 && <SeletorDeSessao total={sessoes.length} verTudo={false} aoAlternar={alternarSessoes} />}
+        {resumoDeDispositivos}
+        {listaDeSessoes}
+        <NotaDeEscopo />
+      </div>
+    );
+  }
 
   return (
     <div ref={conteudo} className="mx-auto max-w-[1540px] space-y-3.5">
@@ -464,68 +525,13 @@ export function Dashboard() {
           <SeletorDeSessao
             total={sessoes.length}
             verTudo={verTudo}
-            aoAlternar={() => {
-              setVerTudo((v) => !v);
-              setPeriodo("Sessão toda");
-            }}
+            aoAlternar={alternarSessoes}
           />
         )}
       </ResumoDaSessao>
 
       <div data-linha-do-movimento className={`grid gap-3.5 ${telaLarga ? COLUNAS_DO_INICIO : ""}`}>
-        <figure aria-labelledby="titulo-linha-do-tempo" className={`min-w-0 ${CARTAO}`}>
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 id="titulo-linha-do-tempo" className="text-base font-semibold text-foreground">Movimento ao longo do tempo</h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Intensidade do movimento
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm inline-block" style={{ background: COR_REPOUSO }} />
-                Intensidade
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm inline-block" style={{ background: COR_MOVIMENTO }} />
-                Com movimento
-              </span>
-              <span className="flex items-center gap-1.5">
-                {/* Tracejada, como a linha do grafico. O valor esta nos detalhes; a
-                    linha fica, porque sem ela o grafico engana (DASH-07). */}
-                <span
-                  className="w-3 inline-block border-t-2 border-dashed"
-                  style={{ borderColor: COR_MOVIMENTO }}
-                />
-                Limite de movimento
-              </span>
-              {temLacuna && (
-                <span className="flex items-center gap-1.5">
-                  <span className="inline-block size-3 rounded-sm border border-muted-foreground/40 bg-[repeating-linear-gradient(135deg,transparent_0_2px,currentColor_2px_3px)]" />
-                  Sem registro
-                </span>
-              )}
-            </div>
-          </div>
-          {podeRecortar && (
-            <div className="mb-4">
-              <SeletorSegmentado rotulo="Período do gráfico" opcoes={PERIODOS} selecionado={periodo} aoSelecionar={setPeriodo} />
-            </div>
-          )}
-          <div className="h-40 sm:h-64">
-            {/* Desenhado à mão desde o UI-43 (etapa 1): o mesmo gráfico, sem o recharts. A linha
-                do limite segue sempre visível (DASH-07), e a lacuna, hachurada (DASH-09). */}
-            {serie.length > 0
-              ? <GraficoDeMovimento key={periodo} serie={serie} limite={LIMIAR_DE_MOVIMENTO} />
-              : <p className="text-sm text-muted-foreground">Sem registros no período.</p>}
-          </div>
-          {temLacuna && (
-            <figcaption className="mt-3 text-xs text-muted-foreground">
-              As faixas hachuradas são trechos sem registro. A largura da faixa
-              não representa quanto tempo ele durou.
-            </figcaption>
-          )}
-        </figure>
+        <GraficoDoInicio serie={serie} podeRecortar={podeRecortar} periodo={periodo} setPeriodo={setPeriodo} />
         {resumoDeDispositivos}
       </div>
 
@@ -534,177 +540,10 @@ export function Dashboard() {
           de lacuna, e a inferência não aparecia em lugar nenhum da tela. */}
       <NotaDeInferencia cobertura={cob} />
 
-      {diaSelecionado ? (
-        <div id="sessoes-recentes">{linkHistorico}</div>
-      ) : (
-        <section aria-labelledby="sessoes-recentes" className={CARTAO}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="sessoes-recentes" className="text-base font-extrabold tracking-tight text-foreground">Sessões anteriores</h2>
-            {linkHistorico}
-          </div>
-          {sessoesAnteriores.length === 0 ? (
-            <p className="mt-2 text-sm text-muted-foreground">Nenhuma sessão anterior nos registros carregados.</p>
-          ) : (
-            <table className="mt-3 w-full text-left text-sm">
-              <thead className="border-b border-border text-xs text-muted-foreground">
-                <tr>
-                  <th scope="col" className="pb-2 pr-3">Quando</th>
-                  <th scope="col" className="pb-2">Registrado</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {sessoesAnteriores.map((sessao) => {
-                  const resumo = calcularCobertura(sessao.leituras);
-                  const registrado = resumo.janelaMs > 0
-                    ? `${formatarDuracao(resumo.tempoCobertoMs)} de ${formatarDuracao(resumo.janelaMs)}`
-                    : "—";
-                  return (
-                    <tr key={sessao.inicio}>
-                      <td className="py-3 pr-3">{descreverQuando(sessao.inicio, sessao.fim)}</td>
-                      <td className="py-3">
-                        {registrado}{borda !== undefined && sessao.leituras.includes(borda) ? " · Parcial" : ""}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </section>
-      )}
+      {listaDeSessoes}
 
-      {/* UI-40: fórmula, limite, contagens e amostras. Recolhido, e por isso
-          NENHUM aviso de falha entra aqui. */}
-      <details className="rounded-[14px] border border-border bg-card">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-foreground">
-          Detalhes técnicos
-        </summary>
-        <div className="space-y-4 border-t border-border p-4">
-          <ul className="space-y-1 text-xs text-muted-foreground">
-            <li>Dispositivo no resumo: {aparelhoDoResumo}.</li>
-            {leiturasFora > 0 && (
-              <li>
-                {leiturasFora.toLocaleString("pt-BR")} {leiturasFora === 1 ? "registro ficou" : "registros ficaram"} fora do recorte.
-              </li>
-            )}
-            <li>
-              Intensidade: |magnitude − {GRAVIDADE.toFixed(2).replace(".", ",")} m/s²|, o desvio do repouso.
-            </li>
-            <li>
-              Limite de referência: {LIMIAR_DE_MOVIMENTO.toFixed(1).replace(".", ",")} m/s². Quem marca
-              cada registro como movimento é o próprio aparelho.
-            </li>
-            <li>
-              {m.totalLeituras} registros no período, {m.eventosDeMovimento} com movimento.
-              {!verTudo && pctCoberto != null && ` Registrado: ${formatarPorcentagem(pctCoberto)} do período.`}
-            </li>
-            <li>O maior período sem movimento registrado não atravessa as paradas.</li>
-          </ul>
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-            <div className="lg:col-span-2 bg-card border border-border rounded-2xl p-4 sm:p-6">
-              <h3 className="text-sm font-semibold text-foreground">Repouso × Movimento</h3>
-              <p className="text-xs text-muted-foreground mt-0.5 mb-5">
-                Proporção do <strong className="font-semibold">tempo registrado</strong> — não da
-                quantidade de registros
-              </p>
-
-              {pctMovimento == null ? (
-                <p className="text-sm text-muted-foreground">
-                  Sem registro suficiente para calcular a proporção.
-                </p>
-              ) : (
-                <div className="space-y-4">
-                  <Barra
-                    rotulo="Repouso"
-                    detalhe={formatarDuracao(cob.tempoCobertoMs * (1 - m.fracaoEmMovimento!))}
-                    porcentagem={100 - pctMovimento}
-                    cor={COR_REPOUSO}
-                  />
-                  <Barra
-                    rotulo="Movimento"
-                    detalhe={formatarDuracao(cob.tempoCobertoMs * m.fracaoEmMovimento!)}
-                    porcentagem={pctMovimento}
-                    cor={COR_MOVIMENTO}
-                  />
-                </div>
-              )}
-
-              {m.janela ? (
-                <div className="mt-5 pt-5 border-t border-border grid grid-cols-2 gap-3">
-                  <div className="text-center">
-                    <p className="text-lg font-bold text-foreground">
-                      {formatarHora(m.janela.inicio)}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Primeiro registro</p>
-                  </div>
-                  <div className="text-center">
-                    <p className="text-lg font-bold text-foreground">{formatarHora(m.janela.fim)}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">Último registro</p>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-
-            <div className="lg:col-span-3 bg-card border border-border rounded-2xl p-4 sm:p-6">
-              <div className="mb-5">
-                <h3 className="text-sm font-semibold text-foreground">Registros recentes</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Um por linha, do mais recente para o mais antigo
-                </p>
-              </div>
-
-              <div className="overflow-x-auto -mx-4 sm:mx-0 px-4 sm:px-0">
-                <table className="w-full text-sm min-w-[22rem]">
-                  <thead>
-                    <tr className="text-xs text-muted-foreground uppercase tracking-wider">
-                      <th className="text-left font-medium pb-2">Hora</th>
-                      <th className="text-right font-medium pb-2">Intensidade</th>
-                      <th className="text-right font-medium pb-2">Temperatura</th>
-                      <th className="text-right font-medium pb-2">Estado</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {maisRecentes.map((leitura, i) => {
-                      const valor = intensidade(leitura);
-                      const movimento = ehMovimento(leitura.status);
-                      const instante = new Date(instanteDaLeitura(leitura));
-                      const origem = origemDaTemperatura(dispositivos.find((item) => item.id === leitura.device_id)?.tipo);
-                      return (
-                        <tr key={i} className="border-t border-border">
-                          <td className="py-2.5 text-foreground">
-                            {Number.isNaN(instante.getTime()) ? "--" : formatarHora(instante)}
-                          </td>
-                          <td className="py-2.5 text-right font-mono text-muted-foreground">
-                            {valor == null ? "--" : valor.toFixed(2)}
-                          </td>
-                          <td className="py-2.5 text-right text-muted-foreground">
-                            {leitura.temp == null ? "--" : (
-                              <>
-                                {`${leitura.temp.toFixed(1)}°C`}
-                                <span className="block text-xs">{origem ?? "Origem desconhecida"}</span>
-                              </>
-                            )}
-                          </td>
-                          <td
-                            className="py-2.5 text-right text-xs font-medium"
-                            style={{ color: movimento ? COR_MOVIMENTO : COR_REPOUSO }}
-                          >
-                            {movimento ? "Movimento" : "Repouso"}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <p className="text-xs text-muted-foreground mt-4">
-                Registros da medição mais recente à mais antiga. Sem horário de medição, vale o horário de chegada.
-              </p>
-            </div>
-          </div>
-        </div>
-      </details>
+      <DetalhesDosRegistros leituras={leiturasVisiveis} m={m} aparelhoDoResumo={aparelhoDoResumo}
+        leiturasFora={leiturasFora} verTudo={verTudo} dispositivos={dispositivos} />
 
       {/* Por último e fora dos detalhes (UI-40): depois dos números, e não
           antes. A revisão apontou que quem abre o painel lia dois parágrafos
@@ -712,6 +551,271 @@ export function Dashboard() {
           qualquer captura dela, mas não na frente. */}
       <NotaDeEscopo />
     </div>
+  );
+}
+
+function DetalhesDosRegistros({ leituras, m, aparelhoDoResumo, leiturasFora = 0, verTudo = false, dispositivos }: {
+  leituras: LeituraSono[];
+  m: ReturnType<typeof calcularMetricas>;
+  aparelhoDoResumo: string;
+  leiturasFora?: number;
+  verTudo?: boolean;
+  dispositivos: Dispositivo[];
+}) {
+  // Por TEMPO MEDIDO, e não por contagem de amostra (DASH-09). Com
+  // amostragem irregular, "9 eventos em 20 leituras = 45%" não significava
+  // nada: as 20 leituras podiam cobrir três minutos de uma janela de duas
+  // horas.
+  const pctMovimento = m.fracaoEmMovimento == null ? null : m.fracaoEmMovimento * 100;
+  const cob = m.cobertura;
+  const pctCoberto =
+    cob.janelaMs > 0 ? (cob.tempoCobertoMs / cob.janelaMs) * 100 : null;
+  // A tabela promete "da mais recente para a mais antiga". A API devolve
+  // assim, mas o agrupamento reordena crescente para poder recortar — no
+  // modo padrão a tabela mostrava as MAIS ANTIGAS sob o rótulo contrário, e a
+  // ordem virava sozinha ao clicar "Ver todas" (DASH-11). Ordenar aqui deixa a
+  // promessa valer nos dois modos.
+  // Instante da MEDICAO, com fallback para o da chegada (DASH-12) — a mesma
+  // base do resto da tela. Com bases diferentes, a tabela podia listar numa
+  // ordem e o gráfico ao lado desenhar noutra.
+  const instanteDe = (l: LeituraSono) => {
+    const quando = instanteDaLeitura(l);
+    return quando === "" ? NaN : new Date(quando).getTime();
+  };
+  const maisRecentes = [...leituras]
+    .filter((l) => !Number.isNaN(instanteDe(l)))
+    .sort((a, b) => instanteDe(b) - instanteDe(a))
+    .slice(0, 8);
+
+  return (
+    <details className="rounded-[14px] border border-border bg-card">
+      <summary className="cursor-pointer px-4 py-3 text-sm font-semibold text-foreground">
+        Detalhes técnicos
+      </summary>
+      <div className="space-y-4 border-t border-border p-4">
+        <ul className="space-y-1 text-xs text-muted-foreground">
+          <li>Dispositivo no resumo: {aparelhoDoResumo}.</li>
+          {leiturasFora > 0 && (
+            <li>
+              {leiturasFora.toLocaleString("pt-BR")} {leiturasFora === 1 ? "registro ficou" : "registros ficaram"} fora do recorte.
+            </li>
+          )}
+          <li>
+            Intensidade: |magnitude − {GRAVIDADE.toFixed(2).replace(".", ",")} m/s²|, o desvio do repouso.
+          </li>
+          <li>
+            Limite de referência: {LIMIAR_DE_MOVIMENTO.toFixed(1).replace(".", ",")} m/s². Quem marca
+            cada registro como movimento é o próprio aparelho.
+          </li>
+          <li>
+            {m.totalLeituras} registros no período, {m.eventosDeMovimento} com movimento.
+            {!verTudo && pctCoberto != null && ` Registrado: ${formatarPorcentagem(pctCoberto)} do período.`}
+          </li>
+          <li>O maior período sem movimento registrado não atravessa as paradas.</li>
+        </ul>
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+          <div className="lg:col-span-2 bg-card border border-border rounded-2xl p-4 sm:p-6">
+            <h3 className="text-sm font-semibold text-foreground">Repouso × Movimento</h3>
+            <p className="text-xs text-muted-foreground mt-0.5 mb-5">
+              Proporção do <strong className="font-semibold">tempo registrado</strong> — não da
+              quantidade de registros
+            </p>
+
+            {pctMovimento == null ? (
+              <p className="text-sm text-muted-foreground">
+                Sem registro suficiente para calcular a proporção.
+              </p>
+            ) : (
+              <div className="space-y-4">
+                <Barra
+                  rotulo="Repouso"
+                  detalhe={formatarDuracao(cob.tempoCobertoMs * (1 - m.fracaoEmMovimento!))}
+                  porcentagem={100 - pctMovimento}
+                  cor={COR_REPOUSO}
+                />
+                <Barra
+                  rotulo="Movimento"
+                  detalhe={formatarDuracao(cob.tempoCobertoMs * m.fracaoEmMovimento!)}
+                  porcentagem={pctMovimento}
+                  cor={COR_MOVIMENTO}
+                />
+              </div>
+            )}
+
+            {m.janela ? (
+              <div className="mt-5 pt-5 border-t border-border grid grid-cols-2 gap-3">
+                <div className="text-center">
+                  <p className="text-lg font-bold text-foreground">
+                    {formatarHora(m.janela.inicio)}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Primeiro registro</p>
+                </div>
+                <div className="text-center">
+                  <p className="text-lg font-bold text-foreground">{formatarHora(m.janela.fim)}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Último registro</p>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="lg:col-span-3 bg-card border border-border rounded-2xl p-4 sm:p-6">
+            <div className="mb-5">
+              <h3 className="text-sm font-semibold text-foreground">Registros recentes</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Um por linha, do mais recente para o mais antigo
+              </p>
+            </div>
+
+            <div className="overflow-x-auto -mx-4 sm:mx-0 px-4 sm:px-0">
+              <table className="w-full text-sm min-w-[22rem]">
+                <thead>
+                  <tr className="text-xs text-muted-foreground uppercase tracking-wider">
+                    <th className="text-left font-medium pb-2">Hora</th>
+                    <th className="text-right font-medium pb-2">Intensidade</th>
+                    <th className="text-right font-medium pb-2">Temperatura</th>
+                    <th className="text-right font-medium pb-2">Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {maisRecentes.map((leitura, i) => {
+                    const valor = intensidade(leitura);
+                    const movimento = ehMovimento(leitura.status);
+                    const instante = new Date(instanteDaLeitura(leitura));
+                    const origem = origemDaTemperatura(dispositivos.find((item) => item.id === leitura.device_id)?.tipo);
+                    return (
+                      <tr key={i} className="border-t border-border">
+                        <td className="py-2.5 text-foreground">
+                          {Number.isNaN(instante.getTime()) ? "--" : formatarHora(instante)}
+                        </td>
+                        <td className="py-2.5 text-right font-mono text-muted-foreground">
+                          {valor == null ? "--" : valor.toFixed(2)}
+                        </td>
+                        <td className="py-2.5 text-right text-muted-foreground">
+                          {leitura.temp == null ? "--" : (
+                            <>
+                              {`${leitura.temp.toFixed(1)}°C`}
+                              <span className="block text-xs">{origem ?? "Origem desconhecida"}</span>
+                            </>
+                          )}
+                        </td>
+                        <td
+                          className="py-2.5 text-right text-xs font-medium"
+                          style={{ color: movimento ? COR_MOVIMENTO : COR_REPOUSO }}
+                        >
+                          {movimento ? "Movimento" : "Repouso"}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <p className="text-xs text-muted-foreground mt-4">
+              Registros da medição mais recente à mais antiga. Sem horário de medição, vale o horário de chegada.
+            </p>
+          </div>
+        </div>
+      </div>
+    </details>
+  );
+}
+
+function GraficoDoInicio({ serie, podeRecortar, periodo, setPeriodo }: {
+  serie: ReturnType<typeof prepararSerie>;
+  podeRecortar: boolean;
+  periodo: Periodo;
+  setPeriodo: (periodo: Periodo) => void;
+}) {
+  const titulo = useId();
+  const temLacuna = serie.some((p) => p.lacuna);
+  return (
+    <figure aria-labelledby={titulo} className={`min-w-0 ${CARTAO}`}>
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id={titulo} className="text-base font-semibold text-foreground">Movimento ao longo do tempo</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Intensidade do movimento
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-sm inline-block" style={{ background: COR_REPOUSO }} />
+            Intensidade
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded-sm inline-block" style={{ background: COR_MOVIMENTO }} />
+            Com movimento
+          </span>
+          <span className="flex items-center gap-1.5">
+            {/* Tracejada, como a linha do grafico. O valor esta nos detalhes; a
+                linha fica, porque sem ela o grafico engana (DASH-07). */}
+            <span
+              className="w-3 inline-block border-t-2 border-dashed"
+              style={{ borderColor: COR_MOVIMENTO }}
+            />
+            Limite de movimento
+          </span>
+          {temLacuna && (
+            <span className="flex items-center gap-1.5">
+              <span className="inline-block size-3 rounded-sm border border-muted-foreground/40 bg-[repeating-linear-gradient(135deg,transparent_0_2px,currentColor_2px_3px)]" />
+              Sem registro
+            </span>
+          )}
+        </div>
+      </div>
+      {podeRecortar && (
+        <div className="mb-4">
+          <SeletorSegmentado rotulo="Período do gráfico" opcoes={PERIODOS} selecionado={periodo} aoSelecionar={setPeriodo} />
+        </div>
+      )}
+      <div className="h-40 sm:h-64">
+        {/* Desenhado à mão desde o UI-43 (etapa 1): o mesmo gráfico, sem o recharts. A linha
+            do limite segue sempre visível (DASH-07), e a lacuna, hachurada (DASH-09). */}
+        {serie.length > 0
+          ? <GraficoDeMovimento key={periodo} serie={serie} limite={LIMIAR_DE_MOVIMENTO} />
+          : <p className="text-sm text-muted-foreground">Sem registros no período.</p>}
+      </div>
+      {temLacuna && (
+        <figcaption className="mt-3 text-xs text-muted-foreground">
+          As faixas hachuradas são trechos sem registro. A largura da faixa
+          não representa quanto tempo ele durou.
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+function RegistrosDoAparelho({ sessao, nome, parcial, dispositivos }: {
+  sessao: Sessao & { aparelho: string };
+  nome: string;
+  parcial: boolean;
+  dispositivos: Dispositivo[];
+}) {
+  const titulo = useId();
+  const [periodo, setPeriodo] = useState<Periodo>("Sessão toda");
+  const metricas = calcularMetricas(sessao.leituras);
+  const meio = sessao.inicio + (sessao.fim - sessao.inicio) / 2;
+  const recorte = periodo === "Sessão toda" ? undefined : periodo === "1ª metade" ? { fim: meio } : { inicio: meio };
+  const serie = prepararSerie(sessao.leituras, metricas.cobertura, recorte);
+
+  return (
+    <article aria-labelledby={titulo} className="@container min-w-0 space-y-3">
+      <h2 id={titulo} className="text-lg font-extrabold">{nome}</h2>
+      {parcial && (
+        <p role="status" className="rounded-xl border border-border px-3 py-3 text-sm text-muted-foreground">
+          Período incompleto: só os registros mais recentes foram carregados.
+        </p>
+      )}
+      <AvisoDeLacuna cobertura={metricas.cobertura} />
+      <ResumoDaSessao sessoes={[sessao]} verTudo={false} metricas={metricas} idDoTitulo={titulo} medirColunasPeloCartao />
+      <ResumoDaNoite aparelho={sessao.aparelho} nome={nome} sessaoDoInicio={sessao} periodoIncompleto={parcial} />
+      <Link to={{ pathname: "/noite", search: new URLSearchParams({ aparelho: sessao.aparelho }).toString() }}
+        className={LINK_DO_CARTAO}>Abrir tela Noite</Link>
+      <GraficoDoInicio serie={serie} podeRecortar={metricas.totalLeituras > 1} periodo={periodo} setPeriodo={setPeriodo} />
+      <NotaDeInferencia cobertura={metricas.cobertura} />
+      <DetalhesDosRegistros leituras={sessao.leituras} m={metricas} aparelhoDoResumo={nome} dispositivos={dispositivos} />
+    </article>
   );
 }
 

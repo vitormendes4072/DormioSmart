@@ -1,3 +1,4 @@
+import type { Sessao } from "./cobertura";
 import { calcularMetricas } from "./metricas";
 import { sessoesDaMarca } from "./trecho";
 import type { LeituraSono } from "../types/sleep";
@@ -24,7 +25,7 @@ export function calcularResumoDaNoite(
   leituras: LeituraSono[],
   aparelho: string,
   limiteDeChegada?: number,
-  inicioDaNoite?: number,
+  noiteDoRecorte?: number | Sessao,
 ) {
   // O limite vem do cursor de chegada. Uma sessão que começou antes dele
   // pode continuar na próxima página, mesmo se já houver uma lacuna visível.
@@ -38,7 +39,8 @@ export function calcularResumoDaNoite(
   });
   const sessoes = sessoesDaMarca(doAparelho, false)
     .filter(({ inicio }) => limiteDeChegada === undefined || inicio > limiteDeChegada);
-  const noite = inicioDaNoite === undefined ? sessoes.at(-1) : sessoes.find(({ inicio }) => inicio === inicioDaNoite);
+  const noite = typeof noiteDoRecorte === "object" ? noiteDoRecorte
+    : noiteDoRecorte === undefined ? sessoes.at(-1) : sessoes.find(({ inicio }) => inicio === noiteDoRecorte);
   if (!noite) return null;
 
   const m = calcularMetricas(noite.leituras);

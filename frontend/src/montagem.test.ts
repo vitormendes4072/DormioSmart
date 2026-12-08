@@ -62,6 +62,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { aplicabilidadeDaIdade } from "./lib/aplicabilidade";
 import { LIMITE_DO_PAINEL, MAX_PAGINAS_DO_HISTORICO } from "./lib/api";
+import { epocasDaSessao, noiteDeSeteDeDezembro, paginaDeEpocas } from "../test/noiteDoInicioFixture";
+import type { LeituraSono } from "./types/sleep";
 import { VERSAO_DO_CONSENTIMENTO } from "./lib/consentimento";
 
 // ---------------------------------------------------------------------
@@ -488,7 +490,8 @@ describe("montagem real das telas (UI-17)", PRAZO, () => {
 
   it("mostra a origem da temperatura na linha de cada tipo de aparelho", async () => {
     simularTemperaturas([{ device_id: "p", temp: 31 }, { device_id: "c", temp: 32 }]);
-    await montar("/dashboard");
+    const data = new Date().toLocaleDateString("sv-SE");
+    await montar("/dashboard?dia=" + data);
     const tabela = (await screen.findByRole("columnheader", { name: "Temperatura" })).closest("table")!;
     const chip = await within(tabela).findByText("Chip do sensor");
     const bateria = await within(tabela).findByText("Bateria");
@@ -2088,7 +2091,7 @@ describe("o painel em camadas (UI-40)", PRAZO, () => {
     it("UI-47: reutiliza a consulta do calendário e acompanha o dispositivo", async () => {
       await abrir();
       const grafico = () => within(screen.getByRole("region", { name: "Tempo registrado por dia" }));
-      await grafico().findByRole("button", { name: /^terça-feira, 24 de novembro, 0h 03m registrados$/ });
+      await grafico().findByRole("button", { name: /^terça-feira, 24 de novembro, 0h 03m registrados \(aparelhos juntos\)$/ });
       const desde = new Date(2026, 9, 25).toISOString();
       const consultas = vi.mocked(fetch).mock.calls
         .map(([entrada]) => new URL(String(entrada), "http://localhost"))
@@ -2213,6 +2216,97 @@ describe("o painel em camadas (UI-40)", PRAZO, () => {
     });
   });
 
+  describe("UI-65: última noite por aparelho", () => {
+    function responderPaginado(leituras: LeituraSono[], aparelhos = [travesseiro, celular]) {
+      responder({ dispositivos: aparelhos, leituras: [] });
+      const original = vi.mocked(fetch).getMockImplementation()!;
+      const consultas: URLSearchParams[] = [];
+      vi.mocked(fetch).mockImplementation(async (entrada, opcoes) => {
+        const url = new URL(String(entrada), "http://localhost");
+        if (url.pathname !== "/api/sleep-history") return original(entrada, opcoes);
+        consultas.push(url.searchParams);
+        return respostaJson(paginaDeEpocas(leituras, url.searchParams));
+      });
+      return consultas;
+    }
+
+    it("recupera 07/12 a partir da segunda página e usa a mesma sessão nos cartões e resumos", async () => {
+      vi.setSystemTime(new Date(2026, 11, 7, 20));
+      const consultas = responderPaginado(noiteDeSeteDeDezembro());
+      try {
+        await abrir();
+        const p = within(screen.getByRole("article", { name: travesseiro.nome }));
+        const c = within(screen.getByRole("article", { name: celular.nome }));
+        expect(p.getByText("6%", { exact: true })).toBeTruthy();
+        expect(p.getByText(/03:28 às 13:09/)).toBeTruthy();
+        expect(p.getByText("1 pausa")).toBeTruthy();
+        expect(p.getByText("1m 3s", { exact: true })).toBeTruthy();
+        expect(c.getByText("2%", { exact: true })).toBeTruthy();
+        expect(c.getByText(/03:32 às 13:17/)).toBeTruthy();
+        expect(c.getByText("Sem pausas")).toBeTruthy();
+        expect(await p.findByText("3,4 min com movimento por hora medida")).toBeTruthy();
+        expect(await c.findByText("0,9 min com movimento por hora medida")).toBeTruthy();
+        expect(p.getByText(/2,9 a 4,8/)).toBeTruthy();
+        expect(c.getByText(/0,5 a 2,0/)).toBeTruthy();
+        expect(screen.queryByText(/Período incompleto|Gráfico combina/)).toBeNull();
+        expect(screen.getByRole("button", { name: /7 de dezembro.*aparelhos juntos/i })).toBeTruthy();
+        const conta = consultas.filter((q) => !q.has("device") && !q.has("desde"));
+        expect(conta.map((q) => q.has("cursor_id"))).toEqual([false, true]);
+        expect(consultas.filter((q) => q.has("desde"))).toHaveLength(5);
+        expect(consultas.filter((q) => q.get("device") === "p")).toHaveLength(5);
+        expect(consultas.filter((q) => q.get("device") === "c")).toHaveLength(5);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("junta 23:50 e 00:10 e mostra só os dois aparelhos que terminaram por último", async () => {
+      const terceiro = { ...celular, id: "outro", nome: "Outro celular" };
+      const inicio = new Date(2026, 11, 6, 23, 50).getTime();
+      const leituras = [
+        ...epocasDaSessao("p", inicio, 120),
+        ...epocasDaSessao("c", inicio + 20 * 60_000, 120),
+        ...epocasDaSessao("outro", inicio, 75),
+      ].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      responderPaginado(leituras, [travesseiro, celular, terceiro]);
+      await abrir();
+      expect(screen.getByRole("article", { name: travesseiro.nome })).toBeTruthy();
+      expect(screen.getByRole("article", { name: celular.nome })).toBeTruthy();
+      expect(screen.queryByRole("article", { name: terceiro.nome })).toBeNull();
+      expect(screen.getByText("Mais 1 aparelho desta noite aparece pelo seletor.")).toBeTruthy();
+      expect(screen.getAllByRole("region", { name: "Resumo da noite" })).toHaveLength(2);
+    });
+
+    it("limita a consulta da última noite e avisa só no aparelho com início em aberto", async () => {
+      const fim = new Date(2026, 11, 7, 13).getTime();
+      const p = epocasDaSessao("p", fim - 32_001 * 30_000, 32_001);
+      const c = epocasDaSessao("c", fim - 600_000, 22);
+      const consultas = responderPaginado([...p, ...c].sort((a, b) => b.created_at.localeCompare(a.created_at)));
+      await abrir();
+      const travesseiroIncompleto = within(screen.getByRole("article", { name: travesseiro.nome }));
+      const celularCompleto = within(screen.getByRole("article", { name: celular.nome }));
+      expect(travesseiroIncompleto.getByText(/^Período incompleto/)).toBeTruthy();
+      expect(travesseiroIncompleto.getByRole("region", { name: "Resumo da noite" })).toBeTruthy();
+      expect(celularCompleto.queryByText(/^Período incompleto/)).toBeNull();
+      expect(await celularCompleto.findByText("0,0 min com movimento por hora medida")).toBeTruthy();
+      expect(consultas.filter((q) => !q.has("device") && !q.has("desde"))).toHaveLength(MAX_PAGINAS_DO_HISTORICO);
+    }, 15_000);
+
+    it("mantém um único conjunto de cartões quando só um aparelho participou da última noite", async () => {
+      const inicio = new Date(2026, 11, 7, 3).getTime();
+      responderPaginado([
+        ...epocasDaSessao("p", inicio, 120),
+        ...epocasDaSessao("c", inicio - 86_400_000, 120),
+      ].sort((a, b) => b.created_at.localeCompare(a.created_at)));
+      await abrir();
+      expect(screen.getByRole("region", { name: "Seus registros" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Resumo da noite · Meu travesseiro" })).toBeTruthy();
+      fireEvent.change(seletorDeAparelho(), { target: { value: "c" } });
+      expect(await screen.findByText("Dispositivo no resumo: Meu celular.")).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Resumo da noite · Meu celular" })).toBeTruthy();
+    });
+  });
+
   function responderComDoisAparelhos() {
     responder({
       dispositivos: [travesseiro, celular],
@@ -2226,7 +2320,7 @@ describe("o painel em camadas (UI-40)", PRAZO, () => {
   it("selecionar no cartão sincroniza o topo, o gráfico e o resumo", async () => {
     responderComDoisAparelhos();
     await abrir();
-    expect(serieDeMovimento().getByRole("img", { name: /5 pontos,/ })).toBeTruthy();
+    expect(serieDeMovimento().getByRole("img", { name: /3 pontos,/ })).toBeTruthy();
     fireEvent.click(cartaoDoAparelho().getByRole("button", { name: "Meu celular", pressed: false }));
     await screen.findByText("Dispositivo no resumo: Meu celular.");
     expect(seletorDeAparelho().value).toBe("c");
@@ -2235,17 +2329,17 @@ describe("o painel em camadas (UI-40)", PRAZO, () => {
     expect(serieDeMovimento().getByRole("img", { name: /2 pontos,/ })).toBeTruthy();
   });
 
-  it("Todos os dispositivos no cartão restaura o resumo e o gráfico gerais", async () => {
+  it("Todos os dispositivos no cartão restaura a última sessão da conta", async () => {
     responderComDoisAparelhos();
     await abrir();
     fireEvent.change(seletorDeAparelho(), { target: { value: "c" } });
     await screen.findByText("Dispositivo no resumo: Meu celular.");
     expect(cartaoDoAparelho().getByRole("button", { name: "Meu celular", pressed: true })).toBeTruthy();
     fireEvent.click(cartaoDoAparelho().getByRole("button", { name: "Todos os dispositivos", pressed: false }));
-    await screen.findByText("Gráfico combina Travesseiro e Celular");
+    await screen.findByText("Dispositivo no resumo: Meu travesseiro.");
     expect(seletorDeAparelho().value).toBe("");
     expect(cartaoDoAparelho().getByRole("button", { name: "Todos os dispositivos", pressed: true })).toBeTruthy();
-    expect(serieDeMovimento().getByRole("img", { name: /5 pontos,/ })).toBeTruthy();
+    expect(serieDeMovimento().getByRole("img", { name: /3 pontos,/ })).toBeTruthy();
   });
 
   it("exibe o último envio direto quando só há um aparelho disponível", async () => {
@@ -2288,9 +2382,10 @@ describe("o painel em camadas (UI-40)", PRAZO, () => {
     expect(screen.getByRole("option", { name: /Revogado de exemplo/ })).toBeTruthy();
   });
 
-  it("explica a mistura sob demanda e acompanha o recorte do gráfico", async () => {
+  it("explica a mistura sob demanda e acompanha o gráfico na visão por dia", async () => {
     responderComDoisAparelhos();
-    await abrir();
+    await montar("/dashboard?dia=2026-11-24");
+    await screen.findByText("Gráfico combina Travesseiro e Celular");
     const aviso = screen.getByText("Gráfico combina Travesseiro e Celular");
     const ajuda = aviso.closest("details")!;
     expect(ajuda.open).toBe(false);
@@ -2312,9 +2407,10 @@ describe("o painel em camadas (UI-40)", PRAZO, () => {
   it("UI-49: em tela larga o aviso de mistura fica ao lado do seletor, na coluna do título", async () => {
     simularTelaLarga();
     responderComDoisAparelhos();
-    await abrir();
+    await montar("/dashboard?dia=2026-11-24");
+    const aviso = await screen.findByText("Gráfico combina Travesseiro e Celular");
     const coluna = document.querySelector("[data-topo-do-inicio]")!.firstElementChild!;
-    expect(coluna.contains(screen.getByText("Gráfico combina Travesseiro e Celular"))).toBe(true);
+    expect(coluna.contains(aviso)).toBe(true);
     expect(coluna.contains(seletorDeAparelho())).toBe(true);
   });
 
@@ -2374,7 +2470,7 @@ describe("o painel em camadas (UI-40)", PRAZO, () => {
       dispositivos: [{ ...travesseiro, receber_leituras: false }, celular],
       // Com pausa e sem duração declarada em parte: lacuna e inferência juntas.
       leituras: [0, 30, 60, 300, 330, 360].map((s) =>
-        leitura(s, { device_id: s < 100 ? "p" : "c", epoca_segundos: s === 30 ? null : 30 })),
+        leitura(s, { epoca_segundos: s === 30 ? null : 30 })),
     });
     await abrir();
     for (const aviso of [

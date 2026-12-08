@@ -1,12 +1,13 @@
 import type { serieDaSemana } from "../lib/calendarioDoSono";
 import { projetarMeta, tempoDaMeta } from "../lib/metaDiaria";
 
-export function ComparacaoDaMeta({ serie, meta, hoje, parcial, orientacao }: {
+export function ComparacaoDaMeta({ serie, meta, hoje, parcial, orientacao, complementoDaMedia = "" }: {
   serie: ReturnType<typeof serieDaSemana>;
   meta: number;
   hoje: Date;
   parcial: boolean;
   orientacao?: "travesseiro" | "app";
+  complementoDaMedia?: string;
 }) {
   const projecao = projetarMeta(serie, meta, hoje, parcial);
   const dias = serie.comRegistro.length;
@@ -21,7 +22,7 @@ export function ComparacaoDaMeta({ serie, meta, hoje, parcial, orientacao }: {
   return (
     <div className="mt-2 space-y-1 rounded-lg bg-secondary/60 p-2 text-xs text-muted-foreground">
       <p>
-        {serie.media === null ? "Sem média nesta semana" : `Média dos dias com registro: ${tempoDaMeta(serie.media / 60_000)} (em ${dias} ${dias === 1 ? "dia" : "dias"})`}
+        {serie.media === null ? "Sem média nesta semana" : `Média dos dias com registro: ${tempoDaMeta(serie.media / 60_000)}${complementoDaMedia} (em ${dias} ${dias === 1 ? "dia" : "dias"})`}
         {" · "}<strong>Sua meta: {tempoDaMeta(meta)}</strong>
       </p>
       {mensagem && <p>{mensagem}</p>}
