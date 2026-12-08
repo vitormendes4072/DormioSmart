@@ -68,13 +68,10 @@ medir antes de comprar.
 | ID | Requisito | Critério verificável | Origem | Estado |
 |---|---|---|---|---|
 | RD-11 | Potência média baixa o bastante para não aquecer o travesseiro | **7,5 mW** com a corrente de referência; **50,1 mW** no pior caso da varredura com placa de 10 mA | P = V·I, 3,3 V | Calculado |
-| RD-12 | Aquecimento imperceptível na face do travesseiro | Depois de 8 h de operação, a face sobre o dispositivo fica **no máximo 1 °C acima** de um ponto de controle do mesmo travesseiro | Proposta deste documento; medição do `CALC-05` | **Proposto** · a medir (`CALC-05`) |
+| RD-12 | Limitar o aquecimento da face do travesseiro atribuível ao dispositivo | Depois de 8 h de operação, a elevação atribuível ao dispositivo na face sobre ele deve ser **≤ 1 °C**. Calcular (face − controle) com o dispositivo ligado menos (face − controle) na linha de base, com o dispositivo desligado, a mesma carga térmica e os mesmos dois pontos. | **08/12/2026.** O critério anterior usava a diferença bruta. Foi substituído porque o gradiente térmico da cabeça e a posição do controle podem dominar essa diferença. [Estimativa por simulação e roteiro do CALC-05](SIMULACAO-TERMICA.md) | **Proposto** · a medir (CALC-05) |
 | RD-13 | Picos de potência curtos e espaçados | Rádio de 0,33 a 0,79 W (100 a 240 mA), por 2 a 8 s, a cada 10 min | `CALCULOS-TCC.md` Z.4.5 | Calculado |
 
-O RD-12 é deliberadamente **comparativo**: não depende de citar um limite normativo de temperatura de
-contato, e é medível com dois termopares. Se os autores preferirem um limite absoluto, ele precisa
-vir de uma norma lida (por exemplo, as de segurança de equipamentos em contato prolongado com a
-pele), e não desta página (`DOC-06b`).
+O RD-12 é comparativo e usa dois termopares. A comparação antes e depois da energização desconta a linha de base do campo térmico de contato. Um limite absoluto de temperatura de contato exigiria fundamentação normativa própria (DOC-06b).
 
 ## 4. Dimensões e conforto
 

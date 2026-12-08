@@ -180,11 +180,7 @@ alvo de 168 h, na referência de S1'.
 | Resistência interna da LFP (~50 mΩ) no pico de 300 mA | ~4,5 mW | *cálculo*, I²R |
 | Regulador (só nas opções com LDO) | ~8 mW média, ~0,27 W no pico | *cálculo* |
 
-Em uso normal, nada disso esquenta o travesseiro de forma perceptível: a média é de dezenas de
-miliwatts, e a célula trabalha a menos de 0,01 C (9,4 mA numa célula de 1 500 mAh). **O risco
-térmico real é a falha** (curto, inversão, sobrecarga, esmagamento), e ele se controla com a
-química (LFP), a lata de aço, a proteção, o fusível e **carregar fora do travesseiro**. A
-afirmação "não esquenta" só vale depois do ensaio do `CALC-05` contra o `RD-12`.
+As potências da tabela são calculadas. A [estimativa por simulação térmica](SIMULACAO-TERMICA.md) dimensiona o ensaio do CALC-05. O RD-12 será julgado pela elevação atribuível ao dispositivo após 8 h, corrigida pela linha de base nos mesmos dois pontos. A célula trabalha a menos de 0,01 C (9,4 mA numa célula de 1 500 mAh). A proteção para falhas como curto, inversão, sobrecarga ou esmagamento inclui a química LFP, a lata de aço, a proteção elétrica, o fusível e a carga fora do travesseiro.
 
 ## 8. Decisão
 
@@ -280,9 +276,7 @@ real depende do consumo fixo medido.
    alimentada pelo 3V3 e continua funcionando, mas **conferir na placa** antes de confiar nisso. Sem esse cabo, a
    descarga se acompanha pelo servidor: a última época gravada diz quando a célula acabou.
 4. **Descarga real:** uma célula cheia, sem recarga, até o firmware parar; comparar com a seção 6.
-5. **Temperatura (`CALC-05` contra `RD-12`):** 8 h no travesseiro, com um termômetro na face
-   sobre o dispositivo e outro num ponto de controle do mesmo travesseiro; a temperatura do
-   próprio MPU6050, que vai em cada época, entra como terceira série.
+5. **Temperatura (CALC-05 contra RD-12).** Registrar primeiro a linha de base com o dispositivo desligado, sob a mesma carga térmica e com os termopares nas mesmas posições que serão usadas durante as 8 h de operação. Subtrair a diferença face − controle da linha de base da diferença às 8 h e comparar o resultado corrigido com 1 °C conforme o [roteiro do ensaio](SIMULACAO-TERMICA.md#roteiro-para-o-ensaio-com-dois-termopares). A temperatura do MPU6050 em cada época é uma série auxiliar.
 
 ## 10. A proposta anterior: LiPo + PowerBoost 500C no VIN
 
