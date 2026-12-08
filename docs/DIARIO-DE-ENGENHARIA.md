@@ -16030,13 +16030,13 @@ Git. [Figura atualizada](img/exp-07/qualidade-psg-audio.png).
 
 # 2026-12-08 (ii) | R31, última noite por aparelho no Início do site
 
-**O problema, como foi entendido no início.** O `UI-65` já estava em develop. O autor autorizou o release e conferiu o Início em produção depois da publicação.
+**O problema, como foi entendido no início.** O `UI-65` já estava em develop. O autor autorizou o release. O Claude fez a publicação e conferiu o Início em produção.
 
 **Hipótese.** A visão “Todos os dispositivos” apresenta a última noite em dois blocos identificados, com cartões e resumo do mesmo aparelho.
 
-**O que foi testado, e como.** No release, o autor rodou `verificar-deploy.sh dea90adf…` e conferiu o Início em produção, logado na própria conta, com a última noite de 07/12 visível em “Todos os dispositivos”. Na conferência documental, confirmei via GitHub CLI o merge da PR e o SHA e o status do deploy de produção.
+**O que foi testado, e como.** No release, o Claude rodou `verificar-deploy.sh dea90adf…` e conferiu o Início em produção, com a conta do autor, com a última noite de 07/12 visível em “Todos os dispositivos”. Na conferência documental, confirmei via GitHub CLI o merge da PR e o SHA e o status do deploy de produção.
 
-**Resultado medido.** Segundo a conferência do autor, landing, rota do SPA, `/health` e logo responderam `200`. Ingestão e leitura sem token responderam `401`. O bundle passou na verificação. O bloco do celular exibiu 2%, 0,9 min/h, faixa habitual de 0,5 a 2,0 e “Sem pausas”. O bloco do travesseiro exibiu 6%, 3,4 min/h, faixa habitual de 2,9 a 4,8 e uma pausa de 1m 3s. O calendário apresentou “(aparelhos juntos)”.
+**Resultado medido.** Segundo a conferência do Claude, landing, rota do SPA, `/health` e logo responderam `200`. Ingestão e leitura sem token responderam `401`. O bundle passou na verificação. O bloco do celular exibiu 2%, 0,9 min/h, faixa habitual de 0,5 a 2,0 e “Sem pausas”. O bloco do travesseiro exibiu 6%, 3,4 min/h, faixa habitual de 2,9 a 4,8 e uma pausa de 1m 3s. O calendário apresentou “(aparelhos juntos)”.
 
 **Adaptação.** Release do site com o `UI-65` ([#375](https://github.com/vitormendes4072/DormioSmart/pull/375)) e o registro do VIA-02 e do R30 ([#374](https://github.com/vitormendes4072/DormioSmart/pull/374)). Sem migração, mudança de backend ou APK. O app segue no **1.1.9**.
 
@@ -16044,7 +16044,7 @@ Git. [Figura atualizada](img/exp-07/qualidade-psg-audio.png).
 
 **Risco em aberto.** A visão no celular em produção ficou sem conferência. A reprodução local da #375 cobriu esse layout.
 
-**Procedência.** Release autorizado pelo autor. [PR #376](https://github.com/vitormendes4072/DormioSmart/pull/376), merge `dea90adf` e deploy de produção `8368127473`. A conferência autenticada foi relatada pelo autor.
+**Procedência.** Release autorizado pelo autor. [PR #376](https://github.com/vitormendes4072/DormioSmart/pull/376), merge `dea90adf` e deploy de produção `8368127473`. A conferência autenticada foi feita e relatada pelo Claude.
 
 ---
 
