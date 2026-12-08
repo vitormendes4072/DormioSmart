@@ -31,13 +31,20 @@ const meiaNoite = (data: Date) => new Date(data.getFullYear(), data.getMonth(), 
 
 export function registrosDoCalendario(leituras: LeituraSono[], inicio: Date, fim: Date) {
   const registros = new Map<number, number>();
+  const idsPorDia = new Map<number, Set<string>>();
   for (const sessao of sessoesDaMarca(leituras, false)) {
     const dia = diaDaSessao(sessao.inicio);
     if (dia < inicio.getTime() || dia > fim.getTime()) continue;
     const tempo = calcularCobertura(sessao.leituras).tempoCobertoMs;
     registros.set(dia, (registros.get(dia) ?? 0) + tempo);
+    const ids = idsPorDia.get(dia) ?? new Set<string>();
+    for (const leitura of sessao.leituras) {
+      if (leitura.device_id) ids.add(leitura.device_id);
+    }
+    idsPorDia.set(dia, ids);
   }
-  return registros;
+  const diasCombinados = new Set([...idsPorDia].filter(([, ids]) => ids.size > 1).map(([dia]) => dia));
+  return { registros, diasCombinados };
 }
 
 export function limitesDaConsulta(inicio: Date, fim: Date) {

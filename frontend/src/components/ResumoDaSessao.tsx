@@ -27,6 +27,7 @@ export function ResumoDaSessao({
   metricas,
   titulo = "Seus registros",
   idDoTitulo,
+  medirColunasPeloCartao = false,
   lateral,
   children,
 }: {
@@ -37,6 +38,7 @@ export function ResumoDaSessao({
   titulo?: string;
   /** UI-49: o título está fora (no topo do Início); a seção só aponta para ele. */
   idDoTitulo?: string;
+  medirColunasPeloCartao?: boolean;
   /** O seletor de sessão, quando há mais de uma. */
   children?: ReactNode;
   /** UI-48: em tela larga, o que vai na mesma linha dos cartões (o gráfico de tempo por dia). */
@@ -82,7 +84,7 @@ export function ResumoDaSessao({
         />
       )}
 
-      <ul aria-label="Métricas da sessão" className={`grid gap-2 min-[360px]:grid-cols-3 ${lateral ? "flex-1" : ""}`}>
+      <ul aria-label="Métricas da sessão" className={`grid gap-2 ${medirColunasPeloCartao ? "@[350px]:grid-cols-3" : "min-[360px]:grid-cols-3"} ${lateral ? "flex-1" : ""}`}>
         <CartaoDeMetrica valor={movimento ?? "—"}>
           <p>
             {movimento == null

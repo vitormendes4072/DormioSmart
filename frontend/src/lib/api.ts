@@ -265,18 +265,24 @@ export async function buscarJanelaDoHistorico(
   signal: AbortSignal,
   aoPedirPagina: (numero: number) => void,
   suficiente?: (leituras: LeituraSono[], limiteDeChegada: number) => boolean,
+  primeiraPagina?: LeituraSono[],
 ): Promise<{ leituras: LeituraSono[]; truncada: boolean }> {
   const leituras: LeituraSono[] = [];
   let cursor: CursorHistorico | null = null;
   for (let numero = 1; numero <= MAX_PAGINAS_DO_HISTORICO; numero++) {
+    signal.throwIfAborted();
     aoPedirPagina(numero);
-    const pagina = await paginaDoHistorico({ ...filtro, limite: LIMITE_DO_PAINEL }, cursor, signal);
+    const pagina = numero === 1 && primeiraPagina !== undefined
+      ? primeiraPagina
+      : await paginaDoHistorico({ ...filtro, limite: LIMITE_DO_PAINEL }, cursor, signal);
     leituras.push(...pagina);
     if (pagina.length < LIMITE_DO_PAINEL) return { leituras, truncada: false };
     cursor = proximoCursor(pagina, cursor);
     if (suficiente?.(leituras, Date.parse(cursor.created_at))) return { leituras, truncada: true };
   }
 
+  // O Início reaproveita a página da conta e tem um teto estrito de requisições.
+  if (primeiraPagina !== undefined) return { leituras, truncada: true };
   const confirmacao = await paginaDoHistorico({ ...filtro, limite: 1 }, cursor, signal);
   return { leituras, truncada: confirmacao.length > 0 };
 }

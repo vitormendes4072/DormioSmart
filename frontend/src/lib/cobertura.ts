@@ -108,7 +108,7 @@ const FATOR_DE_INTERRUPCAO = 3;
  * mostrava os 40 min finais como a ultima sessao. Por isso este limite nao
  * entra em `calcularCobertura`: so junta blocos na hora de agrupar.
  */
-const PAUSA_DENTRO_DA_SESSAO_MS = 15 * 60_000;
+export const PAUSA_DENTRO_DA_SESSAO_MS = 15 * 60_000;
 
 export type Cobertura = {
   /** Trechos em que houve medicao, em ordem e sem sobreposicao. */

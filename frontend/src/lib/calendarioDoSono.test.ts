@@ -21,7 +21,7 @@ describe("calendarioDoSono", () => {
       status: "Repouso",
     }));
 
-    expect(registrosDoCalendario(leituras, dia(11, 24), dia(11, 24))).toEqual(
+    expect(registrosDoCalendario(leituras, dia(11, 24), dia(11, 24)).registros).toEqual(
       new Map([[dia(11, 24).getTime(), 150_000]]),
     );
   });

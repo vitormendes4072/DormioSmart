@@ -16008,6 +16008,26 @@ Git. [Figura atualizada](img/exp-07/qualidade-psg-audio.png).
 
 ---
 
+# 2026-12-08 | UI-65, última noite por aparelho no Início
+
+**O problema, como foi entendido no início.** Na conta do autor em 07/12, o cartão combinado usou 830 épocas do travesseiro e 1.170 do celular de uma página de 2.000 linhas. Mostrou 5% e nenhuma pausa enquanto o resumo do celular mostrou 0,9 min/h.
+
+**Hipótese.** Agrupar primeiro por aparelho e depois aplicar o critério de sobreposição do Histórico mantém os cartões e o resumo no mesmo recorte. Reaproveitar a primeira página da conta permite completar a noite sem repetir essa consulta.
+
+**O que foi testado, e como.** No Windows, rodei a montagem da rota real com épocas geradas, incluindo uma primeira página cheia, sessões iniciadas às 23:50 e 00:10, três aparelhos, uma noite com um aparelho e a consulta no teto de 16 páginas. Os quatro testes novos rodaram também sobre uma cópia de develop. Comparei no Chrome local as duas versões do site com a mesma API simulada.
+
+**Resultado medido.** Os cartões do travesseiro e do celular mostraram 6% e 2%. Os resumos ficaram em 3,4 e 0,9 min/h. O travesseiro mostrou uma pausa de 1m 3s. Três regressões falharam em develop. O caso de um aparelho passou nas duas versões. A abertura de 07/12 passou de 13 para 19 chamadas à API na reprodução. As seis adicionais foram uma página da conta e cinco páginas para o resumo do travesseiro.
+
+**Adaptação.** O site mostra até dois aparelhos por noite, pela hora de término e pela regra do UI-56. A meta fica com o calendário e o texto do resumo mantém a comparação pessoal por aparelho. O calendário rotula os valores combinados. A consulta da última noite termina ao confirmar o começo das sessões ou no teto.
+
+**O que deu errado no caminho.** A revisão automática de permissões foi interrompida pelo limite de uso na primeira sessão, antes de gravar os testes. Na retomada, as verificações detectaram um teste que ainda esperava o calendário sem o rótulo novo e uma fixture sob a pasta de código de produção. O teste passou a conferir o rótulo e a fixture foi movida para a pasta de testes. No Chrome, a primeira disposição larga remontava os dois resumos no ajuste de largura e repetia requisições. A grade passou a preservar os componentes durante a troca.
+
+**Risco em aberto.** A visão por dia e o modo Ver todas ainda usam a série combinada nas métricas. O UI-66 acompanha esses casos.
+
+**Procedência.** Diagnóstico a partir de dados locais, fora do Git, e implementação aprovada pelo autor. Base develop: 9940c80. Capturas e verificações com conta e leituras sintéticas.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
