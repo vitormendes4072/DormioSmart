@@ -184,6 +184,7 @@ class Cenario:
     massa_celula: float = 0.040
     k_celula: tuple[float, float, float] = (30.4, 0.20, 0.20)
     cp_celula: float = 1720
+    controle_fixo: bool = False
 
 
 def construir(cenario, passo):
@@ -365,6 +366,14 @@ def avaliar(cenario, passo, cargas, passo_reposo, passo_pulso):
         final = modelo.superficie(estado)
         maximo_amostrado = amostrar(maximo)
         controle_id, afastamento = controle(dentro, distancia == 0, distancia, maximo_amostrado)
+        if controle_id is not None and cenario.controle_fixo:
+            # Usar o mesmo ponto físico nos refinamentos e nos perfis sempre que
+            # a separação calculada couber. Evita comparar pontos do fundo distintos.
+            alvo_x, alvo_y = (cx, cy) if cenario.borda else (cx - 0.28 * rx, cy - 0.94 * ry)
+            preferido = np.abs(xs - alvo_x).argmin(), np.abs(ys - alvo_y).argmin()
+            if (dentro[preferido] and distancia[preferido] >= afastamento
+                    and maximo_amostrado[preferido] < 0.05):
+                controle_id = preferido
         controle_face = amostrar(final)[controle_id] if controle_id else None
         controle_cabeca = amostrar(face_cabeca)[controle_id] if controle_id else None
         media = (potencia - 0.001655) * placa + 0.00165 * malha.fonte(modelo.rotulos == 2) + 0.000005 * celula
@@ -404,6 +413,7 @@ def avaliar(cenario, passo, cargas, passo_reposo, passo_pulso):
             "onda_face": float((maximo - minimo)[projecao].max()),
             "onda_placa": onda,
             "controle_m": afastamento,
+            "controle_escolhido_m": float(distancia[controle_id]) if controle_id else None,
             "controle_xy": [float(valores[pos]) for valores, pos in zip((xs, ys), controle_id)]
             if controle_id else None,
             "controle_delta": float(maximo_amostrado[controle_id]) if controle_id else None,
@@ -538,6 +548,7 @@ def principal():
     cli.add_argument("--conferir", action="store_true", help="executa as verificações pequenas do CI")
     cli.add_argument("--saida", type=Path, default=Path("resultados-calc05"))
     cli.add_argument("--config", type=Path, help="JSON com parâmetros medidos nos campos de Cenario")
+    cli.add_argument("--controle-fixo", action="store_true", help="repete um ponto físico quando elegível")
     cli.add_argument("--dx", type=float, default=0.004)
     cli.add_argument("--dt", type=int, default=148)
     cli.add_argument("--dt-radio", type=int, default=1)
@@ -548,6 +559,8 @@ def principal():
         verificacoes()
         return
     params = json.loads(args.config.read_text(encoding="utf-8")) if args.config else {}
+    if args.controle_fixo:
+        params["controle_fixo"] = True
     for material in ("enchimento", "plastico"):
         if material in params:
             params[material] = Material(**params[material])
