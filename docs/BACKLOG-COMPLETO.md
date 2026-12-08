@@ -809,7 +809,7 @@ Nada aqui começa antes da **Etapa 0**.
 | **FW-04** ✅ *(03/11, triagem da auditoria: superado — o `sketch.ino` da C2 não depende do Wokwi)* | Portar o firmware para a placa sem dependências do Wokwi. | ✅ |
 | **HW-03** ✅ *(03/11, triagem da auditoria: superado — deixou de ser pré-requisito com a C2 (30/10))* | ⚠️ **30/10: deixou de ser pré-requisito.** Com a C2 (`ARQ-01`), o ESP32 acorda por temporizador para esvaziar a FIFO, e não por movimento. O INT do MPU vira opcional (alarme de transbordo da FIFO). ⬇️ *Texto anterior:* Wake-on-Motion real: ligar o INT do MPU6050 a um GPIO RTC e configurar os registradores. Hoje o despertar é por EXT1 num **botão** — andaime de simulação. | ✅ |
 | **HW-06** | ✏️ **03/11 (triagem):** **reduzido a fotos e montagem** — o esquema existe (`DIAG-02`). Entregáveis físicos: esquema de ligação, diagrama de montagem, fotos. `hardware/` está **vazio**. | 🟡 |
-| **CALC-05** | Análise térmica da placa, do sensor e da célula LiFePO₄. Parte 1, estimativa por simulação térmica 3D com verificação numérica e roteiro de termopares em [SIMULACAO-TERMICA.md](SIMULACAO-TERMICA.md). Parte 2, medição de 8 h e comparação com o RD-12, pendente. | 🟡 |
+| **CALC-05** | Análise térmica da placa, do sensor e da célula LiFePO₄. Parte 1, estimativa por simulação térmica 3D com verificação numérica e roteiro de termopares em [SIMULACAO-TERMICA.md](SIMULACAO-TERMICA.md). Parte 2, linha de base obrigatória e medição de 8 h para comparar o ΔT corrigido com o RD-12, pendente. Critério corrigido em 08/12/2026 para descontar o gradiente térmico da cabeça. | 🟡 |
 
 ---
 

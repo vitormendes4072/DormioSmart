@@ -16068,6 +16068,26 @@ Git. [Figura atualizada](img/exp-07/qualidade-psg-audio.png).
 
 ---
 
+# 2026-12-08 (iv) | RD-12, correção pela linha de base
+
+**O problema, como foi entendido no início.** O critério bruto de 8 h incluía o gradiente térmico da cabeça. No centro coberto, o afastamento do controle variava com a potência e deslocava a leitura nesse gradiente.
+
+**Hipótese.** Subtrair a diferença inicial com o aparelho desligado, mantendo carga e pontos fixos, permite estimar a parcela atribuível ao dispositivo.
+
+**O que foi testado, e como.** Em Windows, conferi as 44 séries existentes da estimativa por simulação, com três temperaturas de quarto por série, e cruzei as diferenças corrigidas com a tabela publicada. Conferi as referências ao critério no repositório e executei o verificador de requisitos e as checagens documentais.
+
+**Resultado medido.** A revisão dos resultados da simulação encontrou três diferenças brutas acima de 1 °C nos 66 comparativos com os dois pontos sob a cabeça. Corrigidas pela linha de base, as três ficaram em cerca de 0,23 °C. Na borda coberta, as estimativas corrigidas a 31 mW ficaram entre 1,054 e 1,060 °C. A medição física segue pendente.
+
+**Adaptação.** Registrei o novo critério no RD-12, com linha de base obrigatória de pelo menos 6 h e verificação de estabilidade. O roteiro usa margem de decisão pela incerteza expandida e define 0,05 °C como meta total, com até 0,03 °C de contribuição residual entre canais.
+
+**O que deu errado no caminho.** A consulta inicial com Git na worktree foi bloqueada pela sandbox normal. A leitura de arquivos e as verificações com acesso à worktree resolveram a auditoria.
+
+**Risco em aberto.** A constante de tempo da simulação orienta o tempo de espera. A estabilidade efetiva e a incerteza entre canais precisam ser verificadas na montagem real. CALC-05 continua 🟡 e RD-12 segue Proposto · a medir.
+
+**Procedência.** Mudança do critério aprovada pelo autor após a revisão da PR 378. [Resultados e roteiro do CALC-05](SIMULACAO-TERMICA.md).
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
