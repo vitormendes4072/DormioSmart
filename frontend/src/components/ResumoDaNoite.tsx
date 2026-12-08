@@ -1,38 +1,46 @@
 import { useEffect, useState } from "react";
 
 import { buscarJanelaDoHistorico } from "../lib/api";
-import { avaliarCobertura } from "../lib/cobertura";
+import { avaliarCobertura, type Sessao } from "../lib/cobertura";
 import { formatarDuracao } from "../lib/metricas";
 import { calcularResumoDaNoite, FRASE_DO_RESUMO } from "../lib/resumoDaNoite";
 
 const decimal = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-export function ResumoDaNoite({ aparelho, nome }: { aparelho: string; nome: string }) {
+export function ResumoDaNoite({ aparelho, nome, sessaoDoInicio, periodoIncompleto = false }: {
+  aparelho: string;
+  nome: string;
+  sessaoDoInicio?: Sessao;
+  periodoIncompleto?: boolean;
+}) {
   const [tentativa, setTentativa] = useState(0);
   const [resultado, setResultado] = useState<{
     tentativa: number;
     aparelho: string;
+    sessaoDoInicio?: Sessao;
     resumo: ReturnType<typeof calcularResumoDaNoite>;
     erro: boolean;
     truncada: boolean;
   }>();
 
   useEffect(() => {
+    if (periodoIncompleto) return;
     const controle = new AbortController();
     void buscarJanelaDoHistorico({ dispositivo: aparelho }, controle.signal, () => {}, (leituras, borda) =>
-      calcularResumoDaNoite(leituras, aparelho, borda)?.incompleto === false,
+      calcularResumoDaNoite(leituras, aparelho, borda, sessaoDoInicio)?.incompleto === false,
     ).then(({ leituras, truncada }) => {
       if (controle.signal.aborted) return;
       const borda = truncada ? Date.parse(leituras.at(-1)?.created_at ?? "") : undefined;
-      const resumo = calcularResumoDaNoite(leituras, aparelho, borda);
-      setResultado({ tentativa, aparelho, resumo, erro: false, truncada });
+      const resumo = calcularResumoDaNoite(leituras, aparelho, borda, sessaoDoInicio);
+      setResultado({ tentativa, aparelho, sessaoDoInicio, resumo, erro: false, truncada });
     }, () => {
-      if (!controle.signal.aborted) setResultado({ tentativa, aparelho, resumo: null, erro: true, truncada: false });
+      if (!controle.signal.aborted) setResultado({ tentativa, aparelho, sessaoDoInicio, resumo: null, erro: true, truncada: false });
     });
     return () => controle.abort();
-  }, [aparelho, tentativa]);
+  }, [aparelho, sessaoDoInicio, periodoIncompleto, tentativa]);
 
-  const atual = resultado?.tentativa === tentativa && resultado.aparelho === aparelho ? resultado : undefined;
+  const atual = resultado?.tentativa === tentativa && resultado.aparelho === aparelho && resultado.sessaoDoInicio === sessaoDoInicio
+    ? resultado : undefined;
   const resumo = atual?.resumo;
   const lacunas = resumo && avaliarCobertura(resumo.cobertura);
   const tempo = resumo && formatarDuracao(resumo.tempoMs).replace(/h (\d+)m$/, "h$1");
@@ -43,7 +51,8 @@ export function ResumoDaNoite({ aparelho, nome }: { aparelho: string; nome: stri
   return (
     <section aria-label="Resumo da noite" className="space-y-2 rounded-2xl border border-border bg-card p-4">
       <h2 className="text-sm font-semibold text-foreground">Resumo da noite · {nome}</h2>
-      {!atual ? <p role="status" className="text-sm text-muted-foreground">Carregando resumo…</p>
+      {periodoIncompleto ? <p role="status" className="text-sm text-muted-foreground">Resumo indisponível para este período incompleto.</p>
+        : !atual ? <p role="status" className="text-sm text-muted-foreground">Carregando resumo…</p>
         : atual.erro ? (
           <div className="text-sm text-muted-foreground">
             <p role="status">Não foi possível carregar o resumo.</p>
@@ -65,7 +74,7 @@ export function ResumoDaNoite({ aparelho, nome }: { aparelho: string; nome: stri
             </p>
           </>
         ) : <p role="status" className="text-sm text-muted-foreground">
-          {atual.truncada ? "Histórico parcial. Resumo indisponível." : "Ainda não há registros neste aparelho."}
+          {atual.truncada ? "Histórico parcial. Resumo indisponível." : sessaoDoInicio === undefined ? "Ainda não há registros neste aparelho." : "Resumo indisponível para esta sessão."}
         </p>}
       <p className="border-t border-border pt-2 text-xs text-muted-foreground">{FRASE_DO_RESUMO}</p>
     </section>

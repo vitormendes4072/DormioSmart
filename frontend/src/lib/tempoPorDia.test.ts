@@ -50,11 +50,12 @@ const fonte = (device_id: string, inicio: number, pontos: number, bancada = fals
   }));
 
 it("UI-47: mantém o valor do calendário no dia de início e exclui bancada", () => {
-  const registros = registrosDoCalendario([
+  const { registros, diasCombinados } = registrosDoCalendario([
     ...fonte("p", new Date(2026, 10, 24, 23, 59).getTime(), 4),
     ...fonte("c", new Date(2026, 10, 27, 6).getTime(), 4),
     ...fonte("p", new Date(2026, 10, 26, 6).getTime(), 4, true),
   ], dia(23), dia(29));
+  expect(diasCombinados.size).toBe(0);
   const { dias } = serieDaSemana(registros, dia(24), dia(29), false);
   for (const valor of dias) expect(valor.tempoMs).toBe(registros.get(valor.data.getTime()) ?? null);
   expect(dias.map(({ tempoMs }) => tempoMs)).toEqual([null, 120_000, null, null, 120_000, null, null]);
@@ -62,10 +63,11 @@ it("UI-47: mantém o valor do calendário no dia de início e exclui bancada", (
 
 it.each([[0, 7], [2, 9]])("UI-47: duas fontes de 7h com deslocamento de %ih resultam em %ih", (atraso, total) => {
   const inicio = new Date(2026, 10, 24, 1).getTime();
-  const registros = registrosDoCalendario([
+  const { registros, diasCombinados } = registrosDoCalendario([
     ...fonte("p", inicio, 840),
     ...fonte("c", inicio + atraso * hora, 840),
   ], dia(23), dia(29));
+  expect(diasCombinados).toEqual(new Set([dia(24).getTime()]));
   expect(registros.get(dia(24).getTime())).toBe(total * hora);
   expect(serieDaSemana(registros, dia(24), dia(29), false).dias[1].tempoMs).toBe(total * hora);
 });

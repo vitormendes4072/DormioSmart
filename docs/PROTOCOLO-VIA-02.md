@@ -54,8 +54,10 @@ abaixo) e você anota uma linha do app; nenhuma noite a mais.
 
 ```js
 // Início e fim da noite, no fuso do seu computador, como "AAAA-MM-DD HH:MM".
-const INICIO = "2026-11-24 23:30";
-const FIM = "2026-11-25 07:00";
+const INICIO = "AAAA-MM-DD HH:MM";
+const FIM = "AAAA-MM-DD HH:MM";
+const PREFIXO_ID_TRAVESSEIRO = "61633632";
+const PREFIXO_ID_CELULAR = ""; // Preencha se houver mais de um celular ativo.
 const POSICAO_DO_CELULAR = "colchao";
 // CAL-03: "cima" ou "baixo", e a linha "Calibração do sensor" anotada ao iniciar.
 const ORIENTACAO_DO_CELULAR = "cima";
@@ -68,19 +70,34 @@ const ate = new Date(quando(FIM).getTime() + 15 * 60000).toISOString();
 const k = Object.keys(localStorage).find(k => k.endsWith('-auth-token'));
 const h = { Authorization: 'Bearer ' + JSON.parse(localStorage[k]).access_token };
 const pegar = async (url) => { const r = await fetch(url, { headers: h }); return { status: r.status, corpo: await r.json().catch(() => null) }; };
-const aparelhos = (await pegar('/api/devices')).corpo.filter(d => !d.revoked_at);
-const baixar = async (tipo) => {
-  const d = aparelhos.find(x => x.tipo === tipo);
-  if (!d) { console.log(tipo, 'não encontrado'); return null; }
+const lista = await pegar('/api/devices');
+if (lista.status !== 200 || !Array.isArray(lista.corpo)) {
+  throw new Error("Não foi possível listar os aparelhos. Confira se a sessão está ativa.");
+}
+const aparelhos = lista.corpo.filter(d => !d.revoked_at);
+const selecionar = (tipo, prefixo) => {
+  const candidatos = aparelhos.filter(d => d.tipo === tipo);
+  if (candidatos.length > 1) {
+    console.warn("Há mais de um aparelho ativo do tipo " + tipo + ". Confira o prefixo configurado.");
+  }
+  const correspondentes = prefixo ? candidatos.filter(d => d.id.startsWith(prefixo)) : candidatos;
+  if (correspondentes.length !== 1) {
+    throw new Error("Seleção de " + tipo + " sem correspondência única. Confira o prefixo no topo.");
+  }
+  return correspondentes[0];
+};
+const aparelhoTravesseiro = selecionar("travesseiro", PREFIXO_ID_TRAVESSEIRO);
+const aparelhoCelular = selecionar("celular", PREFIXO_ID_CELULAR);
+const baixar = async (d) => {
   const q = new URLSearchParams({ device: d.id, desde, ate });
   const features = await pegar('/api/features?' + q);
   const historico = await pegar('/api/sleep-history?' + new URLSearchParams({ device: d.id, desde, ate, limite: 2000 }));
   const inferencia = await pegar('/api/inferencia?' + q);
-  console.log(tipo, ': features', features.status, (features.corpo?.epocas || []).length, 'épocas; histórico', historico.status, (historico.corpo || []).length, '; inferência', inferencia.status);
+  console.log(d.tipo, ': features', features.status, (features.corpo?.epocas || []).length, 'épocas; histórico', historico.status, (historico.corpo || []).length, '; inferência', inferencia.status);
   return { features: features.corpo, historico: historico.corpo, inferencia: inferencia.status === 200 ? inferencia.corpo : null };
 };
-const travesseiro = await baixar('travesseiro');
-const celular = await baixar('celular');
+const travesseiro = await baixar(aparelhoTravesseiro);
+const celular = await baixar(aparelhoCelular);
 
 const arquivo = { protocolo: 'VIA-02', gerado_em: new Date().toISOString(), janela: { inicio: quando(INICIO).toISOString(), fim: quando(FIM).toISOString() }, posicao_do_celular: POSICAO_DO_CELULAR, orientacao_do_celular: ORIENTACAO_DO_CELULAR, linha_de_calibracao: LINHA_DE_CALIBRACAO, travesseiro, celular };
 const a = document.createElement('a');
@@ -89,7 +106,7 @@ a.download = `via02-${INICIO.slice(0, 10)}.json`;
 a.click();
 ```
 
-O console imprime uma linha por aparelho. As duas devem dizer `features 200` e perto de 2 épocas
+O prefixo do travesseiro identifica a unidade do protocolo. Se houver mais de um aparelho ativo do mesmo tipo, o console avisa. A exportação exige uma correspondência única para cada tipo. Em seguida, o console imprime uma linha por aparelho. As duas devem dizer `features 200` e perto de 2 épocas
 por minuto de noite (umas 900 numa noite de 7 h 30). Com 0 épocas num deles, ele não enviou na
 janela: confira a pausa, o Wi-Fi e, no celular, se o envio terminou. O histórico não passa de
 2 000 registros por pedido, o que cobre 16 h. `inferência 422` é normal em janela curta.
@@ -141,15 +158,18 @@ entrando, o "viu" invertido e o limiar errado), e cada uma derruba ao menos um t
 ## Rodar a análise
 
 ```bash
-python scripts/analisar_via02.py dados-locais/via02-*.json --json dados-locais/via02-resultado.json
+python scripts/analisar_via02.py ../dados-locais/via02-2026-11-26.json ../dados-locais/via02-2026-11-28.json ../dados-locais/via02-2026-12-02.json ../dados-locais/via02-2026-12-04.json ../dados-locais/via02-2026-12-05.json ../dados-locais/via02-2026-12-07.json
 ```
 
-O resultado vai para o diário. Os dados brutos ficam fora do repositório, que é público.
+Os dados brutos e o JSON de resultado ficam fora do repositório.
+
+## Resultado com seis noites
+
+**Capta pelo critério fixado.** O travesseiro viu 47 de 56 épocas com movimento no celular (0,839), com IC95% de 0,744 a 0,925. O resultado ficou 3,9 pontos percentuais acima do mínimo de 80%, e o limite inferior ficou 4,4 pontos acima de 70%. A sensibilidade exploratória deixou de atender ao critério ao retirar 07/12. [Resultado por noite e cortes no diário](DIARIO-DE-ENGENHARIA.md#2026-12-07-iv--via-02-resultado-com-seis-noites)
 
 ## Depois
 
-As noites ficam na conta do autor e aparecem no painel como duas sessões, uma por aparelho. Não há
-nada a apagar: são noites reais.
+As noites válidas ficam na conta do autor e aparecem no painel como duas sessões, uma por aparelho.
 
 ---
 

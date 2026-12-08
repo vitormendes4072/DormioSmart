@@ -44,7 +44,7 @@ function diasEmSequencia(total: number, podeSerMaior = false) {
 
 export function CalendarioDoSono({
   dispositivo, demo, selecionado, aoSelecionarDia, ancora, aoNavegar, destinoDoGrafico = null,
-  contaSemRegistro = false, meta, dicaDaMeta, juntoDaMeta,
+  contaSemRegistro = false, meta, dicaDaMeta, juntoDaMeta, rotularAparelhosCombinados = false,
 }: {
   dispositivo: string | null;
   demo: boolean;
@@ -58,6 +58,7 @@ export function CalendarioDoSono({
   meta?: number | null;
   dicaDaMeta?: "travesseiro" | "app";
   juntoDaMeta?: React.ReactNode;
+  rotularAparelhosCombinados?: boolean;
 }) {
   const hoje = somarDias(new Date(), 0);
   const [aberto, setAberto] = useState(false);
@@ -91,9 +92,9 @@ export function CalendarioDoSono({
   const { dados, carregando, recarregar } = useHistoricoPaginado(
     limitesDaConsulta(janela.inicio, janela.fim), dispositivo, demo,
   );
-  const registros = useMemo(() => dados
+  const { registros, diasCombinados } = useMemo(() => dados
     ? registrosDoCalendario(dados.leituras, new Date(inicioMs), new Date(ultimoDiaRegistrado))
-    : new Map<number, number>(), [dados, inicioMs, ultimoDiaRegistrado]);
+    : { registros: new Map<number, number>(), diasCombinados: new Set<number>() }, [dados, inicioMs, ultimoDiaRegistrado]);
   const sequencias = useMemo(() => sequenciasDoCalendario(registros), [registros]);
   const atual = sequencias.find((grupo) => {
     const fim = grupo[grupo.length - 1].getTime();
@@ -141,7 +142,7 @@ export function CalendarioDoSono({
       <GraficoDeTempoPorDia registros={registros} referencia={data} hoje={hoje} selecionado={selecionado}
         aoSelecionarDia={selecionarDia} carregando={carregando} falhou={dados === null}
         parcial={dados?.truncada ?? false} recarregar={recarregar} contaSemRegistro={contaSemRegistro}
-        meta={meta} dicaDaMeta={dicaDaMeta} />
+        meta={meta} dicaDaMeta={dicaDaMeta} diasCombinados={rotularAparelhosCombinados ? diasCombinados : undefined} />
       {juntoDaMeta}
     </>
   );
@@ -264,7 +265,7 @@ export function CalendarioDoSono({
                     </div>
                     <div aria-live="polite" className="mt-3 flex flex-wrap items-center justify-between gap-1 rounded-lg bg-secondary px-3 py-2 text-sm">
                       <strong className="first-letter:uppercase">{DATA.format(data)}</strong>
-                      {dados && <span>{tempo === undefined ? (dados.truncada ? "Sem informação na consulta parcial" : "Sem registros") : `Tempo registrado · ${formatarDuracao(tempo)}`}</span>}
+                      {dados && <span>{tempo === undefined ? (dados.truncada ? "Sem informação na consulta parcial" : "Sem registros") : `Tempo registrado · ${formatarDuracao(tempo)}${rotularAparelhosCombinados && diasCombinados.has(data.getTime()) ? " (aparelhos juntos)" : ""}`}</span>}
                     </div>
                   </>
                 )}

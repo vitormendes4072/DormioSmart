@@ -15948,6 +15948,86 @@ Git. [Figura atualizada](img/exp-07/qualidade-psg-audio.png).
 
 ---
 
+# 2026-12-07 (iv) | VIA-02, resultado com seis noites
+
+**O problema, como foi entendido no início.** O VIA-02 precisava de pelo menos cinco noites para decidir se o travesseiro capta o movimento registrado pelo celular. A contagem parcial de três noites dava 16 de 23 (70% arredondados) e ainda estava abaixo do mínimo de noites.
+
+**Hipótese.** O travesseiro capta pelo protocolo se reconhecer pelo menos 80% das épocas com movimento no celular e o limite inferior do IC95% superar 70%.
+
+**O que foi testado, e como.** No Windows, rodei `scripts/analisar_via02.py`, último commit `845f678`, sobre as seis exportações locais. Repeti a execução seis vezes, omitindo um arquivo por vez. Nas três exportações mais recentes, conferi os prefixos dos aparelhos na saída de features e nas leituras. A sessão de 03/12 ficou fora porque o celular mudou de posição. Passaram 16 testes do analisador e oito cenários simulados do trecho em JavaScript, incluindo o controle com a exportação anterior.
+
+**Resultado medido.** **Capta.** O travesseiro viu **47 de 56** épocas com movimento no celular (0,839), com **IC95% de 0,744 a 0,925**. Bootstrap em blocos de 20 pares, 2.000 reamostras e semente 20261123. κ de 0,11 a 0,42. O limiar do celular que iguala as frações variou de 0,08 a 0,44 m/s².
+
+| Data | Pares | Viu / movimento no celular | κ |
+| --- | ---: | ---: | ---: |
+| 26/11 | 732 | 4/5 | 0,106 |
+| 28/11 | 1.091 | 5/8 | 0,132 |
+| 02/12 | 785 | 7/10 | 0,265 |
+| 04/12 | 1.135 | 12/14 | 0,418 |
+| 05/12 | 344 | 2/2 | 0,158 |
+| 07/12 | 1.150 | 17/17 | 0,401 |
+
+**Sensibilidade exploratória, fora do pré-registro.** A regra de decisão foi atendida em cinco dos seis cortes.
+
+| Noite retirada | Fração vista | IC95% | Atendeu ao critério |
+| --- | ---: | ---: | --- |
+| 26/11 | 0,843 | 0,746 a 0,935 | Sim |
+| 28/11 | 0,875 | 0,778 a 0,958 | Sim |
+| 02/12 | 0,870 | 0,771 a 0,959 | Sim |
+| 04/12 | 0,833 | 0,714 a 0,938 | Sim |
+| 05/12 | 0,833 | 0,737 a 0,925 | Sim |
+| 07/12 | 0,769 | 0,644 a 0,889 | Não |
+
+**Adaptação.** O microfone ficou ligado em 04, 05 e 07/12. Nestas noites, a orientação da tela ficou sem anotação e elas ficam fora do CAL-03. A noite de 05/12 teve cerca de 3 h e 344 pares, acima do mínimo de 120. A correção do trecho de exportação usa prefixo explícito, avisa sobre aparelhos do mesmo tipo e exige seleção única antes de baixar.
+
+**O que deu errado no caminho.** Em 03/12, a seleção do primeiro aparelho do tipo travesseiro exportou a placa A434, com zero épocas. A falta de unicidade foi reproduzida com dados simulados no trecho antigo.
+
+**Risco em aberto.** A margem sobre os mínimos é estreita, de 3,9 pontos percentuais na fração e 4,4 pontos no limite inferior. A retirada de 07/12 muda o veredito. O resultado vale para esta pessoa e para a direção da comparação prevista no protocolo.
+
+**Procedência.** Seis exportações do autor e agregados em dados locais, fora do Git. Nos três arquivos novos, travesseiro `61633632…` e celular `86406c5d…`. [Protocolo e exportação](PROTOCOLO-VIA-02.md).
+
+---
+
+# 2026-12-07 (v) | R30, resumo da noite no site
+
+**O problema, como foi entendido no início.** O resumo pessoal da noite do `UI-64` já estava em `develop`. O autor aprovou a publicação do site.
+
+**Hipótese.** O deploy de produção expõe o resumo da noite e mantém disponíveis as rotas públicas e as proteções de sessão.
+
+**O que foi testado, e como.** No release, o Claude rodou `verificar-deploy.sh fd6bd9b…`. Na conferência documental, verifiquei no Windows o SHA e o sucesso do deploy pelo GitHub. Repeti as consultas públicas por GET para a landing, a rota do SPA, `/health`, a leitura sem sessão e o bundle publicado.
+
+**Resultado medido.** Landing, SPA, `/health` e bundle responderam `200`. A ingestão sem token respondeu `401` no verificador do release. A leitura sem token respondeu `401` no release e na repetição. O pedaço `ResumoDaNoite-*.js` contém “por hora medida” e “Não é uma avaliação do sono.”.
+
+**Adaptação.** Release do site com `UI-64` (#372). Sem migração, mudança de backend ou APK de produção. O app segue no **1.1.9**. O resumo chega ao app no próximo APK (R29b).
+
+**O que deu errado no caminho.** A primeira repetição pública no PowerShell usou um nome de variável reservado. Renomeei a variável e as verificações passaram.
+
+**Risco em aberto.** O resumo publicado com a conta do autor, logado, ficou sem conferência.
+
+**Procedência.** Release aprovado pelo autor. [PR #373](https://github.com/vitormendes4072/DormioSmart/pull/373), merge `fd6bd9b` e deploy de produção `8360558846`.
+
+---
+
+# 2026-12-08 | UI-65, última noite por aparelho no Início
+
+**O problema, como foi entendido no início.** Na conta do autor em 07/12, o cartão combinado usou 830 épocas do travesseiro e 1.170 do celular de uma página de 2.000 linhas. Mostrou 5% e nenhuma pausa enquanto o resumo do celular mostrou 0,9 min/h.
+
+**Hipótese.** Agrupar primeiro por aparelho e depois aplicar o critério de sobreposição do Histórico mantém os cartões e o resumo no mesmo recorte. Reaproveitar a primeira página da conta permite completar a noite sem repetir essa consulta.
+
+**O que foi testado, e como.** No Windows, rodei a montagem da rota real com épocas geradas, incluindo uma primeira página cheia, sessões iniciadas às 23:50 e 00:10, três aparelhos, uma noite com um aparelho e a consulta no teto de 16 páginas. Os quatro testes novos rodaram também sobre uma cópia de develop. Comparei no Chrome local as duas versões do site com a mesma API simulada.
+
+**Resultado medido.** Os cartões do travesseiro e do celular mostraram 6% e 2%. Os resumos ficaram em 3,4 e 0,9 min/h. O travesseiro mostrou uma pausa de 1m 3s. Três regressões falharam em develop. O caso de um aparelho passou nas duas versões. A abertura de 07/12 passou de 13 para 19 chamadas à API na reprodução. As seis adicionais foram uma página da conta e cinco páginas para o resumo do travesseiro.
+
+**Adaptação.** O site mostra até dois aparelhos por noite, pela hora de término e pela regra do UI-56. A meta fica com o calendário e o texto do resumo mantém a comparação pessoal por aparelho. O calendário rotula os valores combinados. A consulta da última noite termina ao confirmar o começo das sessões ou no teto.
+
+**O que deu errado no caminho.** A revisão automática de permissões foi interrompida pelo limite de uso na primeira sessão, antes de gravar os testes. Na retomada, as verificações detectaram um teste que ainda esperava o calendário sem o rótulo novo e uma fixture sob a pasta de código de produção. O teste passou a conferir o rótulo e a fixture foi movida para a pasta de testes. No Chrome, a primeira disposição larga remontava os dois resumos no ajuste de largura e repetia requisições. A grade passou a preservar os componentes durante a troca.
+
+**Risco em aberto.** A visão por dia e o modo Ver todas ainda usam a série combinada nas métricas. O UI-66 acompanha esses casos.
+
+**Procedência.** Diagnóstico a partir de dados locais, fora do Git, e implementação aprovada pelo autor. Base develop: 9940c80. Capturas e verificações com conta e leituras sintéticas.
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.

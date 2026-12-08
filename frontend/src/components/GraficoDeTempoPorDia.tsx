@@ -22,6 +22,7 @@ type Props = {
   contaSemRegistro?: boolean;
   meta?: number | null;
   dicaDaMeta?: "travesseiro" | "app";
+  diasCombinados?: ReadonlySet<number>;
 };
 
 function duracao(tempoMs: number) {
@@ -29,8 +30,10 @@ function duracao(tempoMs: number) {
   return Math.floor(minutos / 60) + "h " + String(minutos % 60).padStart(2, "0") + "m";
 }
 
-function valorDoDia(dia: ReturnType<typeof serieDaSemana>["dias"][number]) {
-  if (dia.estado === "registrado") return duracao(dia.tempoMs) + " registrados";
+function valorDoDia(dia: ReturnType<typeof serieDaSemana>["dias"][number], diasCombinados?: ReadonlySet<number>) {
+  if (dia.estado === "registrado") {
+    return duracao(dia.tempoMs) + " registrados" + (diasCombinados?.has(dia.data.getTime()) ? " (aparelhos juntos)" : "");
+  }
   return dia.estado === "incompleto" ? "dados incompletos" : "sem registro";
 }
 
@@ -48,12 +51,14 @@ function contornoDaBarra(indice: number, topo: number) {
 
 export function GraficoDeTempoPorDia({
   registros, referencia, hoje, selecionado, aoSelecionarDia, carregando, falhou, parcial, recarregar, contaSemRegistro,
-  meta = null, dicaDaMeta,
+  meta = null, dicaDaMeta, diasCombinados,
 }: Props) {
   const titulo = useId();
   const [diaInspecionado, setDiaInspecionado] = useState<number | null>(null);
   const serie = serieDaSemana(registros, referencia, hoje, parcial);
   const { dias, comRegistro, media, maiores, menores } = serie;
+  const mediaCombinaAparelhos = comRegistro.some(({ data }) => diasCombinados?.has(data.getTime()));
+  const rotuloDaMedia = mediaCombinaAparelhos ? " (inclui aparelhos juntos)" : "";
   const escolhido = selecionado?.getTime();
   const escolhaNaSemana = dias.some((dia) => dia.estado !== "futuro" && dia.data.getTime() === escolhido);
   const existeDadoIndeterminado = dias.some((dia) => dia.estado === "incompleto");
@@ -66,7 +71,9 @@ export function GraficoDeTempoPorDia({
   const ticks = [3 * passo, 2 * passo, passo, 0];
 
   function resumo(grupo: typeof maiores) {
-    return grupo.map((dia) => dia.rotulo).join(", ") + " · " + duracao(grupo[0].tempoMs);
+    const combinado = grupo.some(({ data }) => diasCombinados?.has(data.getTime()));
+    return grupo.map((dia) => dia.rotulo).join(", ") + " · " + duracao(grupo[0].tempoMs)
+      + (combinado ? " (aparelhos juntos)" : "");
   }
 
   return (
@@ -84,7 +91,7 @@ export function GraficoDeTempoPorDia({
       {!carregando && !falhou && (
         <>
           {parcial && <p role="status" className="mt-1 text-xs font-semibold text-muted-foreground">Histórico parcial. A semana está incompleta.</p>}
-          {meta !== null && <ComparacaoDaMeta serie={serie} meta={meta} hoje={hoje} parcial={parcial} orientacao={dicaDaMeta} />}
+          {meta !== null && <ComparacaoDaMeta serie={serie} meta={meta} hoje={hoje} parcial={parcial} orientacao={dicaDaMeta} complementoDaMedia={rotuloDaMedia} />}
           {media === null && !parcial && contaSemRegistro ? (
             <p className="mt-2 text-sm text-muted-foreground">Depois da primeira sessão, o tempo registrado de cada dia aparece aqui.</p>
           ) : media === null && !existeDadoIndeterminado ? (
@@ -106,7 +113,7 @@ export function GraficoDeTempoPorDia({
                         <li><strong>Menos tempo:</strong> {resumo(menores)}</li>
                       </>
                     )}
-                    {meta === null && <li><strong>Média dos dias com registro:</strong> {duracao(media)}</li>}
+                    {meta === null && <li><strong>Média dos dias com registro:</strong> {duracao(media)}{rotuloDaMedia}</li>}
                   </>
                 )}
               </ul>}
@@ -142,7 +149,7 @@ export function GraficoDeTempoPorDia({
                       }
                       return (
                         <button key={instante} type="button" aria-pressed={ativo}
-                          aria-label={DATA.format(dia.data) + ", " + valorDoDia(dia)}
+                          aria-label={DATA.format(dia.data) + ", " + valorDoDia(dia, diasCombinados)}
                           onPointerEnter={(evento) => { if (evento.pointerType === "mouse") setDiaInspecionado(instante); }}
                           onPointerLeave={(evento) => { if (evento.pointerType === "mouse") setDiaInspecionado(null); }}
                           onFocus={() => setDiaInspecionado(instante)}
@@ -160,7 +167,7 @@ export function GraficoDeTempoPorDia({
                   {diaDoTooltip && (
                     <div role="tooltip" aria-hidden="true" className="pointer-events-none absolute top-2 z-20 -translate-x-1/2 whitespace-nowrap rounded-lg border border-border bg-card px-2 py-1 text-xs text-foreground shadow-md"
                       style={{ left: "clamp(4.25rem, " + (indiceDoTooltip + 0.5) * 100 / 7 + "%, calc(100% - 4.25rem))" }}>
-                      <strong>{diaDoTooltip.rotulo}</strong> · {valorDoDia(diaDoTooltip)}
+                      <strong>{diaDoTooltip.rotulo}</strong> · {valorDoDia(diaDoTooltip, diasCombinados)}
                     </div>
                   )}
                 </div>
