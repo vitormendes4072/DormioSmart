@@ -403,7 +403,8 @@ def avaliar(cenario, passo, cargas, passo_reposo, passo_pulso):
         for quarto in (20, 25, 30):
             absoluto = estado + quarto + (37 - quarto) * campo
             face = final + quarto + (37 - quarto) * face_cabeca
-            quente = np.unravel_index(np.where(projecao, face, -np.inf).argmax(), face.shape)
+            # O termopar de face segue o pico da fonte, independente do fundo da cabeça.
+            quente = np.unravel_index(np.where(projecao, final, -np.inf).argmax(), face.shape)
             fundo = float((37 - quarto) * (face_cabeca[quente] - controle_cabeca)) if controle_id else None
             bruto = float(face[quente] - quarto - (37 - quarto) * controle_cabeca
                           - controle_face) if controle_id else None
@@ -514,6 +515,23 @@ def verificacoes():
     if controle(np.array([True, False]), np.array([False, False]), np.array([0.03, 0.08]),
                 np.array([0.07, 0.01])) != (None, None):
         raise AssertionError("Controle fora da cabeça foi aceito")
+
+    # A solução com fonte é comum às três temperaturas do quarto. A tolerância
+    # de 1 n°C admite arredondamento ao subtrair a linha de base.
+    resultados, _, _ = avaliar(Cenario(coberto=True), 0.008, [(0.0501, PIOR)], 148, 1)
+    referencia = resultados[0]
+    leituras = referencia["temperaturas"]
+    deltas = [t["delta_dispositivo"] for t in leituras]
+    tolerancia_rd12 = 1e-9
+    if any(delta is None for delta in deltas):
+        raise AssertionError("Cenário de referência do RD-12 sem controle")
+    variacao = max(deltas) - min(deltas)
+    if variacao > tolerancia_rd12:
+        raise AssertionError(f"RD-12 depende da temperatura do quarto: variação de {variacao:.9g} °C")
+    if (len({tuple(t["quente_xy"]) for t in leituras}) != 1
+            or max(abs(d - referencia["delta_corrigido"]) for d in deltas) > tolerancia_rd12):
+        raise AssertionError("RD-12 deve usar o máximo da fonte e o mesmo ponto nos três quartos")
+    print(f"RD-12 (20, 25 e 30 °C): variação de {variacao:.3g} °C.")
     print(f"Analítica (regime, transiente): {analitico}. Balanço: {saldo:.2e}.")
     print(f"Convergência (malha, tempo): {erros}. Razões (2P, 2k): {razoes}.")
 
