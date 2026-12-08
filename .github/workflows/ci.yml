@@ -485,6 +485,14 @@ jobs:
       - name: Modelos quantitativos (CALC-01 a CALC-04)
         run: python scripts/calculos_tcc.py --conferir
 
+      - name: Verificações numéricas do CALC-05
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          python -m venv "$RUNNER_TEMP/calc05"
+          "$RUNNER_TEMP/calc05/bin/python" -m pip install numpy==2.2.6 scipy==1.15.3
+          "$RUNNER_TEMP/calc05/bin/python" scripts/simulacao_termica.py --conferir
+
       - name: Estudo do buffer
         run: python scripts/estudo_buffer.py --conferir
 
