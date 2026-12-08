@@ -187,7 +187,7 @@ class Cenario:
     controle_fixo: bool = False
 
 
-def construir(cenario, passo):
+def construir(cenario, passo, passo_contato=None):
     c = cenario
     lx, ly, lz = c.comprimento, c.largura, c.altura
     ax, ay = lx / 2 - 0.065, 0.012 if c.borda else ly / 2 - 0.016
@@ -199,8 +199,18 @@ def construir(cenario, passo):
     if any(min(caixa.inicio) < 0 or np.any(np.array(caixa.fim) > (lx, ly, lz))
            for caixa in caixas):
         raise ValueError("Montagem fora do travesseiro")
-    malha = Malha(tuple(eixo_refinado(limite, caixas, eixo, passo)
-                        for eixo, limite in enumerate((lx, ly, lz))))
+    eixos = []
+    for eixo, limite in enumerate((lx, ly, lz)):
+        faces = eixo_refinado(limite, caixas, eixo, passo)
+        if eixo < 2 and passo_contato is not None:
+            centro = limite / 2
+            raio = c.diametro_contato[eixo] / 2 + 0.015
+            faixa = np.linspace(max(0, centro - raio), min(limite, centro + raio),
+                               int(np.ceil(2 * raio / passo_contato)) + 1)
+            novas = [v for v in faixa if np.min(abs(faces - v)) > passo_contato * 0.2]
+            faces = np.sort(np.r_[faces, novas])
+        eixos.append(faces)
+    malha = Malha(eixos)
     rotulos = np.zeros(malha.forma, dtype=np.uint8)
     for indice, caixa in enumerate(caixas, start=1):
         rotulos[malha.caixa(caixa)] = indice
@@ -323,6 +333,18 @@ def constante(modelo, fonte, dt, segundos=28800):
     return estado
 
 
+def regime_cabeca(modelo, peso_cabeca):
+    """Resposta ao reservatório unitário para reutilizar com qualquer quarto."""
+    malha = modelo.malha
+    rhs = np.zeros(malha.forma)
+    f, meia, resistencia, _ = modelo.faces[2, -1]
+    rhs[f] = (malha.volume[f] / malha.largura[2][-1]) * peso_cabeca / (meia + resistencia)
+    campo = modelo.regime(rhs.ravel())
+    interno = campo.reshape(malha.forma)[f]
+    face = interno - (interno - peso_cabeca) * meia / (meia + resistencia)
+    return campo, face
+
+
 def avaliar(cenario, passo, cargas, passo_reposo, passo_pulso):
     modelo, peso_cabeca, projecao, caixas = construir(cenario, passo)
     malha = modelo.malha
@@ -344,14 +366,7 @@ def avaliar(cenario, passo, cargas, passo_reposo, passo_pulso):
 
     # Campo de referência já estabilizado com a cabeça. Usar uma referência
     # centrada no ambiente evita perda de precisão na solução linear.
-    capacidade_cabeca = np.zeros(malha.forma)
-    f, meia, resistencia, _ = modelo.faces[2, -1]
-    capacidade_cabeca[f] = (malha.volume[f] / malha.largura[2][-1]) * peso_cabeca / (meia + resistencia)
-    campo = modelo.regime(capacidade_cabeca.ravel())
-    # Reconstrução para a base unitária: o reservatório vale 1 sob a cabeça.
-    face_cabeca = campo.reshape(malha.forma)[f] - (
-        (campo.reshape(malha.forma)[f] - peso_cabeca) * meia / (meia + resistencia)
-    )
+    campo, face_cabeca = regime_cabeca(modelo, peso_cabeca)
     placa = malha.fonte(modelo.rotulos == 1)
     celula = malha.fonte(modelo.rotulos == 4)
     ganho = {
@@ -431,7 +446,7 @@ def avaliar(cenario, passo, cargas, passo_reposo, passo_pulso):
         if potencia == 0.0501 and pulso == PIOR:
             iy = np.argmin(abs(malha.centros[1] - cenario.largura / 2))
             campo_total = (25 + 12 * campo + estado).reshape(malha.forma)
-            cortes.append((malha.faces[0], malha.faces[2], campo_total[:, iy, :].T))
+            cortes.append((malha.faces[0], malha.faces[2], campo_total[:, iy, :].T, caixas))
     return resultados, cortes, malha.forma
 
 
@@ -510,19 +525,51 @@ def executar_lote(tarefa):
     return nome, resultado, cortes, forma
 
 
+def refinar_fundo(cenario, passo, resultados):
+    """Refina apenas o campo estacionário da cabeça, nos mesmos pontos físicos."""
+    for nome, series in resultados.items():
+        c = replace(cenario, borda=nome.startswith("borda"), coberto="cobert" in nome)
+        campos = []
+        for tamanho in (0.005, 0.0035):
+            modelo, peso, _, _ = construir(c, passo, passo_contato=tamanho)
+            _, face = regime_cabeca(modelo, peso)
+            campos.append(RegularGridInterpolator(modelo.malha.centros[:2], face))
+        for serie in series:
+            if serie["controle_xy"] is None:
+                continue
+            for t in serie["temperaturas"]:
+                x = [t["quente_xy"], serie["controle_xy"]]
+                diffs = [np.diff(campo(x))[0] * (t["quarto"] - 37) for campo in campos]
+                t["rd12_malha_fonte"] = t["rd12"]
+                t["fundo_rd12"] = float(diffs[-1])
+                t["rd12"] = t["delta_dispositivo"] + t["fundo_rd12"]
+                t["variacao_refino_fundo"] = float(abs(diffs[-1] - diffs[0]))
+        print(f"Campo de fundo refinado: {nome}", flush=True)
+    return resultados
+
+
 def figuras(destino, cortes, sensibilidades, referencia):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch, Rectangle
     from matplotlib.ticker import FuncFormatter
 
     def pt_br(valor, _):
         return f"{valor:g}".replace(".", ",")
 
     formato = FuncFormatter(pt_br)
-    x, z, temperatura = cortes[0]
+    x, z, temperatura, caixas = cortes[0]
     fig, ax = plt.subplots(figsize=(8, 3.4), layout="constrained")
     imagem = ax.pcolormesh(x * 100, z * 100, temperatura, cmap="inferno")
+    for caixa in caixas:
+        ax.add_patch(Rectangle((100 * caixa.inicio[0], 100 * caixa.inicio[2]),
+                               100 * caixa.tamanho[0], 100 * caixa.tamanho[2],
+                               fill=False, edgecolor="white", linewidth=0.85))
+    for texto, caixa in zip(("Placa", "Sensor", "Bateria"), caixas):
+        xc, zc = (100 * (caixa.inicio[i] + caixa.tamanho[i] / 2) for i in (0, 2))
+        ax.text(xc, zc, texto, ha="center", va="center", fontsize=7, color="white",
+                bbox={"facecolor": "#171323", "alpha": 0.76, "linewidth": 0, "pad": 1.8})
     fig.colorbar(imagem, ax=ax, label="Temperatura (°C)", format=formato)
     ax.set(xlabel="Posição longitudinal (cm)", ylabel="Altura (cm)", title="Corte vertical em 8 h")
     ax.xaxis.set_major_formatter(formato)
@@ -536,6 +583,9 @@ def figuras(destino, cortes, sensibilidades, referencia):
         for extremo, cor in zip(extremos, ("#245b86", "#b74c32")):
             ax.barh(i, extremo - referencia, left=referencia, height=0.54, color=cor, alpha=0.8)
     ax.axvline(referencia, color="0.2", lw=0.8)
+    ax.legend(handles=[Patch(color="#245b86", label="Primeiro extremo"),
+                       Patch(color="#b74c32", label="Segundo extremo")],
+              loc="lower right", frameon=False)
     ax.set(yticks=np.arange(len(dados)), yticklabels=[nome for nome, _ in dados],
            xlabel="Elevação pela fonte na face em 8 h (°C)")
     ax.xaxis.set_major_formatter(formato)
@@ -553,7 +603,7 @@ def principal():
     cli.add_argument("--dt", type=int, default=148)
     cli.add_argument("--dt-radio", type=int, default=1)
     cli.add_argument("--processos", type=int, default=1)
-    cli.add_argument("--somente", choices=("convergencia", "cenarios", "sensibilidade"))
+    cli.add_argument("--somente", choices=("convergencia", "cenarios", "sensibilidade", "fundo"))
     args = cli.parse_args()
     if args.conferir:
         verificacoes()
@@ -565,6 +615,13 @@ def principal():
         if material in params:
             params[material] = Material(**params[material])
     c = Cenario(**params)
+    if args.somente == "fundo":
+        caminho = args.saida / "cenarios.json"
+        dados = json.loads(caminho.read_text(encoding="utf-8"))
+        dados["resultados"] = refinar_fundo(c, args.dx, dados["resultados"])
+        (args.saida / "cenarios-fundo.json").write_text(json.dumps(dados, ensure_ascii=False, indent=2),
+                                                       encoding="utf-8")
+        return
     cargas = [(p / 1000, pulso) for p in (9, 31, 45, 50.1)
               for pulso in ((None, REFERENCIA) if p == 9 else (None, REFERENCIA, PIOR))]
     critico = [(0.0501, PIOR)]
@@ -577,13 +634,14 @@ def principal():
                                                     (True, False, "borda"),
                                                     (True, True, "borda coberta")))
     if args.somente in (None, "convergencia"):
-        for coberto, nome in ((False, "referência"), (True, "coberto")):
+        for borda, coberto, nome in ((False, False, "referência"), (False, True, "coberto"),
+                                     (True, True, "borda coberta")):
             for grau, dx, repouso, radio in (
                 ("malha anterior", args.dx * 1.25, dt, args.dt_radio),
                 ("malha final", args.dx, dt, args.dt_radio),
                 ("tempo refinado", args.dx, dt // 2, args.dt_radio / 2),
             ):
-                tarefas.append((f"{nome} {grau}", replace(c, coberto=coberto), critico,
+                tarefas.append((f"{nome} {grau}", replace(c, borda=borda, coberto=coberto), critico,
                                 dx, repouso, radio))
     if args.somente in (None, "sensibilidade"):
         faixas = {
