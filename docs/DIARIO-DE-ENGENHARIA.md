@@ -16108,6 +16108,26 @@ Git. [Figura atualizada](img/exp-07/qualidade-psg-audio.png).
 
 ---
 
+# 2026-12-09 (i) | EXP-01, emenda de viabilidade do INMP441
+
+**O problema, como foi entendido no início.** Na escolha de um sensor de respiração para o travesseiro, a análise favoreceu o piezoelétrico e deixava o microfone fora do produto por abafamento, energia e privacidade, sem medir nenhuma das três.
+
+**Hipótese.** As três objeções podem ser medidas. Um critério fixado antes decide se o INMP441 entra no produto.
+
+**O que foi testado, e como.** Nada foi medido. Registrei as etapas M1 a M6 e a regra de decisão antes da chegada do módulo.
+
+**Resultado medido.** Nenhum.
+
+**Adaptação.** O microfone deixa de ser excluído por argumento e passa por estudo de viabilidade. O portão 1 no travesseiro roda na mesma sessão que o EXP-08, o que permite comparar celular, microfone e piezoelétrico lado a lado.
+
+**O que deu errado no caminho.** A primeira versão da análise descartava o microfone sem evidência. Os autores pediram a troca pelo estudo.
+
+**Risco em aberto.** Os valores da folha de dados do INMP441 são NÃO CONFERIDOS. O mínimo de 72 h de autonomia segue como proposta. O módulo é de marketplace e precisa passar em M1.
+
+**Procedência.** Pedido dos autores e regra de decisão aprovada em 09/12/2026. [Emenda 1 do EXP-01](EXP-01-VIABILIDADE-MICROFONE.md).
+
+---
+
 # O que este diário não cobre
 
 Registrado para que a ausência não passe por completude.
